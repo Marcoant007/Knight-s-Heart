@@ -1,193 +1,343 @@
-import type { GameBus } from '../core/Events';
+import { Quaternion, Vector3, type Camera, type Object3D } from 'three';
+import type { GameBus, Lado, Vec3 } from '../core/Events';
+import { AudioBank } from '../audio/AudioBank';
+import { AMBIENCE, AUDIO_CATALOG, type AudioChannel, type AudioScene, type CueId } from '../audio/catalog';
+import { readAudioSettings, sanitizeAudioSettings, writeAudioSettings, type AudioSettings } from '../audio/settings';
+import { temporaryFoley } from '../audio/TemporaryFallback';
+import { AUDIO_CHANNELS, createAudioMixer } from '../audio/AudioMixer';
+import { MerchantSpeechPlayer } from '../audio/MerchantSpeechPlayer';
+import { isMerchant, type MerchantSpeech } from '../audio/merchantCatalog';
 
-/**
- * Áudio 100% sintetizado (Web Audio) e dirigido por eventos. Serve de
- * provisório até existirem sons gravados; a interface de eventos não muda.
- */
+type HorseAudio = { object: Object3D; speed: number; contacts: readonly number[]; mounted: boolean };
+export type AudioFrame = { camera: Camera; jogador?: HorseAudio; oponente?: HorseAudio };
+type PlayOptions = { gain?: number; position?: Vec3; side?: Lado; fade?: number; rate?: number; loop?: boolean; variant?: number; when?: number };
+type Voice = { source: AudioBufferSourceNode; gain: GainNode; panner?: PannerNode; loop: boolean; stopping: boolean; cue: CueId };
+const MAX_VOICES = 48;
+const position = new Vector3();
+const forward = new Vector3();
+const up = new Vector3();
+const rotation = new Quaternion();
+
+/** Web Audio mixer driven by the existing GameBus; no combat or physics decisions. */
 export class AudioSystem {
   private ctx: AudioContext | null = null;
-  private mestre: GainNode | null = null;
-  private ruido: AudioBuffer | null = null;
-  private publico: { fonte: AudioBufferSourceNode; ganho: GainNode } | null = null;
-  private faseGalope = 0;
-  private readonly desinscrever: Array<() => void> = [];
-  volume = 0.8;
+  private master: GainNode | null = null;
+  private compressor: DynamicsCompressorNode | null = null;
+  private channels = new Map<AudioChannel, GainNode>();
+  private emitters = new Map<Lado, PannerNode>();
+  private bank: AudioBank | null = null;
+  private speech: MerchantSpeechPlayer | null = null;
+  private pendingSpeech: MerchantSpeech | null = null;
+  private readonly voices = new Set<Voice>();
+  private readonly unsubscribe: Array<() => void> = [];
+  private readonly lastVariant = new Map<CueId, number>();
+  private readonly fallbackBuffers = new Map<boolean, AudioBuffer>();
+  private readonly missing = new Set<CueId>();
+  private readonly breathDistance: Record<Lado, number> = { jogador: 0, oponente: 0 };
+  private scene: AudioScene = 'titulo';
+  private generation = 0;
+  private disposed = false;
+  private unlocking: Promise<void> | null = null;
+  private settings = readAudioSettings();
+  private readonly gesture = () => { void this.destravar(); };
+  private readonly visibility = () => {
+    if (!this.ctx) return;
+    if (document.hidden) {
+      this.stopTransient();
+      this.speech?.stop();
+      void this.ctx.suspend().catch(() => {});
+    } else {
+      void this.ctx.resume().catch(() => {});
+    }
+  };
 
-  constructor(bus: GameBus) {
-    const destravar = () => {
-      void this.destravar();
-      window.removeEventListener('pointerdown', destravar);
-      window.removeEventListener('keydown', destravar);
-    };
-    window.addEventListener('pointerdown', destravar);
-    window.addEventListener('keydown', destravar);
-
+  constructor(private readonly bus: GameBus) {
+    // Capture is essential: the menu stops pointer events from bubbling.
+    window.addEventListener('pointerdown', this.gesture, true);
+    window.addEventListener('touchend', this.gesture, true);
+    window.addEventListener('keydown', this.gesture, true);
+    document.addEventListener('visibilitychange', this.visibility);
     const on = bus.on.bind(bus);
-    this.desinscrever.push(
-      on('preparar', () => this.tom(220, 0.12, 'square', 0.05)),
-      on('sinal_largada', () => this.trompa()),
-      on('largada_queimada', () => this.tom(110, 0.35, 'sawtooth', 0.12)),
-      on('toque_galope', (e) => this.tom(500 + e.medidor * 500, 0.05, 'triangle', 0.035)),
-      on('faixa_medidor', (e) => e.faixa === 'vermelha' && this.tom(160, 0.25, 'square', 0.06)),
-      on('aim_start', () => this.sopro(0.6, 300, 2400, 0.12)),
-      on('aim_lock', (e) => this.tom(e.zona ? 880 : 300, 0.08, 'square', 0.06)),
-      on('lance_hit', (e) => this.impacto(0.6 + Math.min(1, e.golpe.razao) * 0.6)),
-      on('lance_break', () => this.estalo()),
-      on('lance_miss', () => this.sopro(0.35, 1200, 400, 0.08)),
-      on('unhorse', () => {
-        this.metal();
-        this.ovacao(2.6, 0.3);
+    this.unsubscribe.push(
+      on('preparar', () => this.play('select')),
+      on('passada_intro', () => this.play('whinny', { side: 'jogador' })),
+      on('sinal_largada', () => this.play('horn', { position: { x: 0, y: 4, z: 0 } })),
+      on('largada_queimada', () => this.play('warning')),
+      on('toque_galope', () => this.play('select', { gain: 0.4 })),
+      on('faixa_medidor', (e) => { if (e.faixa === 'vermelha') this.play('warning'); }),
+      on('aim_start', () => this.play('armor', { side: 'jogador' })),
+      on('aim_lock', (e) => this.play(e.zona ? 'confirm' : 'warning')),
+      on('lance_hit', (e) => {
+        const strength = 0.5 + Math.min(1.5, Math.max(0, e.golpe.razao)) * 0.4;
+        const when = this.ctx?.currentTime;
+        this.play('wood', { gain: strength * 0.7, position: e.ponto, when });
+        this.play('metal', { gain: strength * 0.65, position: e.ponto, when });
+        this.play('thud', { gain: strength * 0.85, position: e.ponto, when });
       }),
-      on('quintain_hit', () => this.ovacao(1.2, 0.12)),
-      on('partida_fim', (e) => (e.vitoria ? this.fanfarra() : this.tom(147, 0.9, 'sawtooth', 0.08))),
-      on('purchase', () => {
-        this.tom(1318, 0.12, 'triangle', 0.08);
-        setTimeout(() => this.tom(1760, 0.2, 'triangle', 0.08), 90);
+      on('lance_break', (e) => this.play('break', { position: e.ponto })),
+      on('lance_miss', (e) => {
+        this.play('miss', { side: e.atacante });
+        if (this.scene === 'arena') this.crowd('boo');
       }),
+      on('unhorse', (e) => {
+        this.play('fall', { position: e.ponto });
+        if (this.scene === 'arena') this.crowd('cheer');
+      }),
+      on('quintain_hit', () => {
+        this.play('wood', { position: { x: -2, y: 1.5, z: 0 } });
+        this.play('thud', { position: { x: -2, y: 1.5, z: 0 }, gain: 0.5 });
+      }),
+      on('partida_fim', (e) => this.play(e.vitoria ? 'victory' : 'defeat')),
+      on('purchase', () => this.play('purchase')),
+      on('equip', () => this.play('confirm')),
+      on('audio_scene', (e) => { void this.definirCena(e.scene); }),
+      on('ui_select', () => this.play('select')),
+      on('merchant_speech', (request) => {
+        this.pendingSpeech = request;
+        const play = () => {
+          if (this.pendingSpeech === request && this.scene === request.loja) void this.speech?.play(request);
+        };
+        if (this.ctx?.state === 'running') play();
+        else void this.destravar().then(play);
+      }),
+      on('merchant_stop', () => { this.pendingSpeech = null; this.speech?.stop(); }),
     );
   }
 
-  async destravar(): Promise<void> {
-    if (this.ctx) return;
-    const Classe = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Classe) return;
-    this.ctx = new Classe();
-    this.mestre = this.ctx.createGain();
-    this.mestre.gain.value = this.volume;
-    this.mestre.connect(this.ctx.destination);
-    const n = this.ctx.sampleRate * 2;
-    this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
-    const d = this.ruido.getChannelData(0);
-    let s = 12345;
-    for (let i = 0; i < n; i += 1) {
-      s = (s * 1103515245 + 12345) & 0x7fffffff;
-      d[i] = (s / 0x7fffffff) * 2 - 1;
-    }
-    await this.ctx.resume();
+  get volume(): number { return this.settings.master; }
+  set volume(value: number) { this.configurar({ master: value }); }
+  get configuracao(): AudioSettings { return { ...this.settings }; }
+
+  configurar(patch: Partial<AudioSettings>): void {
+    this.settings = sanitizeAudioSettings({ ...this.settings, ...patch });
+    writeAudioSettings(this.settings);
+    this.applySettings();
   }
 
-  /** Cascos no ritmo do galope + murmúrio do público. dt real. */
-  atualizar(dt: number, velocidadeMs: number, emPartida: boolean): void {
-    if (!this.ctx || !this.ruido) return;
-    this.ajustarPublico(emPartida ? 0.035 : 0);
-    if (velocidadeMs < 0.5) return;
-    const antes = this.faseGalope;
-    this.faseGalope = (this.faseGalope + (velocidadeMs / 3.2) * dt) % 1;
-    // Galope: três batidas curtas e uma pausa.
-    for (const b of [0, 0.12, 0.24]) {
-      if (cruzou(antes, this.faseGalope, b)) this.casco(0.05 + Math.min(0.12, velocidadeMs * 0.006));
+  private applySettings(): void {
+    if (!this.ctx || !this.master) return;
+    this.master.gain.setTargetAtTime(this.settings.muted ? 0 : this.settings.master, this.ctx.currentTime, 0.025);
+    for (const channel of AUDIO_CHANNELS) this.channels.get(channel)?.gain.setTargetAtTime(this.settings[channel], this.ctx.currentTime, 0.025);
+  }
+
+  /** Creates/resumes AudioContext only inside a gesture; failed resumes remain retryable. */
+  destravar(): Promise<void> {
+    if (this.disposed) return Promise.resolve();
+    if (this.unlocking) return this.unlocking;
+    if (!this.ctx) {
+      const Context = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Context) return Promise.resolve();
+      try {
+        this.ctx = new Context();
+        const mixer = createAudioMixer(this.ctx, this.settings);
+        this.master = mixer.master;
+        this.compressor = mixer.compressor;
+        this.channels = mixer.channels;
+        this.speech = new MerchantSpeechPlayer(this.ctx, this.channels.get('voice')!, (state) => this.bus.emit('merchant_voice', state));
+        this.speech.setMerchant(isMerchant(this.scene) ? this.scene : null);
+        for (const side of ['jogador', 'oponente'] as const) {
+          const panner = this.createPanner();
+          panner.connect(this.channels.get('sfx')!);
+          this.emitters.set(side, panner);
+        }
+        this.bank = new AudioBank(this.ctx);
+        this.applySettings();
+      } catch {
+        void this.ctx?.close().catch(() => {});
+        this.ctx = null;
+        return Promise.resolve();
+      }
     }
+    // Call synchronously to retain transient activation on mobile browsers.
+    this.unlocking = this.ctx.resume().then(async () => {
+      if (this.disposed || this.ctx?.state !== 'running') return;
+      if (![...this.voices].some((voice) => voice.loop && !voice.stopping)) await this.activateScene(this.generation);
+    }).catch(() => {}).finally(() => { this.unlocking = null; });
+    return this.unlocking;
+  }
+
+  async definirCena(scene: AudioScene): Promise<void> {
+    if (this.disposed || scene === this.scene) return;
+    this.scene = scene;
+    this.pendingSpeech = null;
+    this.speech?.setMerchant(isMerchant(scene) ? scene : null);
+    this.generation += 1;
+    this.stopTransient(true);
+    for (const voice of this.voices) if (voice.loop) this.stopVoice(voice, 1.2);
+    this.bank?.releaseScene(scene);
+    this.lastVariant.clear();
+    this.breathDistance.jogador = this.breathDistance.oponente = 0;
+    if (this.ctx?.state === 'running') await this.activateScene(this.generation);
+  }
+
+  private async activateScene(generation: number): Promise<void> {
+    await this.bank?.preload(this.scene);
+    if (this.disposed || generation !== this.generation || this.ctx?.state !== 'running') return;
+    if ([...this.voices].some((voice) => voice.loop && !voice.stopping)) return;
+    const id = AMBIENCE[this.scene];
+    if (this.scene === 'arena') {
+      for (const [i, x] of [-12, 12].entries()) this.play(id, { loop: true, fade: 1.2, gain: 0.65, variant: i, position: { x, y: 3, z: 0 } });
+    } else this.play(id, { loop: true, fade: 1.2 });
+    if (this.scene === 'solar') this.play('trophy');
+  }
+
+  private createPanner(): PannerNode {
+    const panner = this.ctx!.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 12;
+    panner.maxDistance = 180;
+    panner.rolloffFactor = 0.75;
+    return panner;
+  }
+
+  private setPosition(panner: PannerNode, point: Vec3): void {
+    const now = this.ctx!.currentTime;
+    if (panner.positionX) {
+      panner.positionX.setTargetAtTime(point.x, now, 0.015);
+      panner.positionY.setTargetAtTime(point.y, now, 0.015);
+      panner.positionZ.setTargetAtTime(point.z, now, 0.015);
+    } else panner.setPosition(point.x, point.y, point.z);
+  }
+
+  private play(id: CueId, options: PlayOptions = {}): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || this.disposed || document.hidden) return;
+    const cue = AUDIO_CATALOG[id];
+    const variants = this.bank?.variants(id) ?? [];
+    let buffer: AudioBuffer | undefined;
+    if (variants.length) {
+      this.missing.delete(id);
+      let index = options.variant !== undefined ? options.variant % variants.length : Math.floor(Math.random() * variants.length);
+      if (options.variant === undefined && variants.length > 1 && index === this.lastVariant.get(id)) index = (index + 1 + Math.floor(Math.random() * (variants.length - 1))) % variants.length;
+      this.lastVariant.set(id, index);
+      buffer = variants[index].buffer;
+    } else {
+      this.missing.add(id);
+      // Missing music/ambience stays silent; essential actions get temporary foley only.
+      if (cue.channel === 'music' || cue.channel === 'ambience' || id === 'whinny' || id === 'breath' || id === 'horn' || id === 'cheer' || id === 'boo') return;
+      const low = id === 'hoof' || id === 'thud' || id === 'fall';
+      buffer = this.fallbackBuffers.get(low);
+      if (!buffer) { buffer = temporaryFoley(ctx, low); this.fallbackBuffers.set(low, buffer); }
+    }
+    if (this.voices.size >= MAX_VOICES) {
+      const oldest = [...this.voices].find((voice) => !voice.loop);
+      if (oldest) this.stopVoice(oldest);
+      else return;
+    }
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = options.loop ?? cue.loop;
+    source.playbackRate.value = (options.rate ?? 1) * (1 + (Math.random() * 2 - 1) * cue.pitch);
+    const level = cue.gain * (options.gain ?? 1) * (0.94 + Math.random() * 0.12) * (variants.length ? 1 : 0.35);
+    gain.gain.setValueAtTime(options.fade ? 0 : level, ctx.currentTime);
+    if (options.fade) gain.gain.linearRampToValueAtTime(level, ctx.currentTime + options.fade);
+    source.connect(gain);
+    let panner: PannerNode | undefined;
+    if (options.position && cue.channel !== 'ui' && cue.channel !== 'music') {
+      panner = this.createPanner();
+      this.setPosition(panner, options.position);
+      gain.connect(panner).connect(this.channels.get(cue.channel)!);
+    } else gain.connect(options.side ? this.emitters.get(options.side)! : this.channels.get(cue.channel)!);
+    const voice: Voice = { source, gain, panner, loop: source.loop, stopping: false, cue: id };
+    this.voices.add(voice);
+    source.onended = () => this.releaseVoice(voice);
+    source.start(options.when ?? ctx.currentTime, source.loop ? Math.random() * buffer.duration : 0);
+  }
+
+  private crowd(id: 'cheer' | 'boo'): void {
+    this.play(id, { position: { x: Math.random() < 0.5 ? -12 : 12, y: 3, z: 0 } });
+  }
+
+  /** Observes the animated horses. There is no independent hoof timer. */
+  atualizar(dt: number, _velocidadeMs: number, emPartida: boolean, frame?: AudioFrame): void {
+    this.speech?.update(!this.settings.muted && this.settings.master > 0 && this.settings.voice > 0);
+    if (!this.ctx || !frame) return;
+    frame.camera.updateWorldMatrix(true, false);
+    frame.camera.getWorldPosition(position);
+    frame.camera.getWorldQuaternion(rotation);
+    forward.set(0, 0, -1).applyQuaternion(rotation);
+    up.set(0, 1, 0).applyQuaternion(rotation);
+    const listener = this.ctx.listener;
+    const now = this.ctx.currentTime;
+    if (listener.positionX) {
+      for (const [param, value] of [[listener.positionX, position.x], [listener.positionY, position.y], [listener.positionZ, position.z], [listener.forwardX, forward.x], [listener.forwardY, forward.y], [listener.forwardZ, forward.z], [listener.upX, up.x], [listener.upY, up.y], [listener.upZ, up.z]] as const) param.setTargetAtTime(value, now, 0.015);
+    } else {
+      listener.setPosition(position.x, position.y, position.z);
+      listener.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
+    }
+    if (!emPartida) return;
+    for (const side of ['jogador', 'oponente'] as const) {
+      const horse = frame[side];
+      if (!horse) continue;
+      horse.object.getWorldPosition(position);
+      this.setPosition(this.emitters.get(side)!, position);
+      if (horse.speed < 0.4 || this.ctx.state !== 'running') continue;
+      const intensity = Math.min(1, horse.speed / 16);
+      for (const hoof of horse.contacts) {
+        this.play('hoof', { side, gain: 0.3 + intensity * 0.85, rate: 0.97 + intensity * 0.06 });
+        if (horse.mounted && hoof % 2 === 0) this.play('armor', { side, gain: 0.25 + intensity * 0.6 });
+      }
+      this.breathDistance[side] += Math.max(0, dt) * horse.speed;
+      if (this.breathDistance[side] > 35) {
+        this.breathDistance[side] = 0;
+        this.play('breath', { side, gain: 0.3 + intensity * 0.6 });
+      }
+    }
+  }
+
+  private stopTransient(keepUi = false): void {
+    for (const voice of this.voices) if (!voice.loop && !(keepUi && AUDIO_CATALOG[voice.cue].channel === 'ui')) this.stopVoice(voice);
+  }
+
+  private stopVoice(voice: Voice, fade = 0): void {
+    if (voice.stopping) return;
+    voice.stopping = true;
+    if (fade > 0 && this.ctx?.state === 'running') {
+      const now = this.ctx.currentTime;
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setValueAtTime(voice.gain.gain.value, now);
+      voice.gain.gain.linearRampToValueAtTime(0, now + fade);
+      voice.source.stop(now + fade + 0.02);
+    } else {
+      voice.source.stop();
+      this.releaseVoice(voice);
+    }
+  }
+
+  private releaseVoice(voice: Voice): void {
+    voice.source.onended = null;
+    voice.source.disconnect();
+    voice.source.buffer = null;
+    voice.gain.disconnect();
+    voice.panner?.disconnect();
+    this.voices.delete(voice);
+  }
+
+  diagnostico() {
+    return { scene: this.scene, state: this.ctx?.state ?? 'locked', voices: this.voices.size, loops: [...this.voices].filter((voice) => voice.loop).length, missingCues: [...this.missing], merchantVoice: this.speech?.diagnostics(), ...this.bank?.diagnostics() };
   }
 
   dispose(): void {
-    for (const d of this.desinscrever) d();
-    void this.ctx?.close();
+    if (this.disposed) return;
+    this.disposed = true;
+    this.generation += 1;
+    window.removeEventListener('pointerdown', this.gesture, true);
+    window.removeEventListener('touchend', this.gesture, true);
+    window.removeEventListener('keydown', this.gesture, true);
+    document.removeEventListener('visibilitychange', this.visibility);
+    for (const unsubscribe of this.unsubscribe) unsubscribe();
+    for (const voice of this.voices) { if (!voice.stopping) voice.source.stop(); this.releaseVoice(voice); }
+    this.bank?.dispose();
+    this.pendingSpeech = null;
+    this.speech?.dispose();
+    this.fallbackBuffers.clear();
+    for (const node of this.emitters.values()) node.disconnect();
+    for (const node of this.channels.values()) node.disconnect();
+    this.master?.disconnect();
+    this.compressor?.disconnect();
+    void this.ctx?.close().catch(() => {});
     this.ctx = null;
   }
-
-  // ------------------------------------------------------------- síntese
-
-  private agora(): number {
-    return this.ctx!.currentTime;
-  }
-
-  private tom(freq: number, dur: number, tipo: OscillatorType, vol: number): void {
-    if (!this.ctx || !this.mestre) return;
-    const t = this.agora();
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    o.type = tipo;
-    o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(this.mestre);
-    o.start(t);
-    o.stop(t + dur + 0.02);
-  }
-
-  private fonteRuido(): AudioBufferSourceNode | null {
-    if (!this.ctx || !this.ruido) return null;
-    const f = this.ctx.createBufferSource();
-    f.buffer = this.ruido;
-    f.loop = true;
-    return f;
-  }
-
-  private ruidoFiltrado(dur: number, tipo: BiquadFilterType, f0: number, f1: number, vol: number, q = 1): void {
-    const f = this.fonteRuido();
-    if (!f || !this.ctx || !this.mestre) return;
-    const t = this.agora();
-    const filtro = this.ctx.createBiquadFilter();
-    filtro.type = tipo;
-    filtro.Q.value = q;
-    filtro.frequency.setValueAtTime(f0, t);
-    filtro.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    f.connect(filtro).connect(g).connect(this.mestre);
-    f.start(t, Math.random() * 1.5);
-    f.stop(t + dur + 0.05);
-  }
-
-  private casco(vol: number): void {
-    this.ruidoFiltrado(0.08, 'lowpass', 400, 120, vol, 2);
-    this.tom(70, 0.07, 'sine', vol * 0.8);
-  }
-
-  private trompa(): void {
-    for (const [f, atraso] of [[392, 0], [523, 0.12], [659, 0.24]] as const) {
-      setTimeout(() => this.tom(f, 0.5, 'sawtooth', 0.07), atraso * 1000);
-    }
-  }
-
-  private sopro(dur: number, f0: number, f1: number, vol: number): void {
-    this.ruidoFiltrado(dur, 'bandpass', f0, f1, vol, 2);
-  }
-
-  private impacto(forca: number): void {
-    this.tom(55, 0.35, 'sine', 0.35 * forca);
-    this.ruidoFiltrado(0.18, 'lowpass', 2500, 200, 0.4 * forca);
-  }
-
-  private estalo(): void {
-    this.ruidoFiltrado(0.12, 'highpass', 2200, 1200, 0.45, 0.7);
-    for (let i = 0; i < 6; i += 1) setTimeout(() => this.ruidoFiltrado(0.04, 'bandpass', 3000 + i * 300, 2000, 0.12, 3), 40 + i * 45);
-  }
-
-  private metal(): void {
-    for (const f of [523, 787, 1170]) this.tom(f, 0.6, 'triangle', 0.05);
-    this.ruidoFiltrado(0.3, 'bandpass', 3000, 1500, 0.15, 4);
-  }
-
-  private ovacao(dur: number, vol: number): void {
-    this.ruidoFiltrado(dur, 'bandpass', 900, 600, vol, 0.6);
-  }
-
-  private fanfarra(): void {
-    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.tom(f, 0.35, 'square', 0.06), i * 140));
-  }
-
-  private ajustarPublico(alvo: number): void {
-    if (!this.ctx || !this.mestre) return;
-    if (!this.publico && alvo > 0) {
-      const fonte = this.fonteRuido()!;
-      const filtro = this.ctx.createBiquadFilter();
-      filtro.type = 'bandpass';
-      filtro.frequency.value = 700;
-      filtro.Q.value = 0.5;
-      const ganho = this.ctx.createGain();
-      ganho.gain.value = 0;
-      fonte.connect(filtro).connect(ganho).connect(this.mestre);
-      fonte.start();
-      this.publico = { fonte, ganho };
-    }
-    if (this.publico) this.publico.ganho.gain.setTargetAtTime(alvo, this.agora(), 0.6);
-  }
-}
-
-function cruzou(antes: number, depois: number, marca: number): boolean {
-  return antes <= depois ? antes < marca && depois >= marca : antes < marca || depois >= marca;
 }

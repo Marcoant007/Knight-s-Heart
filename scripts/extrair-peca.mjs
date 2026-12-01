@@ -11,7 +11,7 @@
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { dedup, flatten, getBounds, join, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
-import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +32,8 @@ const simplificar = Number(opt('simplificar', '1'));
 
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const doc = await io.read(entrada);
 const root = doc.getRoot();
 
@@ -51,6 +52,72 @@ for (const no of root.listNodes()) {
   if (malha.listPrimitives().length === 0) no.setMesh(null);
 }
 await doc.transform(prune());
+
+// --limpar [fração]: apaga pedacinhos soltos (lascas que o gerador 3D deixa
+// flutuando). Um pedaço = triângulos que se tocam pela POSIÇÃO dos vértices
+// (costuras de UV não separam). Some todo pedaço com menos que a fração do
+// total de triângulos da primitiva (padrão 1%). Antes de centralizar, para a
+// lasca não entortar a caixa.
+if (resto.includes('--limpar')) {
+  const valor = Number(opt('limpar', ''));
+  const fracao = Number.isFinite(valor) && valor > 0 ? valor : 0.01;
+  let removidos = 0;
+  for (const malha of root.listMeshes()) {
+    for (const prim of malha.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      if (!pos) continue;
+      const idx = prim.getIndices();
+      const nTri = (idx ? idx.getCount() : pos.getCount()) / 3;
+      const v = (t) => (idx ? idx.getScalar(t) : t);
+      // vértice -> chave de posição -> conjunto (union-find)
+      const chaveDe = new Map();
+      const pai = [];
+      const raiz = (a) => {
+        while (pai[a] !== a) a = pai[a] = pai[pai[a]];
+        return a;
+      };
+      const elem = [0, 0, 0];
+      const no = (i) => {
+        pos.getElement(i, elem);
+        const k = `${Math.round(elem[0] * 1e5)},${Math.round(elem[1] * 1e5)},${Math.round(elem[2] * 1e5)}`;
+        let id = chaveDe.get(k);
+        if (id === undefined) {
+          id = pai.length;
+          pai.push(id);
+          chaveDe.set(k, id);
+        }
+        return id;
+      };
+      const triNo = new Int32Array(nTri);
+      for (let t = 0; t < nTri; t++) {
+        const a = no(v(t * 3));
+        const b = raiz(no(v(t * 3 + 1)));
+        const c = raiz(no(v(t * 3 + 2)));
+        const ra = raiz(a);
+        pai[b] = ra;
+        pai[c] = ra;
+        triNo[t] = a;
+      }
+      const tamanho = new Map();
+      for (let t = 0; t < nTri; t++) {
+        const r = raiz(triNo[t]);
+        tamanho.set(r, (tamanho.get(r) ?? 0) + 1);
+      }
+      const minimo = nTri * fracao;
+      const manter = [];
+      for (let t = 0; t < nTri; t++) {
+        if (tamanho.get(raiz(triNo[t])) >= minimo) manter.push(v(t * 3), v(t * 3 + 1), v(t * 3 + 2));
+        else removidos++;
+      }
+      if (manter.length / 3 === nTri) continue;
+      const nova = doc.createAccessor().setType('SCALAR').setArray(pos.getCount() > 65535 ? new Uint32Array(manter) : new Uint16Array(manter));
+      if (idx?.getBuffer()) nova.setBuffer(idx.getBuffer());
+      prim.setIndices(nova);
+    }
+  }
+  console.log(`limpar: ${removidos} triângulos soltos removidos`);
+  await doc.transform(prune());
+}
 
 // Centraliza no meio da caixa.
 const cena = root.listScenes()[0];

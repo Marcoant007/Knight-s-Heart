@@ -90,13 +90,50 @@
   },
 
   "economia": {
-    "_ajuda": "Moedas ganhas. multiplicadorPorNivel aumenta o prêmio a cada oponente da liga (0,15 = +15% por nível).",
+    "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o bônus (também multiplicado) por vencer o campeão pela primeira vez.",
     "moedasVitoria": 120,
     "moedasDerrota": 30,
     "moedasPorPonto": 10,
     "bonusDerrubada": 60,
-    "multiplicadorPorNivel": 0.15,
+    "multiplicadorPorLiga": 0.08,
+    "multiplicadorPorOponente": 0.04,
+    "premioCampeao": 300,
     "moedasIniciais": 150
+  },
+
+  "ligas": {
+    "_ajuda": "Dificuldade dos 640 oponentes (80 ligas x 8). Os atributos vão de statsInicial (1º oponente da liga 1) até statsFinal (campeão da liga 80). curvaStats < 1 sobe mais rápido no começo e mais devagar no fim. variacaoEstilo faz uns serem mais fortes no ataque, outros na defesa ou no cavalo (0,18 = ±18%). bonusCampeao deixa o campeão de cada liga mais forte (0,12 = +12%). precisao/ritmo vão de 0 a 1 (mira e galope da IA); reacao é o tempo de largada da IA em segundos.",
+    "statsInicial": 8,
+    "statsFinal": 52,
+    "curvaStats": 0.6,
+    "variacaoEstilo": 0.18,
+    "bonusCampeao": 0.12,
+    "precisaoInicial": 0.28,
+    "precisaoFinal": 0.9,
+    "ritmoInicial": 0.55,
+    "ritmoFinal": 0.96,
+    "reacaoInicial": 0.45,
+    "reacaoFinal": 0.19
+  },
+
+  "equipamentos": {
+    "_ajuda": "Itens da loja: cada categoria de liga vende 8 elmos, 8 escudos, 8 lanças, 8 armaduras e 3 cavalos. O atributo de cada tipo sobe do valor Inicial (1º item da Liga do Escudeiro) até o Final (último item da Liga das Lendas): lança = ataque, cavalo = velocidade, armadura/elmo/escudo = defesa. curvaStats igual à das ligas faz os itens acompanharem a força dos oponentes. Preço = precoX × moedasVitoria × multiplicador da liga em que o item é liberado (ou seja: mais ou menos quantas vitórias ele custa). Formas, nomes e cores ficam em src/data/catalogo.ts.",
+    "lancaInicial": 12,
+    "lancaFinal": 56,
+    "cavaloInicial": 12,
+    "cavaloFinal": 56,
+    "armaduraInicial": 7,
+    "armaduraFinal": 26,
+    "elmoInicial": 3,
+    "elmoFinal": 14,
+    "escudoInicial": 3,
+    "escudoFinal": 16,
+    "curvaStats": 0.6,
+    "precoElmo": 1.0,
+    "precoEscudo": 1.0,
+    "precoArmadura": 2.5,
+    "precoLanca": 2.5,
+    "precoCavalo": 4
   },
 
   "impulsos": {

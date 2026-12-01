@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Heraldica } from '../data/oponentes';
 import { material, texturaHeraldica, type ModeloCavalo } from './Placeholders';
+import { crossedContacts, markersFromHeights, type HoofContact } from '../audio/hoofContacts';
 
 /**
  * Cavalo de referência (horse_riggedgame_ready, CC-BY) com animação.
@@ -18,17 +19,20 @@ type Trecho = keyof typeof TRECHOS;
 
 /** Altura do topo das costas medida uma vez por modelo base. */
 const medidas = new WeakMap<THREE.Object3D, { costasY: number; osso: string }>();
+const contatosPorModelo = new WeakMap<THREE.Object3D, Map<Trecho, HoofContact[]>>();
 
 const _v = new THREE.Vector3();
 const PONTO_SELA_Z = -0.08;
 
 export class CavaloGLB implements ModeloCavalo {
+  readonly contatosCascos: number[] = [];
   readonly raiz = new THREE.Group();
   readonly sela = new THREE.Object3D();
   private readonly modelo: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly acoes = new Map<Trecho, THREE.AnimationAction>();
   private readonly pesos: Record<Trecho, number> = { parado: 1, passo: 0, trote: 0 };
+  private readonly contatos: Map<Trecho, HoofContact[]>;
 
   constructor(base: THREE.Object3D, tinta: string, heraldica: Heraldica) {
     this.raiz.name = 'cavalo';
@@ -52,6 +56,10 @@ export class CavaloGLB implements ModeloCavalo {
       acao.play();
       this.acoes.set(nome, acao);
     }
+    // Measure each actual clip's hoof approach to ground once per source GLB.
+    // The same AnimationAction clock drives the mesh and the contact events.
+    this.contatos = contatosPorModelo.get(base) ?? this.medirContatos();
+    contatosPorModelo.set(base, this.contatos);
     this.mixer.update(0);
     this.modelo.updateMatrixWorld(true);
 
@@ -80,7 +88,7 @@ export class CavaloGLB implements ModeloCavalo {
     const geoManta = new THREE.CylinderGeometry(raioManta, raioManta * 1.08, 0.9, 24, 1, true, Math.PI - abertura, abertura * 2);
     const manta = new THREE.Mesh(
       geoManta,
-      new THREE.MeshStandardMaterial({ map: texturaHeraldica(heraldica), roughness: 0.95, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ map: texturaHeraldica(heraldica, 'manta'), roughness: 0.95, side: THREE.DoubleSide }),
     );
     manta.rotation.x = Math.PI / 2;
     manta.position.set(0, -0.07 - raioManta, 0.02);
@@ -101,7 +109,10 @@ export class CavaloGLB implements ModeloCavalo {
   }
 
   atualizar(dt: number, v: number): void {
+    this.contatosCascos.length = 0;
     const alvo: Trecho = v < 0.4 ? 'parado' : v < 3 ? 'passo' : 'trote';
+    const acaoContato = this.acoes.get(alvo)!;
+    const antes = acaoContato.time / acaoContato.getClip().duration;
     const k = 1 - Math.exp(-dt * 6);
     for (const nome of Object.keys(this.pesos) as Trecho[]) {
       this.pesos[nome] += ((nome === alvo ? 1 : 0) - this.pesos[nome]) * k;
@@ -111,6 +122,35 @@ export class CavaloGLB implements ModeloCavalo {
       acao.setEffectiveTimeScale(natural > 0 ? THREE.MathUtils.clamp(v / natural, 0.6, nome === 'trote' ? 2.6 : 1.8) : 1);
     }
     this.mixer.update(dt);
+    if (alvo !== 'parado') this.contatosCascos.push(...crossedContacts(antes, dt * acaoContato.getEffectiveTimeScale() / acaoContato.getClip().duration, this.contatos.get(alvo) ?? []));
+  }
+
+  private medirContatos(): Map<Trecho, HoofContact[]> {
+    const hooves: THREE.Object3D[] = [];
+    this.modelo.traverse((object) => {
+      // Biped rig: front hooves are fingers, hind hooves are toes.
+      // GLTFLoader sanitizes spaces in node names to underscores.
+      if (/Bip01[ _][LR][ _](Finger0|Toe0)_/.test(object.name)) hooves.push(object);
+    });
+    const result = new Map<Trecho, HoofContact[]>();
+    for (const name of ['passo', 'trote'] as const) {
+      for (const [key, action] of this.acoes) action.setEffectiveWeight(key === name ? 1 : 0);
+      const action = this.acoes.get(name)!;
+      const heights = hooves.map(() => [] as number[]);
+      for (let sample = 0; sample < 120; sample += 1) {
+        action.time = (sample / 120) * action.getClip().duration;
+        this.mixer.update(0);
+        this.modelo.updateMatrixWorld(true);
+        hooves.forEach((hoof, index) => heights[index].push(hoof.getWorldPosition(_v).y));
+      }
+      result.set(name, markersFromHeights(heights));
+    }
+    for (const [name, action] of this.acoes) {
+      action.time = 0;
+      action.setEffectiveWeight(name === 'parado' ? 1 : 0);
+    }
+    this.mixer.update(0);
+    return result;
   }
 
   dispose(): void {

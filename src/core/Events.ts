@@ -1,4 +1,6 @@
 import type { Golpe, Travamento, Zona } from '../game/rules';
+import type { AudioScene } from '../audio/catalog';
+import type { MerchantSpeech, MerchantVoiceState } from '../audio/merchantCatalog';
 
 export type Lado = 'jogador' | 'oponente';
 export type Vec3 = { x: number; y: number; z: number };
@@ -8,6 +10,11 @@ export type Vec3 = { x: number; y: number; z: number };
  * se inscrevem. Nenhum código de gameplay chama esses sistemas diretamente.
  */
 export type GameEvents = {
+  audio_scene: { scene: AudioScene };
+  ui_select: Record<string, never>;
+  merchant_speech: MerchantSpeech;
+  merchant_voice: MerchantVoiceState;
+  merchant_stop: Record<string, never>;
   passada_intro: { numero: number; total: number };
   preparar: Record<string, never>;
   sinal_largada: Record<string, never>;

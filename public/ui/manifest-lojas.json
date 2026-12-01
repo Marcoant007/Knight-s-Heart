@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "file": "lojas/armaria.webp",
+      "source": "assets-raw/ui/lojas/armaria.png",
+      "purpose": "Interior medieval com lojista em destaque",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 454302,
+      "width": 1536,
+      "height": 1024,
+      "sha256": "a0bcf07d0288f8e8099d4c052ddea87de7f2da102f6dcbab5db29233e71cfe30"
+    },
+    {
+      "file": "lojas/estabulo.webp",
+      "source": "assets-raw/ui/lojas/estabulo.png",
+      "purpose": "Interior medieval com lojista em destaque",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 448996,
+      "width": 1536,
+      "height": 1024,
+      "sha256": "06ce17afb9f059d0035da79b008bcb9b580712cd45fde58e22b311b6b77ed6bc"
+    },
+    {
+      "file": "lojas/ferraria.webp",
+      "source": "assets-raw/ui/lojas/ferraria.png",
+      "purpose": "Interior medieval com lojista em destaque",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 479776,
+      "width": 1536,
+      "height": 1024,
+      "sha256": "6720915e1cf6ad4affc65a42f210de2f5b9550bc4ec295d7198574c0cfc5a257"
+    },
+    {
+      "file": "lojas/escudaria.webp",
+      "source": "assets-raw/ui/lojas/escudaria.png",
+      "purpose": "Interior medieval com lojista em destaque",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 477714,
+      "width": 1536,
+      "height": 1024,
+      "sha256": "14313d9e55906b563b199399f9b13615a08a4d9f14751c013fe0f9c71214c758"
+    },
+    {
+      "file": "lojistas/armaria.webp",
+      "source": "assets-raw/ui/lojistas/armaria.png",
+      "purpose": "Retrato do lojista",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 43166,
+      "width": 384,
+      "height": 384,
+      "sha256": "bd593977b411ce63828010189b85128f9fb8121c2945a053c78bc37248c83e80"
+    },
+    {
+      "file": "lojistas/estabulo.webp",
+      "source": "assets-raw/ui/lojistas/estabulo.png",
+      "purpose": "Retrato do lojista",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 41686,
+      "width": 384,
+      "height": 384,
+      "sha256": "6235c9b4fd91a26f5894d2b6cac0021acf5b65e2ae662ce36a6412780b2be36d"
+    },
+    {
+      "file": "lojistas/ferraria.webp",
+      "source": "assets-raw/ui/lojistas/ferraria.png",
+      "purpose": "Retrato do lojista",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 44730,
+      "width": 384,
+      "height": 384,
+      "sha256": "c06dbf6e2a04f6ca011589655dd39eedaddb4782818c93958237f9b06838f8b8"
+    },
+    {
+      "file": "lojistas/escudaria.webp",
+      "source": "assets-raw/ui/lojistas/escudaria.png",
+      "purpose": "Retrato do lojista",
+      "author": "Arte gerada por IA com dire??o para Knight's Heart",
+      "provider": "OpenAI image generation",
+      "license": "Uso sujeito aos termos do provedor; n?o declarado CC0",
+      "bytes": 46710,
+      "width": 384,
+      "height": 384,
+      "sha256": "41e70cadc4b586a8f3883db20a47bf7ae182057b650c4db9753b53fc5e293b9f"
+    }
+  ]
+}

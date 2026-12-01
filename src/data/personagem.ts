@@ -3,16 +3,11 @@
  * Tudo aqui é dado — para mudar opções (cores, casas, estilos), edite as listas.
  */
 import type { Heraldica } from './oponentes';
+import { CABECAS, CABECA_PADRAO, type CabecaId } from './cabecas';
 
-export type EstiloCabelo = 'careca' | 'raspado' | 'curto' | 'longo' | 'rabo' | 'coque' | 'trancas' | 'moicano';
-export type EstiloBarba = 'nenhuma' | 'bigode' | 'cavanhaque' | 'curta' | 'cheia';
-
+/** Corpo do cavaleiro (o rosto fica sempre sob o elmo). */
 export type Aparencia = {
-  pele: string;
-  cabelo: EstiloCabelo;
-  corCabelo: string;
-  barba: EstiloBarba;
-  olhos: string;
+  cabeca: CabecaId;
   /** Multiplica o tamanho do corpo inteiro (1 = padrão). */
   altura: number;
   /** Engrossa braços, pernas e tronco em volta do próprio eixo (1 = padrão). */
@@ -28,29 +23,6 @@ export type Personagem = {
 };
 
 // ------------------------------------------------------------------ opções
-
-export const TONS_PELE = ['#f6d7c3', '#eac0a0', '#d9a37f', '#c18661', '#a26a48', '#835236', '#653d27', '#4a2c1d'];
-export const CORES_CABELO = ['#1d1714', '#3b2719', '#5e3b22', '#8a5a32', '#b07a45', '#d9b26f', '#a8401f', '#d9d4cc', '#7d7d80'];
-export const CORES_OLHOS = ['#5a3b25', '#2f6db0', '#4f8a4a', '#7d8a8f', '#2a2a2a', '#a37b2c'];
-
-export const ESTILOS_CABELO: Array<{ id: EstiloCabelo; nome: string }> = [
-  { id: 'curto', nome: 'Curto' },
-  { id: 'longo', nome: 'Longo' },
-  { id: 'rabo', nome: 'Rabo de cavalo' },
-  { id: 'coque', nome: 'Coque' },
-  { id: 'trancas', nome: 'Tranças' },
-  { id: 'moicano', nome: 'Crista' },
-  { id: 'raspado', nome: 'Raspado' },
-  { id: 'careca', nome: 'Careca' },
-];
-
-export const ESTILOS_BARBA: Array<{ id: EstiloBarba; nome: string }> = [
-  { id: 'nenhuma', nome: 'Sem barba' },
-  { id: 'bigode', nome: 'Bigode' },
-  { id: 'cavanhaque', nome: 'Cavanhaque' },
-  { id: 'curta', nome: 'Curta' },
-  { id: 'cheia', nome: 'Cheia' },
-];
 
 /** Limites dos controles deslizantes. */
 export const ALTURA = { min: 0.92, max: 1.08 };
@@ -119,15 +91,7 @@ export const CASAS: Array<{ nome: string; lema: string; brasao: Heraldica }> = [
   { nome: 'Casa Vargas do Norte', lema: 'O inverno não nos dobra.', brasao: { primaria: '#2f7a45', secundaria: '#e9e6dc', padrao: 'faixa', figura: 'lobo', corFigura: '#1c1c1f' } },
 ];
 
-export const APARENCIA_PADRAO: Aparencia = {
-  pele: TONS_PELE[2],
-  cabelo: 'curto',
-  corCabelo: CORES_CABELO[2],
-  barba: 'curta',
-  olhos: CORES_OLHOS[0],
-  altura: 1,
-  largura: 1,
-};
+export const APARENCIA_PADRAO: Aparencia = { cabeca: CABECA_PADRAO, altura: 1, largura: 1 };
 
 export const PERSONAGEM_PADRAO: Personagem = {
   nome: '',
@@ -158,7 +122,6 @@ export function validarPersonagem(bruto: unknown): Personagem | null {
   if (!nome) return null;
   const b = (p.brasao ?? {}) as Partial<Heraldica>;
   const a = (p.aparencia ?? {}) as Partial<Aparencia>;
-  const base = APARENCIA_PADRAO;
   return {
     nome,
     casa: texto(p.casa, LIMITE_CASA, PERSONAGEM_PADRAO.casa) || PERSONAGEM_PADRAO.casa,
@@ -171,29 +134,10 @@ export function validarPersonagem(bruto: unknown): Personagem | null {
       corFigura: cor(b.corFigura, '#e9e6dc'),
     },
     aparencia: {
-      pele: cor(a.pele, base.pele),
-      cabelo: umDe(a.cabelo, ESTILOS_CABELO.map((e) => e.id), base.cabelo),
-      corCabelo: cor(a.corCabelo, base.corCabelo),
-      barba: umDe(a.barba, ESTILOS_BARBA.map((e) => e.id), base.barba),
-      olhos: cor(a.olhos, base.olhos),
+      cabeca: umDe(a.cabeca, Object.keys(CABECAS) as CabecaId[], CABECA_PADRAO),
       altura: entre(a.altura, ALTURA),
       largura: entre(a.largura, LARGURA),
     },
-  };
-}
-
-/** Aparência sorteada (botão "Sortear"). Só cosmético: não usa o RNG da partida. */
-export function aparenciaAleatoria(r: () => number = Math.random): Aparencia {
-  const de = <T,>(lista: readonly T[]) => lista[Math.floor(r() * lista.length)];
-  const passo = (lim: { min: number; max: number }) => Math.round((lim.min + r() * (lim.max - lim.min)) * 100) / 100;
-  return {
-    pele: de(TONS_PELE),
-    cabelo: de(ESTILOS_CABELO).id,
-    corCabelo: de(CORES_CABELO),
-    barba: de(ESTILOS_BARBA).id,
-    olhos: de(CORES_OLHOS),
-    altura: passo(ALTURA),
-    largura: passo(LARGURA),
   };
 }
 

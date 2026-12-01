@@ -28,7 +28,7 @@ import {
   type Zona,
 } from './rules';
 
-export type ModoJusta = { tipo: 'liga'; oponente: Oponente; nivel: number } | { tipo: 'treino' };
+export type ModoJusta = { tipo: 'liga'; oponente: Oponente; liga: number; posicao: number } | { tipo: 'treino' };
 
 export type ConfigCavaleiro = { stats: Stats; impulso: Impulso; visual: VisualCavaleiro };
 
@@ -627,7 +627,8 @@ export class Justa {
           derrubouOponente: this.derrubado.oponente,
           foiDerrubado: this.derrubado.jogador,
         },
-        this.modo.nivel,
+        this.modo.liga,
+        this.modo.posicao,
       );
       texto = empate ? 'Empate' : vitoria ? 'Vitória!' : 'Derrota';
     }

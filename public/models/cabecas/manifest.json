@@ -1,0 +1,36 @@
+{
+  "assets": [
+    {
+      "id": "masculino",
+      "file": "models/cabecas/masculino.glb",
+      "bytes": 407044,
+      "sha256": "fa5fc27fb0c42a49b31e63857e5b06df4d67bceab2493e840a7a1435e6100977",
+      "source": {
+        "author": "alveszzf93 (https://sketchfab.com/alveszzf93)",
+        "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+        "source": "https://sketchfab.com/3d-models/realistic-male-character-survivor-e1a2b448d2a84b3db288eff3b619fcdb",
+        "title": "Realistic Male Character – Survivor"
+      },
+      "modified": true,
+      "processing": "scripts/preparar-cabeca.mjs",
+      "notes": "Head extracted from supplied full character; bind pose baked, original eyes and skin textures retained.",
+      "licenseEvidence": "Metadata embedded in the user-supplied source GLB; license description preserved without reinterpretation."
+    },
+    {
+      "id": "feminino",
+      "file": "models/cabecas/feminino.glb",
+      "bytes": 1152220,
+      "sha256": "4ef6f4a7a797f454dc51c58c671ab96e95e893d4880d9eb8fdcd66d5f298618c",
+      "source": {
+        "author": "iRahulRajput (https://sketchfab.com/rt699448)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/character-head-3d-model-free-1d0ea8f5c0fe49fd85ed61855afee552",
+        "title": "Character head 3d model free"
+      },
+      "modified": true,
+      "processing": "scripts/preparar-cabeca.mjs",
+      "notes": "Head rotated to face +Z; shirt removed and loose hair trimmed to fit helmets; mesh simplified.",
+      "licenseEvidence": "Metadata embedded in the user-supplied source GLB; license description preserved without reinterpretation."
+    }
+  ]
+}

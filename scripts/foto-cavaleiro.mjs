@@ -7,7 +7,10 @@ import fs from 'node:fs';
 
 const pasta = process.argv[2] ?? 'artifacts/captures/cavaleiro';
 const argOponente = process.argv.slice(3).find((a) => a.startsWith('oponente:'));
-const itens = process.argv.slice(3).filter((a) => a !== argOponente);
+// personagem:A,L = cria um personagem de teste com altura A e largura L (ex.: personagem:1.08,1.25)
+const argPersonagem = process.argv.slice(3).find((a) => a.startsWith('personagem:'));
+const argCabeca = process.argv.slice(3).find((a) => a.startsWith('cabeca:'));
+const itens = process.argv.slice(3).filter((a) => a !== argOponente && a !== argPersonagem && a !== argCabeca);
 const lado = argOponente ? 'oponente' : 'jogador';
 const modo = argOponente ? `liga:${argOponente.split(':')[1]}` : 'treino';
 fs.mkdirSync(pasta, { recursive: true });
@@ -19,14 +22,19 @@ page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
 const hooks = (fn, ...args) => page.evaluate(([f, a]) => window.__THREE_GAME_TEST_HOOKS__[f](...a), [fn, args]);
 const estado = () => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__?.estado);
 
-if (itens.length) {
+if (itens.length || argPersonagem || argCabeca) {
   // Equipa os itens pedidos num save novo (sem depender da loja).
-  await page.addInitScript((ids) => {
+  await page.addInitScript(({ ids, pers, cabeca }) => {
     const slot = (id) => (id.startsWith('cavalo') ? 'cavalo' : id.split('-')[0]);
     const equipado = { cavalo: 'cavalo-baio', lanca: 'lanca-freixo', armadura: 'armadura-gibao', elmo: 'elmo-capelo', escudo: 'escudo-tabua' };
     for (const id of ids) equipado[slot(id)] = id;
-    localStorage.setItem('justa-de-ferro/save-v1', JSON.stringify({ versao: 1, moedas: 0, possui: Object.values(equipado), equipado, liga: 0, vitorias: 0, derrotas: 0 }));
-  }, itens);
+    const [altura, largura] = (pers ?? '1,1').split(':')[1]?.split(',').map(Number) ?? [1, 1];
+    const personagem = pers || cabeca
+      ? { nome: 'Teste', casa: 'Casa de Solmar', lema: '', brasao: { primaria: '#b3262e', secundaria: '#e8c547', padrao: 'chefe', figura: 'estrela', corFigura: '#e8c547' }, aparencia: { pele: '#d9a37f', cabelo: 'curto', corCabelo: '#5e3b22', barba: 'curta', olhos: '#5a3b25', altura, largura } }
+      : null;
+    if (personagem) personagem.aparencia.cabeca = cabeca ?? 'masculino';
+    localStorage.setItem('justa-de-ferro/save-v1', JSON.stringify({ versao: 2, personagem, moedas: 0, possui: Object.values(equipado), equipado, liga: 0, vitorias: 0, derrotas: 0 }));
+  }, { ids: itens, pers: argPersonagem ?? null, cabeca: argCabeca?.split(':')[1] });
 }
 await page.goto('http://127.0.0.1:5188/?seed=1');
 await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 20);

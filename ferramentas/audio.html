@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Áudio — Knight's Heart</title>
+<style>body{max-width:960px;margin:32px auto;padding:0 20px;background:#201b17;color:#f1e4cc;font:16px/1.5 system-ui}h1{font-family:Georgia,serif}select{padding:8px}article{border-top:1px solid #66553d;padding:16px 0;display:grid;grid-template-columns:1fr 310px;gap:12px}small{display:block;color:#c9b999}audio{width:100%}a{color:#e4bd72}@media(max-width:650px){article{grid-template-columns:1fr}}</style></head>
+<body><h1>Knight's Heart · Acervo sonoro</h1><p>Efeitos originais gerados com ElevenLabs. Selecione uma categoria para ouvir as variações.</p><label>Categoria <select id="filter"><option value="">Todas</option></select></label><p id="status">Carregando manifesto…</p><main id="assets"></main><p><a href="../audio/manifest.json">Manifesto e procedência</a> · <a href="../audio/README.txt">Documentação técnica</a> · <a href="../">Voltar ao jogo</a></p>
+<script type="module">
+const base = import.meta.env.BASE_URL;
+const manifest = await (await fetch(`${base}audio/manifest.json`)).json();
+const ready = manifest.assets.filter(asset => asset.status === 'ready');
+document.querySelector('#status').textContent = `${ready.length} arquivos disponíveis. A revisão de timbre é feita por escuta.`;
+const filter = document.querySelector('#filter');
+for (const id of [...new Set(ready.map(asset => asset.cue))]) { const option = document.createElement('option'); option.value = id; option.textContent = id; filter.append(option); }
+function render() {
+  document.querySelectorAll('audio').forEach(audio => audio.pause());
+  const root = document.querySelector('#assets'); root.replaceChildren();
+  for (const asset of ready.filter(asset => !filter.value || asset.cue === filter.value)) {
+    const article = document.createElement('article'); const text = document.createElement('div');
+    const name = document.createElement('strong'); name.textContent = asset.file;
+    const detail = document.createElement('small'); detail.textContent = `${asset.recommendedSeconds}s · ${asset.channel} · ${asset.purpose}`;
+    const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'none'; audio.src = `${base}audio/${asset.file}`;
+    audio.addEventListener('play', () => document.querySelectorAll('audio').forEach(other => { if (other !== audio) other.pause(); }));
+    text.append(name, detail); article.append(text, audio); root.append(article);
+  }
+}
+filter.addEventListener('change', render); render();
+</script></body></html>

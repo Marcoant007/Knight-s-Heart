@@ -13,7 +13,13 @@
     "typecheck": "tsc --noEmit",
     "test:regras": "playwright test tests/rules.spec.ts --project=desktop-chrome",
     "creditos": "node scripts/gerar-creditos.mjs",
-    "inspecionar": "node scripts/inspecionar-glb.mjs"
+    "inspecionar": "node scripts/inspecionar-glb.mjs",
+    "imagens": "node scripts/importar-imagens.mjs",
+    "audio:manifest": "node scripts/generate-audio.mjs",
+    "audio:generate": "node scripts/generate-audio.mjs --generate",
+    "test:audio": "playwright test tests/audio.spec.ts",
+    "vozes": "node scripts/generate-merchant-voices.mjs --generate",
+    "expressoes": "node scripts/prepare-merchant-expressions.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

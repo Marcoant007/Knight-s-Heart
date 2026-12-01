@@ -1,8 +1,12 @@
 /**
  * Tabela única de equipamentos. Loja, save e partida leem daqui.
+ * Os itens à venda são gerados a partir de src/data/catalogo.ts.
  * `modelo` descreve o visual: por enquanto é um placeholder procedural
  * (cor + variante); quando houver GLB otimizado, use { tipo: 'glb', caminho }.
  */
+import { cfg } from '../config/balanceamento';
+import { ACABAMENTOS, DESCRICOES_CAVALO, FORMAS, ITENS_POR_CATEGORIA, modeloDaForma, PELAGENS_LOJA, primeiraForma } from './catalogo';
+import { CATEGORIAS, LIGAS_POR_CATEGORIA } from './ligas';
 import type { Heraldica } from './oponentes';
 export type Slot = 'cavalo' | 'lanca' | 'armadura' | 'elmo' | 'escudo';
 
@@ -19,7 +23,7 @@ export const NOME_SLOT: Record<Slot, string> = {
 export type Stats = { ataque: number; defesa: number; velocidade: number };
 
 export type ModeloRef =
-  | { tipo: 'placeholder'; cor: string; detalhe: string; variante: number }
+  | { tipo: 'placeholder'; cor: string; detalhe: string; variante: number; formaEscudo?: number; formaArmadura?: number }
   | {
       tipo: 'glb';
       caminho: string;
@@ -28,16 +32,26 @@ export type ModeloRef =
       escala?: number;
       posicao?: [number, number, number];
       rotY?: number;
+      /** Tinge o metal do modelo com esta cor (acabamento da categoria: bronze, prata, ouro…). */
+      tinta?: string;
+      /** Abertura frontal: mantém uma cabeça coberta por tecido dentro do elmo. */
+      aberto?: boolean;
     };
 
 export type Item = {
   id: string;
+  /** Elmo recortado de um corpo GLB (id em src/data/corpos.ts); `modelo` fica só para a cor do cartão. */
+  elmoDeCorpo?: string;
   slot: Slot;
   nome: string;
   descricao: string;
   preco: number;
   stats: Stats;
   modelo: ModeloRef;
+  /** Liga (0 a 79) a partir da qual o item pode ser comprado. Antes disso dá para ver e provar. */
+  ligaMinima: number;
+  /** Categoria de liga (0 a 15) do catálogo; itens iniciais não têm. */
+  categoria?: number;
 };
 
 const ph = (cor: string, detalhe: string, variante: number): ModeloRef => ({ tipo: 'placeholder', cor, detalhe, variante });
@@ -55,46 +69,107 @@ export const ELMO_DO_CORPO = 'elmo-capelo';
 /** Elmos de blocos foram feitos para a cabeça-esfera; no corpo Talos ficam menores. */
 export const ESCALA_ELMO_BLOCOS_TALOS = 0.74;
 
-export const ITENS: Item[] = [
-  // Cavalos → velocidade
-  { id: 'cavalo-baio', slot: 'cavalo', nome: 'Baio de Estábulo', descricao: 'Firme, mas sem pressa.', preco: 0, stats: { ataque: 0, defesa: 0, velocidade: 10 }, modelo: cavaloGlb('#a8703f') },
-  { id: 'cavalo-alazao', slot: 'cavalo', nome: 'Alazão Ligeiro', descricao: 'Arranca rápido na largada.', preco: 180, stats: { ataque: 0, defesa: 0, velocidade: 18 }, modelo: cavaloGlb('#c8622a') },
-  { id: 'cavalo-tordilho', slot: 'cavalo', nome: 'Tordilho de Guerra', descricao: 'Peito largo, galope constante.', preco: 450, stats: { ataque: 2, defesa: 2, velocidade: 26 }, modelo: cavaloGlb('#cfd0cc') },
-  { id: 'cavalo-murzelo', slot: 'cavalo', nome: 'Murzelo Real', descricao: 'O mais veloz dos estábulos.', preco: 950, stats: { ataque: 3, defesa: 3, velocidade: 36 }, modelo: cavaloGlb('#34302e') },
-
-  // Lanças → ataque
-  { id: 'lanca-freixo', slot: 'lanca', nome: 'Lança de Freixo', descricao: 'Madeira simples de treino.', preco: 0, stats: { ataque: 10, defesa: 0, velocidade: 0 }, modelo: ph('#c9a46a', '#6b4a2b', 0) },
-  { id: 'lanca-listrada', slot: 'lanca', nome: 'Lança Listrada', descricao: 'Ponta de coroa, golpe mais limpo.', preco: 160, stats: { ataque: 18, defesa: 0, velocidade: 0 }, modelo: ph('#e8e1d0', '#2f5d8a', 1) },
-  { id: 'lanca-carvalho', slot: 'lanca', nome: 'Lança de Carvalho', descricao: 'Pesada e difícil de quebrar.', preco: 420, stats: { ataque: 27, defesa: 0, velocidade: -1 }, modelo: ph('#8a5a32', '#7c2f2f', 2) },
-  { id: 'lanca-campea', slot: 'lanca', nome: 'Lança do Campeão', descricao: 'Equilíbrio perfeito.', preco: 900, stats: { ataque: 38, defesa: 0, velocidade: 0 }, modelo: ph('#f2efe6', '#c9a227', 3) },
-
-  // Armaduras → defesa
-  { id: 'armadura-gibao', slot: 'armadura', nome: 'Gibão Acolchoado', descricao: 'Melhor que nada.', preco: 0, stats: { ataque: 0, defesa: 6, velocidade: 0 }, modelo: ph('#8d8576', '#5c5346', 0) },
-  { id: 'armadura-cota', slot: 'armadura', nome: 'Cota de Malha', descricao: 'Anéis de ferro trançados.', preco: 170, stats: { ataque: 0, defesa: 11, velocidade: 0 }, modelo: ph('#8f9499', '#3d4247', 1) },
-  { id: 'armadura-placas', slot: 'armadura', nome: 'Armadura de Placas', descricao: 'Aço polido de justa.', preco: 440, stats: { ataque: 0, defesa: 17, velocidade: -1 }, modelo: ph('#b8bec4', '#4b5560', 2) },
-  { id: 'armadura-gotica', slot: 'armadura', nome: 'Armadura Nervurada', descricao: 'Nervuras que desviam o golpe.', preco: 920, stats: { ataque: 2, defesa: 24, velocidade: -1 }, modelo: ph('#d4d9de', '#c9a227', 3) },
-
-  // Elmos → defesa (protege a cabeça)
-  { id: 'elmo-capelo', slot: 'elmo', nome: 'Elmo de Origem', descricao: 'O elmo da sua própria armadura.', preco: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#8f9499', '#3d4247', 0) },
-  {
-    id: 'elmo-crista',
-    slot: 'elmo',
-    nome: 'Elmo de Crista',
-    descricao: 'Bronze polido e crina de cavalo. Primeiro modelo real!',
-    preco: 260,
-    stats: { ataque: 1, defesa: 7, velocidade: 0 },
-    modelo: { tipo: 'glb', caminho: 'models/elmos/talos_elmo.glb', cor: '#8a7a55', escala: 0.93, posicao: [0, 0.039, -0.025] },
-  },
-  { id: 'elmo-bacinete', slot: 'elmo', nome: 'Bacinete', descricao: 'Viseira pontuda.', preco: 140, stats: { ataque: 0, defesa: 5, velocidade: 0 }, modelo: ph('#a7adb3', '#3d4247', 1) },
-  { id: 'elmo-sapo', slot: 'elmo', nome: 'Elmo de Justa', descricao: 'Fenda estreita, crânio reforçado.', preco: 380, stats: { ataque: 0, defesa: 8, velocidade: 0 }, modelo: ph('#c3c8cd', '#7c2f2f', 2) },
-  { id: 'elmo-coroado', slot: 'elmo', nome: 'Elmo Coroado', descricao: 'Para quem já venceu tudo.', preco: 820, stats: { ataque: 1, defesa: 12, velocidade: 0 }, modelo: ph('#d9d2bd', '#c9a227', 3) },
-
-  // Escudos → defesa
-  { id: 'escudo-tabua', slot: 'escudo', nome: 'Escudo de Tábua', descricao: 'Madeira com reforço de couro.', preco: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#8a6a45', '#e8e1d0', 0) },
-  { id: 'escudo-heraldico', slot: 'escudo', nome: 'Escudo Heráldico', descricao: 'Pintado com suas cores.', preco: 150, stats: { ataque: 0, defesa: 5, velocidade: 0 }, modelo: ph('#2f5d8a', '#e8e1d0', 1) },
-  { id: 'escudo-ecranche', slot: 'escudo', nome: 'Escudo de Justa', descricao: 'Recorte para apoiar a lança.', preco: 400, stats: { ataque: 1, defesa: 9, velocidade: 0 }, modelo: ph('#7c2f2f', '#e8e1d0', 2) },
-  { id: 'escudo-aco', slot: 'escudo', nome: 'Escudo de Aço', descricao: 'Desvia até o golpe mais forte.', preco: 860, stats: { ataque: 0, defesa: 14, velocidade: -1 }, modelo: ph('#b8bec4', '#c9a227', 3) },
+/** Itens iniciais (grátis, já vêm com todo cavaleiro). O resto vem do catálogo. */
+const INICIAIS: Item[] = [
+  { id: 'cavalo-baio', slot: 'cavalo', nome: 'Baio de Estábulo', descricao: 'Firme, mas sem pressa.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 0, velocidade: 10 }, modelo: cavaloGlb('#a8703f') },
+  { id: 'lanca-freixo', slot: 'lanca', nome: 'Lança de Freixo', descricao: 'Madeira simples de treino.', preco: 0, ligaMinima: 0, stats: { ataque: 10, defesa: 0, velocidade: 0 }, modelo: ph('#c9a46a', '#6b4a2b', 0) },
+  { id: 'armadura-gibao', slot: 'armadura', nome: 'Armadura de Origem', descricao: 'Aço negro com cruzes douradas.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 6, velocidade: 0 }, modelo: ph('#8d8576', '#5c5346', 0) },
+  // Os 3 elmos iniciais: escolhe-se um na criação.
+  { id: 'elmo-capelo', slot: 'elmo', nome: 'Elmo de Origem', descricao: 'Negro e dourado, viseira fechada.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#3a3530', '#c9a227', 0) },
+  { id: 'elmo-cruzado', slot: 'elmo', elmoDeCorpo: 'salvador', nome: 'Elmo de Cruzado', descricao: 'Fechado e de topo reto.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#9aa0a6', '#7c2f2f', 0) },
+  { id: 'elmo-escudeiro', slot: 'elmo', elmoDeCorpo: 'vagabundo', nome: 'Elmo de Escudeiro', descricao: 'Simples, leve e honesto.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#7d7466', '#4a3b2a', 0) },
+  { id: 'escudo-tabua', slot: 'escudo', nome: 'Escudo de Tábua', descricao: 'Madeira com reforço de couro.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#8a6a45', '#e8e1d0', 0) },
 ];
+
+/** Atributo principal de cada slot e a chave do preço no balanceamento. */
+const ATRIBUTO: Record<Slot, keyof Stats> = { cavalo: 'velocidade', lanca: 'ataque', armadura: 'defesa', elmo: 'defesa', escudo: 'defesa' };
+const CHAVE_PRECO = { cavalo: 'precoCavalo', lanca: 'precoLanca', armadura: 'precoArmadura', elmo: 'precoElmo', escudo: 'precoEscudo' } as const;
+
+/**
+ * Item do catálogo: atributos e preço são calculados na hora a partir do
+ * balanceamento (assim mudar o JSON muda a loja inteira).
+ * `ordem` = posição do item na escada do slot (0 = o mais fraco de todos).
+ */
+function itemDoCatalogo(base: Omit<Item, 'stats' | 'preco'>, ordem: number, total: number, extra: Partial<Stats> = {}): Item {
+  return {
+    ...base,
+    get stats(): Stats {
+      const e = cfg().equipamentos;
+      const t = Math.pow(total > 1 ? ordem / (total - 1) : 1, e.curvaStats);
+      const ini = e[`${base.slot}Inicial`];
+      const fim = e[`${base.slot}Final`];
+      const s: Stats = { ataque: 0, defesa: 0, velocidade: 0 };
+      s[ATRIBUTO[base.slot]] = Math.round(ini + (fim - ini) * t);
+      for (const k of ['ataque', 'defesa', 'velocidade'] as const) s[k] += extra[k] ?? 0;
+      return s;
+    },
+    get preco(): number {
+      const c = cfg();
+      const vitoria = c.economia.moedasVitoria * (1 + c.economia.multiplicadorPorLiga * base.ligaMinima);
+      return Math.max(10, Math.round((c.equipamentos[CHAVE_PRECO[base.slot]] * vitoria) / 10) * 10);
+    },
+  };
+}
+
+function gerarCatalogo(): Item[] {
+  const itens: Item[] = [];
+  const nCat = CATEGORIAS.length;
+  for (const slot of SLOTS) {
+    const porCat = ITENS_POR_CATEGORIA[slot];
+    const total = nCat * porCat;
+    for (let c = 0; c < nCat; c++) {
+      const categoria = CATEGORIAS[c];
+      const sufixo = categoria.nome.replace(/^Liga\s+/, '');
+      const acabamento = ACABAMENTOS[c % ACABAMENTOS.length];
+      for (let k = 0; k < porCat; k++) {
+        const ordem = c * porCat + k;
+        const ligaMinima = c * LIGAS_POR_CATEGORIA + Math.floor((k * LIGAS_POR_CATEGORIA) / porCat);
+        const id = `${slot}-${String(c + 1).padStart(2, '0')}-${k + 1}`;
+        let base: Omit<Item, 'stats' | 'preco'>;
+        let extra: Partial<Stats> | undefined;
+        if (slot === 'cavalo') {
+          const pelagem = PELAGENS_LOJA[ordem % PELAGENS_LOJA.length];
+          base = { id, slot, nome: `${pelagem.nome} ${sufixo}`, descricao: DESCRICOES_CAVALO[k % DESCRICOES_CAVALO.length], ligaMinima, categoria: c, modelo: cavaloGlb(pelagem.cor) };
+        } else {
+          const formas = FORMAS[slot];
+          const forma = formas[Math.min(formas.length - 1, primeiraForma(c, formas.length, nCat, porCat) + k)];
+          base = { id, slot, nome: `${forma.nome} ${sufixo}`, descricao: forma.descricao, ligaMinima, categoria: c, modelo: modeloDaForma(forma, acabamento) };
+          extra = forma.extra;
+        }
+        itens.push(itemDoCatalogo(base, ordem, total, extra));
+      }
+    }
+  }
+  return itens;
+}
+
+export const ITENS: Item[] = [...INICIAIS, ...gerarCatalogo()];
+
+/**
+ * Itens que existiam antes do catálogo (ids antigos). Quem tinha comprado
+ * recebe o preço de volta em moedas ao carregar o save.
+ */
+export const REEMBOLSO_ITENS_ANTIGOS: Record<string, number> = {
+  'cavalo-alazao': 180,
+  'cavalo-tordilho': 450,
+  'cavalo-murzelo': 950,
+  'lanca-listrada': 160,
+  'lanca-carvalho': 420,
+  'lanca-campea': 900,
+  'armadura-cota': 170,
+  'armadura-placas': 440,
+  'armadura-gotica': 920,
+  'elmo-crista': 260,
+  'elmo-bacinete': 140,
+  'elmo-sapo': 380,
+  'elmo-coroado': 820,
+  'escudo-heraldico': 150,
+  'escudo-ecranche': 400,
+  'escudo-aco': 860,
+};
+
+/** Elmos que todo cavaleiro já tem; escolhe-se um na criação. */
+export const ELMOS_INICIAIS = ['elmo-capelo', 'elmo-cruzado', 'elmo-escudeiro'];
 
 export const ITEM_POR_ID = new Map(ITENS.map((item) => [item.id, item]));
 

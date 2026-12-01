@@ -37,7 +37,7 @@ test('menu renderiza e o treino é jogável do início ao fim com entrada real',
   const erros = coletarErros(page);
   await page.goto('/');
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
-  await expect(page.getByRole('heading', { name: 'Justa de Ferro' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "Knight's Heart" })).toBeVisible();
   expect(await canvasNaoVazio(page)).toMatchObject({ ok: true });
   await info.attach('menu', { body: await page.screenshot(), contentType: 'image/png' });
 
@@ -113,5 +113,65 @@ test('mira: clicar no centro do elmo desenhado acerta a cabeça, mesmo tarde (al
   await page.mouse.down();
   await page.mouse.up();
   await expect.poll(async () => (await diag(page)).ultimoGolpe?.zona ?? null, { timeout: 8000 }).toBe('cabeca');
+  expect(erros).toEqual([]);
+});
+
+test('criar cavaleiro → vila → loja: compra, nome no placar e cavaleiro sobre a pintura', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  const erros = coletarErros(page).filter(() => true);
+  page.on('console', (m) => {
+    // imagens do GPT ainda não existem: 404 é esperado
+    if (m.type() === 'error' && m.text().includes('404')) erros.splice(erros.indexOf(m.text()), 1);
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  await page.getByRole('button', { name: 'Criar meu cavaleiro' }).click();
+
+  // sem nome não começa
+  await page.getByRole('button', { name: 'Começar a jornada' }).click();
+  await expect(page.getByText('Escreva o nome do seu cavaleiro.')).toBeVisible();
+  await page.locator('input[data-campo="nome"]').fill('Tristão J');
+  await page.getByRole('button', { name: /Casa Montargil/ }).click();
+  await expect(page.locator('[data-prev="nome"]')).toHaveText('Tristão J de Montargil');
+  await page.getByRole('tab', { name: 'Elmo e porte' }).click();
+  await page.getByRole('button', { name: 'Feminino', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Feminino', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Ver com elmo', exact: true })).toBeVisible();
+  await expect.poll(() => page.locator('img[data-rosto="feminino"]').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await info.attach('rosto-feminino', { body: await page.screenshot(), contentType: 'image/png' });
+  await page.locator('[data-acao="elmo-inicial"][data-id="elmo-cruzado"]').click();
+  await page.getByRole('button', { name: 'Começar a jornada' }).click();
+
+  // vila: o canvas transparente deixa os cliques chegarem aos prédios
+  await expect(page.locator('.vila-topo')).toContainText('Tristão J de Montargil');
+  await expect.poll(async () => (await diag(page)).vitrine).toBe(true);
+  expect(await canvasNaoVazio(page)).toMatchObject({ ok: true });
+  await info.attach('vila', { body: await page.screenshot(), contentType: 'image/png' });
+  await page.locator('[data-local="armaria"]').click();
+  await expect(page.getByRole('heading', { name: 'Armaria' })).toBeVisible();
+  await page.getByRole('button', { name: 'Elmo', exact: true }).click();
+  await expect(page.locator('.item.equipado')).toContainText('Elmo de Cruzado');
+  // a página abre na categoria da liga atual; itens de ligas futuras têm cadeado
+  const moedas = (await diag(page)).moedas;
+  const comprar = page.locator('[data-acao="comprar"]').first();
+  const preco = Number((await comprar.innerText()).replace(/\D/g, ''));
+  expect(preco).toBeLessThanOrEqual(moedas);
+  await comprar.click();
+  await expect.poll(async () => (await diag(page)).moedas).toBe(moedas - preco);
+  await page.locator('[data-acao="cat-loja"]').last().click();
+  await expect(page.locator('.cat-loja')).toContainText('Liga da Aldeia');
+  await expect(page.locator('.item.bloqueado').first()).toBeVisible();
+  await expect(page.locator('.item.bloqueado [data-acao="comprar"]')).toHaveCount(0);
+  await info.attach('loja', { body: await page.screenshot(), contentType: 'image/png' });
+
+  // o personagem fica salvo
+  await page.reload();
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  await expect(page.getByText('Tristão J de Montargil')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('justa-de-ferro/save-v1')!).personagem.aparencia.cabeca)).toBe('feminino');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.locator('[data-local="treino"]').click();
+  await expect.poll(async () => (await diag(page)).estado, { timeout: 8000 }).toBe('carga');
+  await expect(page.locator('[data-el="nomeJogador"]')).toHaveText('Tristão J');
   expect(erros).toEqual([]);
 });

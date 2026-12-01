@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { DefCorpo } from '../data/corpos';
-import { PARTES, type ParteId, type Ragdoll } from '../entities/Ragdoll';
+import { PARTES, type DefParte, type ParteId, type Ragdoll } from '../entities/Ragdoll';
 
 /**
  * Corpo GLB preso às cápsulas do ragdoll por skinning rígido. Cada cápsula vira
@@ -26,36 +26,25 @@ function candidatas(def: DefCorpo, material: string, x: number): readonly ParteI
   return ['tronco', 'cabeca'];
 }
 
-/**
- * Cabeça sob o elmo (capuz de malha). Sem ela, elmos abertos de blocos
- * ficariam flutuando sobre o pescoço da armadura.
- */
-export function criarCapuz(): THREE.Object3D {
-  const malha = new THREE.Mesh(
-    new THREE.SphereGeometry(0.095, 18, 14),
-    new THREE.MeshStandardMaterial({ color: '#33363a', roughness: 0.6, metalness: 0.5 }),
-  );
-  malha.scale.set(1, 1.08, 1.05);
-  malha.position.set(0, -0.035, -0.01);
-  malha.castShadow = true;
-  return malha;
-}
-
 /** Cria as malhas com skinning e liga às partes visuais do ragdoll. */
 export function vestirCorpo(
   base: THREE.Object3D,
   ragdoll: Ragdoll,
   def: DefCorpo,
   tintaArmadura: string,
-  /** Tira a cabeça/elmo do modelo (para pôr o elmo da loja no lugar). */
-  semCabeca = false,
+  /** 'tirar' = sem a cabeça/elmo do modelo (o elmo da loja vai no lugar); 'so' = só a cabeça (elmo de outro modelo). */
+  cabeca: 'manter' | 'tirar' | 'so' = 'manter',
 ): THREE.Object3D[] {
-  const s = def.escala;
+  // Altura: o modelo inteiro cresce junto com as cápsulas. Largura: cada
+  // vértice se afasta do eixo do próprio osso (braço/perna/tronco mais grossos).
+  const { altura, largura } = ragdoll.proporcao;
+  const s = def.escala * altura;
+  const defs = TODAS.map((id) => ragdoll.partes.get(id)!.def);
   const indice = new Map(TODAS.map((id, i) => [id, i]));
   const ossos = TODAS.map((id) => ragdoll.partes.get(id)!.visual) as unknown as THREE.Bone[];
   const esqueleto = new THREE.Skeleton(
     ossos,
-    PARTES.map((p) => inversaDoOsso(p, def)),
+    defs.map((p) => inversaDoOsso(p, def, s)),
   );
 
   const segmentos = new Map(
@@ -66,7 +55,7 @@ export function vestirCorpo(
       return [id, new THREE.Line3(j, f)];
     }),
   );
-  const raio = new Map(PARTES.map((p) => [p.id, def.candidatas === 'geral' ? p.raio : 0]));
+  const raio = new Map(PARTES.map((p) => [p.id, def.candidatas === 'geral' ? p.raio * altura : 0]));
   const caixas = (def.remover ?? []).map(([a, b]) => new THREE.Box3(new THREE.Vector3(...a).multiplyScalar(s), new THREE.Vector3(...b).multiplyScalar(s)));
   const corte = (def.corte ?? Infinity) * s;
 
@@ -92,11 +81,22 @@ export function vestirCorpo(
     const indices = new Uint16Array(n * 4);
     const pesos = new Float32Array(n * 4);
     const distancia = new Float32Array(n);
-    const cabeca = indice.get('cabeca')!;
     const v = new THREE.Vector3();
     const maisPerto = new THREE.Vector3();
+    const pescoco = segmentos.get('cabeca')!.start;
+    const iCabeca = indice.get('cabeca')!;
     for (let i = 0; i < n; i++) {
       v.fromBufferAttribute(pos, i);
+      if (cabeca === 'so') {
+        // elmo de outro modelo: tudo acima do pescoço e perto do eixo da cabeça, rígido na cabeça
+        // perto do pescoço o raio é estreito (corta gola, capa e ombreiras); mais acima, largo (chifres, crista)
+        const raioElmo = (v.y < pescoco.y + 0.08 * s ? 0.11 : 0.26) * s;
+        const dentro = v.y >= pescoco.y - 0.02 * s && Math.hypot(v.x - pescoco.x, v.z - pescoco.z) < raioElmo;
+        indices[i * 4] = iCabeca;
+        pesos[i * 4] = 1;
+        distancia[i] = dentro ? 0 : Infinity;
+        continue;
+      }
       let p1: ParteId = 'tronco';
       let d1 = Infinity;
       let p2: ParteId = 'tronco';
@@ -115,17 +115,38 @@ export function vestirCorpo(
           d2 = d;
         }
       }
+      const originais = geo.getAttribute('_ragdoll_joints');
+      const pesosOriginais = geo.getAttribute('_ragdoll_weights');
+      if (def.pesosOriginais && originais && pesosOriginais) {
+        let maior = 0;
+        for (let k = 0; k < 4; k++) {
+          indices[i * 4 + k] = originais.getComponent(i, k);
+          pesos[i * 4 + k] = pesosOriginais.getComponent(i, k);
+          if (pesos[i * 4 + k] > pesos[i * 4 + maior]) maior = k;
+        }
+        p1 = TODAS[indices[i * 4 + maior]];
+      } else {
       const w2 = Number.isFinite(d2) ? Math.exp(-(d2 - d1) / MISTURA) * 0.5 : 0;
       indices[i * 4] = indice.get(p1)!;
       indices[i * 4 + 1] = indice.get(p2)!;
       pesos[i * 4] = 1 - w2;
       pesos[i * 4 + 1] = w2;
+      }
       // vértice da cabeça = descartado (distância infinita) quando o elmo é trocado
-      distancia[i] = semCabeca && indice.get(p1) === cabeca ? Infinity : d1;
+      const ehCabeca = p1 === 'cabeca';
+      const cortarCabeca = def.corteCabeca !== undefined
+        ? v.y >= def.corteCabeca * s && Math.abs(v.x - pescoco.x) < 0.18 * s && v.z > pescoco.z - 0.12 * s
+        : ehCabeca;
+      distancia[i] = cabeca === 'tirar' && cortarCabeca ? Infinity : d1;
+      if (largura !== 1 && p1 !== 'cabeca') {
+        segmentos.get(p1)!.closestPointToPoint(v, true, maisPerto);
+        v.sub(maisPerto).multiplyScalar(largura).add(maisPerto);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
     }
     geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(indices, 4));
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pesos, 4));
-    if (caixas.length || Number.isFinite(corte) || semCabeca) filtrarTriangulos(geo, caixas, corte, distancia);
+    if (caixas.length || Number.isFinite(corte) || cabeca !== 'manter') filtrarTriangulos(geo, caixas, corte, distancia);
 
     geo.userData.propria = true;
     mat.userData.propria = true;
@@ -170,9 +191,9 @@ function filtrarTriangulos(geo: THREE.BufferGeometry, caixas: THREE.Box3[], cort
  * gira o membro em torno da própria articulação até a direção da cápsula,
  * encaixa a articulação na junta da cápsula e expressa no referencial dela.
  */
-function inversaDoOsso(p: (typeof PARTES)[number], def: DefCorpo): THREE.Matrix4 {
+function inversaDoOsso(p: DefParte, def: DefCorpo, escala: number): THREE.Matrix4 {
   const art = def.articulacoes[p.id];
-  const jModelo = new THREE.Vector3().fromArray(art.junta).multiplyScalar(def.escala);
+  const jModelo = new THREE.Vector3().fromArray(art.junta).multiplyScalar(escala);
   const jCapsula = new THREE.Vector3().fromArray(p.junta);
   let centro: THREE.Vector3;
   const qCapsula = new THREE.Quaternion();
@@ -182,7 +203,7 @@ function inversaDoOsso(p: (typeof PARTES)[number], def: DefCorpo): THREE.Matrix4
     centro = jCapsula.clone().add(fim).multiplyScalar(0.5);
     const dirCapsula = fim.clone().sub(jCapsula).normalize();
     qCapsula.setFromUnitVectors(Y, dirCapsula);
-    const dirModelo = new THREE.Vector3().fromArray(art.fim).multiplyScalar(def.escala).sub(jModelo).normalize();
+    const dirModelo = new THREE.Vector3().fromArray(art.fim).multiplyScalar(escala).sub(jModelo).normalize();
     qDobra.setFromUnitVectors(dirModelo, dirCapsula);
   } else {
     centro = new THREE.Vector3().fromArray(p.centro!);

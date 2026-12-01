@@ -1,0 +1,161 @@
+{
+  "assets": [
+    {
+      "id": "plebeus",
+      "file": "models/arena/plebeus.glb",
+      "bytes": 560980,
+      "sha256": "efaa25a6d1f7777a637a9bbe27257777677eb3e870ac80aa4d0da41abdb955a0",
+      "triangles": 14519,
+      "source": "assets-raw/models/more/plateia_plebeu.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "plebeus"
+    },
+    {
+      "id": "plebeus-lod",
+      "file": "models/arena/plebeus-lod.glb",
+      "bytes": 356428,
+      "sha256": "a26bb41e89ed0cb6bf0686d7c71e32fb5e16496f95658fb99f6349a4dd967ec0",
+      "triangles": 1596,
+      "source": "assets-raw/models/more/plateia_plebeu.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "plebeus-lod"
+    },
+    {
+      "id": "camponesa",
+      "file": "models/arena/camponesa.glb",
+      "bytes": 567576,
+      "sha256": "33223a6a697bd300a4aacc7546581985656c0d4f9ff87c56c3656784a313d866",
+      "triangles": 21996,
+      "source": "assets-raw/models/more/plateia_camponesa.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "camponesa"
+    },
+    {
+      "id": "camponesa-lod",
+      "file": "models/arena/camponesa-lod.glb",
+      "bytes": 222924,
+      "sha256": "f6fc1c2710d09fdbe2162021d5bc9d51b04642e036d8941c10cec1e35c5d4dde",
+      "triangles": 1588,
+      "source": "assets-raw/models/more/plateia_camponesa.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "camponesa-lod"
+    },
+    {
+      "id": "corte-real",
+      "file": "models/arena/corte-real.glb",
+      "bytes": 540848,
+      "sha256": "7703c216e86e0079f215cd958a59eed45f651556ffe09a683ae5243eb906a66a",
+      "triangles": 15992,
+      "source": "assets-raw/models/more/plateia_rei.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "Rainha identificada por inspeção visual do arquivo fornecido"
+    },
+    {
+      "id": "vila",
+      "file": "models/arena/vila.glb",
+      "bytes": 2607508,
+      "sha256": "44b60921405f2b87e4ef563cc512d5a947dfb02487c2d263ba6c9bd9292da118",
+      "triangles": 139962,
+      "source": "assets-raw/models/more/vila.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "vila"
+    },
+    {
+      "id": "vila-lod",
+      "file": "models/arena/vila-lod.glb",
+      "bytes": 838608,
+      "sha256": "f79b84210f1741979faf16518b8064f8628f78c172ba15b022cb1a42e5939b8f",
+      "triangles": 24884,
+      "source": "assets-raw/models/more/vila.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "vila-lod"
+    },
+    {
+      "id": "tenda",
+      "file": "models/arena/tenda.glb",
+      "bytes": 706012,
+      "sha256": "0f9fd07063d5550e45c4b528179c15ae0495164fbaf63b5a408746eb333ee196",
+      "triangles": 4504,
+      "source": "assets-raw/models/more/medieval_fayre_-_free_game_assets.glb",
+      "attribution": "Andy Woodhead (https://sketchfab.com/Andywoodhead)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "sourceUrl": "https://sketchfab.com/3d-models/medieval-fayre-free-game-assets-595624e5bd7543fe968bd8b2e3280196",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "tenda"
+    },
+    {
+      "id": "carroca",
+      "file": "models/arena/carroca.glb",
+      "bytes": 842848,
+      "sha256": "8d553920c9be1446b7b9f916ce76671ab1d6ff5b647061d89faf0ad5690229f5",
+      "triangles": 4600,
+      "source": "assets-raw/models/more/medieval_fayre_-_free_game_assets.glb",
+      "attribution": "Andy Woodhead (https://sketchfab.com/Andywoodhead)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "sourceUrl": "https://sketchfab.com/3d-models/medieval-fayre-free-game-assets-595624e5bd7543fe968bd8b2e3280196",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "carroca"
+    },
+    {
+      "id": "barril",
+      "file": "models/arena/barril.glb",
+      "bytes": 294996,
+      "sha256": "b7ce2acc756a861765dae75735fa439d19e4ec1d005f70a6c83cfdfbeb2655e8",
+      "triangles": 1890,
+      "source": "assets-raw/models/more/medieval_fayre_-_free_game_assets.glb",
+      "attribution": "Andy Woodhead (https://sketchfab.com/Andywoodhead)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "sourceUrl": "https://sketchfab.com/3d-models/medieval-fayre-free-game-assets-595624e5bd7543fe968bd8b2e3280196",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "barril"
+    },
+    {
+      "id": "guarda",
+      "file": "models/cavaleiros/crimson.glb",
+      "bytes": 883332,
+      "sha256": "abb80527128bbad6d1ce823e378d3fa5144981b95cf641483b69512a0b01d2ab",
+      "triangles": 25000,
+      "source": "assets-raw/models/more/../armaduras/crimson_death_knight_-_dual_falchions.glb",
+      "attribution": "Pigcraft (https://sketchfab.com/s8819296)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "sourceUrl": "https://sketchfab.com/3d-models/crimson-death-knight-dual-falchions-08a29190cc7d458dbaf1085991520ef5",
+      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "role": "guarda"
+    },
+    {
+      "id": "pedra",
+      "file": "textures/arena/pedra.webp",
+      "bytes": 18006,
+      "source": "Textura Ground do Medieval Fayre",
+      "attribution": "Andy Woodhead",
+      "license": "CC-BY-4.0",
+      "sourceUrl": "https://sketchfab.com/3d-models/medieval-fayre-free-game-assets-595624e5bd7543fe968bd8b2e3280196",
+      "modifications": "Recorte (340,170), 150x130, redimensionado para 512x512 e convertido em WebP"
+    }
+  ],
+  "notes": [
+    "Torcida com instanciação, movimento sutil de tronco e LOD por setor.",
+    "Não foi localizado um arquivo separado do rei; plateia_rei.glb contém a rainha."
+  ]
+}

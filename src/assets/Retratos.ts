@@ -4,6 +4,16 @@ import { cfg } from '../config/balanceamento';
 import { CORPOS, type DefCorpo } from '../data/corpos';
 import { CORPO_JOGADOR, ELMO_DO_CORPO, ESCALA_ELMO_BLOCOS_TALOS, HERALDICA_JOGADOR, type Item } from '../data/equipamentos';
 import { Assets } from './Assets';
+import { Ragdoll, SELA_LOCAL } from '../entities/Ragdoll';
+import { Physics } from '../systems/Physics';
+import type { Heraldica } from '../data/oponentes';
+import { chaveBrasao } from './Brasao';
+
+/** Brasão do jogador nas fotos de escudo e cavalo (manta). */
+let heraldica: Heraldica = HERALDICA_JOGADOR;
+export function definirHeraldicaRetratos(h: Heraldica): void {
+  heraldica = h;
+}
 
 /**
  * Fotos dos itens da loja: cada item é montado com o MESMO modelo usado na
@@ -32,13 +42,41 @@ const _esfera = new THREE.Sphere();
 
 /** Foto do item (PNG em data URL). Uma por quadro, para não travar a tela. */
 export function retrato(it: Item): Promise<string> {
-  let p = cache.get(it.id);
+  const chave = it.slot === 'escudo' || it.slot === 'cavalo' ? `${it.id}@${chaveBrasao(heraldica)}` : it.id;
+  let p = cache.get(chave);
   if (!p) {
     p = fila.then(() => new Promise<string>((ok) => requestAnimationFrame(() => ok(fotografar(it)))));
     fila = p.catch(() => undefined);
-    cache.set(it.id, p);
+    cache.set(chave, p);
   }
   return p;
+}
+
+/**
+ * Foto de um objeto qualquer (ex.: troféu), com o mesmo palco e a mesma fila.
+ * `criar` monta o objeto; `descartar` libera depois da foto.
+ */
+export function fotoObjeto(chave: string, criar: () => { objeto: THREE.Object3D; descartar: () => void }, direcao: THREE.Vector3, tamanho = TAMANHO): Promise<string> {
+  let p = cache.get(chave);
+  if (!p) {
+    p = fila.then(
+      () =>
+        new Promise<string>((ok) =>
+          requestAnimationFrame(() => {
+            const { objeto, descartar } = criar();
+            ok(fotografarObjeto({ objeto, foco: null, descartar }, direcao, tamanho));
+          }),
+        ),
+    );
+    fila = p.catch(() => undefined);
+    cache.set(chave, p);
+  }
+  return p;
+}
+
+/** Esquece fotos cuja chave começa com o prefixo (ex.: quando chega um modelo novo). */
+export function esquecerFotos(prefixo: string): void {
+  for (const k of [...cache.keys()]) if (k.startsWith(prefixo)) cache.delete(k);
 }
 
 function montarPalco(): NonNullable<typeof palco> {
@@ -61,14 +99,18 @@ function montarPalco(): NonNullable<typeof palco> {
 }
 
 function fotografar(it: Item): string {
+  return fotografarObjeto(montar(it), DIRECAO[it.slot], TAMANHO);
+}
+
+function fotografarObjeto({ objeto, foco, descartar }: Montagem, direcao: THREE.Vector3, tamanho: number): string {
   const { renderer, cena, camera } = montarPalco();
-  const { objeto, foco, descartar } = montar(it);
+  renderer.setSize(tamanho, tamanho, false);
   cena.add(objeto);
   objeto.updateMatrixWorld(true);
   if (foco) _esfera.copy(foco);
   else _caixa.setFromObject(objeto).getBoundingSphere(_esfera);
   const dist = (_esfera.radius / Math.sin(THREE.MathUtils.degToRad(FOV / 2))) * 1.02;
-  camera.position.copy(_esfera.center).addScaledVector(DIRECAO[it.slot].clone().normalize(), dist);
+  camera.position.copy(_esfera.center).addScaledVector(direcao.clone().normalize(), dist);
   camera.near = dist / 50;
   camera.far = dist * 4;
   camera.updateProjectionMatrix();
@@ -88,19 +130,55 @@ function montar(it: Item): Montagem {
     case 'elmo':
       // O elmo inicial é o da própria armadura: retrato do busto do cavaleiro.
       if (it.id === ELMO_DO_CORPO && CORPOS[CORPO_JOGADOR]?.elmoProprio) return corpoEmPe('#ffffff', 'cabeca');
+      // elmo recortado de outro modelo: retrato da cabeça daquele modelo
+      if (it.elmoDeCorpo && CORPOS[it.elmoDeCorpo]) return corpoEmPe('#ffffff', 'cabeca', it.elmoDeCorpo);
       return { objeto: Assets.elmo(it.modelo, ESCALA_ELMO_BLOCOS_TALOS), foco: null, descartar: nada };
     case 'armadura': {
-      const cor = it.modelo.tipo === 'placeholder' ? it.modelo.cor : (it.modelo.cor ?? '#ffffff');
+      if (it.modelo.tipo === 'placeholder') {
+        const physics = new Physics(10);
+        const rig = new Ragdoll(physics, () => new THREE.Group());
+        Assets.vestirInterior(rig, false);
+        Assets.vestirCorpo(CORPO_JOGADOR, rig, it.modelo, 'loja');
+        rig.sockets.get('socket_head')!.visible = false;
+        rig.posicionar(SELA_LOCAL, new THREE.Quaternion());
+        rig.sincronizarVisual();
+        rig.raiz.updateMatrixWorld(true);
+        return { objeto: rig.raiz, foco: new THREE.Sphere(new THREE.Vector3(0, 1.72, -0.03), 0.43), descartar: () => {
+          const materiais = new Set<THREE.Material>();
+          const esqueletos = new Set<THREE.Skeleton>();
+          rig.raiz.traverse((o) => {
+            if (!(o instanceof THREE.Mesh)) return;
+            if (o.geometry.userData.propria) o.geometry.dispose();
+            for (const mat of Array.isArray(o.material) ? o.material : [o.material]) if (mat.userData.propria) materiais.add(mat);
+            if (o instanceof THREE.SkinnedMesh) esqueletos.add(o.skeleton);
+          });
+          for (const mat of materiais) mat.dispose();
+          for (const esqueleto of esqueletos) esqueleto.dispose();
+          rig.dispose(); physics.dispose();
+        } };
+      }
+      const cor = it.modelo.cor ?? '#ffffff';
       return corpoEmPe(cor, 'tronco');
     }
     case 'escudo':
-      return { objeto: Assets.escudo(it.modelo, HERALDICA_JOGADOR), foco: null, descartar: nada };
+      {
+        const objeto = Assets.escudo(it.modelo, heraldica);
+        return { objeto, foco: null, descartar: () => {
+          const materiais = new Set<THREE.Material>();
+          objeto.traverse((o) => {
+            if (!(o instanceof THREE.Mesh)) return;
+            if (o.geometry.userData.propria) o.geometry.dispose();
+            for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.userData.propria) materiais.add(m);
+          });
+          for (const m of materiais) m.dispose();
+        } };
+      }
     case 'lanca': {
       const c = cfg().pista;
       return { objeto: Assets.lanca(it.modelo, c.comprimentoLanca, c.empunhaduraLanca).raiz, foco: null, descartar: nada };
     }
     case 'cavalo': {
-      const cavalo = Assets.cavalo(it.modelo, HERALDICA_JOGADOR);
+      const cavalo = Assets.cavalo(it.modelo, heraldica);
       cavalo.atualizar(0.5, 0, cfg().cavalo.passadaMetros);
       return { objeto: cavalo.raiz, foco: null, descartar: () => cavalo.dispose() };
     }
@@ -111,8 +189,8 @@ function montar(it: Item): Montagem {
  * O corpo do jogador de pé (como na estátua), sem a arma (caixas `remover`) e
  * com o metal tingido pela armadura, igual ao corpo vestido na justa.
  */
-function corpoEmPe(cor: string, parte: 'cabeca' | 'tronco'): Montagem {
-  const def: DefCorpo = CORPOS[CORPO_JOGADOR];
+function corpoEmPe(cor: string, parte: 'cabeca' | 'tronco', corpo = CORPO_JOGADOR): Montagem {
+  const def: DefCorpo = CORPOS[corpo];
   const base = Assets.estatua(def.caminho);
   const raiz = new THREE.Group();
   const normalizar = new THREE.Matrix4();

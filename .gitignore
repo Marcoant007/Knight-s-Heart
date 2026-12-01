@@ -5,3 +5,7 @@ threejs-game-skills/
 test-results/
 playwright-report/
 artifacts/captures/
+.env
+.env.*
+!.env.example
+.env*

@@ -25,6 +25,8 @@ export type DefCorpo = {
   articulacoes: Record<ParteId, Articulacao>;
   /** 'material': braços/pernas separados por material (arms/legs/chest). 'geral': cápsula mais próxima. */
   candidatas: 'material' | 'geral';
+  pesosOriginais?: boolean;
+  corteCabeca?: number;
   remover?: Array<[V3, V3]>;
   corte?: number;
   /**
@@ -41,6 +43,37 @@ export type DefCorpo = {
 };
 
 export const CORPOS: Record<string, DefCorpo> = {
+  crimson: {
+    corteCabeca: 0.59,
+    caminho: 'models/cavaleiros/crimson.glb', normalizar: { escala: 2, y: -0.95 }, escala: 0.86,
+    candidatas: 'geral', elmoProprio: true, tingir: false, clarear: 1, reflexo: 1,
+    corte: 0.27,
+    remover: [[[-1, -1.1, -1], [1, -0.15, -0.13]], [[-1, -1.1, 0.22], [1, 0, 1]]],
+    articulacoes: {
+      tronco: { junta: [0, 0.04, 0], fim: [0, 0.64, 0] }, cabeca: { junta: [0, 0.66, 0], fim: [0, 0.94, 0] },
+      bracoE: { junta: [0.27, 0.55, 0], fim: [0.43, 0.28, 0] }, antebracoE: { junta: [0.43, 0.28, 0], fim: [0.48, -0.04, 0.08] },
+      bracoD: { junta: [-0.27, 0.55, 0], fim: [-0.43, 0.28, 0] }, antebracoD: { junta: [-0.43, 0.28, 0], fim: [-0.48, -0.04, 0.08] },
+      coxaE: { junta: [0.15, 0, 0], fim: [0.26, -0.42, 0.03] }, canelaE: { junta: [0.26, -0.42, 0.03], fim: [0.34, -0.87, 0.03] },
+      coxaD: { junta: [-0.15, 0, 0], fim: [-0.26, -0.42, 0.03] }, canelaD: { junta: [-0.26, -0.42, 0.03], fim: [-0.34, -0.87, 0.03] },
+    },
+  },
+  humano: {
+    pesosOriginais: true,
+    caminho: 'models/cavaleiros/corpo_humano.glb', escala: 0.9,
+    candidatas: 'geral', elmoProprio: false, tingir: false, clarear: 1, reflexo: 0.5,
+    articulacoes: {
+      tronco: { junta: [0, 0, 0], fim: [0, 0.57, -0.03] },
+      cabeca: { junta: [0, 0.57, -0.031], fim: [0, 0.64, -0.008] },
+      bracoE: { junta: [0.203, 0.476, -0.054], fim: [0.343, 0.219, -0.031] },
+      antebracoE: { junta: [0.343, 0.219, -0.031], fim: [0.491, 0.021, 0.03] },
+      bracoD: { junta: [-0.203, 0.476, -0.054], fim: [-0.344, 0.219, -0.031] },
+      antebracoD: { junta: [-0.344, 0.219, -0.031], fim: [-0.501, 0.007, 0.032] },
+      coxaE: { junta: [0.125, -0.023, 0], fim: [0.164, -0.5, 0] },
+      canelaE: { junta: [0.164, -0.5, 0], fim: [0.211, -0.968, -0.054] },
+      coxaD: { junta: [-0.125, -0.023, 0], fim: [-0.164, -0.5, 0] },
+      canelaD: { junta: [-0.164, -0.5, 0], fim: [-0.211, -0.968, -0.054] },
+    },
+  },
   talos: {
     caminho: 'models/cavaleiros/talos_corpo.glb',
     escala: 0.93,

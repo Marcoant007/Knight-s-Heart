@@ -1,0 +1,28 @@
+{
+  "assets": [
+    {
+      "file": "models/cavaleiros/sentinel.glb",
+      "bytes": 1122124,
+      "sha256": "03a2ed00ab4a7d3cb73589487bc0ec324934f5a885a03e2078d6f6c85c17fa09",
+      "source": {
+        "author": "ebblender (https://sketchfab.com/ebblender)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/iron-sentinel-fdf709c49c7e45a58cf741a92ea53f5c",
+        "title": "Iron Sentinel"
+      },
+      "processing": "scripts/preparar-corpo.mjs; per-model calibration in src/data/corpos.ts and src/assets/Assets.ts"
+    },
+    {
+      "file": "models/cavaleiros/crimson.glb",
+      "bytes": 883332,
+      "sha256": "abb80527128bbad6d1ce823e378d3fa5144981b95cf641483b69512a0b01d2ab",
+      "source": {
+        "author": "Pigcraft (https://sketchfab.com/s8819296)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/crimson-death-knight-dual-falchions-08a29190cc7d458dbaf1085991520ef5",
+        "title": "Crimson Death Knight - Dual Falchions"
+      },
+      "processing": "scripts/preparar-corpo.mjs; per-model calibration in src/data/corpos.ts and src/assets/Assets.ts"
+    }
+  ]
+}

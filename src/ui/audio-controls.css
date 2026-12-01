@@ -1,0 +1,10 @@
+#audio-settings { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 60; pointer-events: auto; color: #f4e6cc; font: 14px/1.4 Georgia, serif; }
+#audio-settings summary { cursor: pointer; border: 1px solid #ad8e55; border-radius: 6px; padding: 8px 14px; background: #231b17ed; min-height: 38px; box-sizing: border-box; }
+#audio-settings[open] summary { margin-left: auto; width: max-content; }
+#audio-settings .audio-panel { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(280px, calc(100vw - 32px)); max-height: 70dvh; overflow-y: auto; box-sizing: border-box; padding: 18px; border: 1px solid #ad8e55; border-radius: 8px; background: #231b17f7; box-shadow: 0 8px 28px #0008; }
+#audio-settings label { display: block; margin-top: 12px; }
+#audio-settings output { float: right; font-variant-numeric: tabular-nums; }
+#audio-settings input[type=range] { display: block; width: 100%; margin: 8px 0 0; accent-color: #c7a76a; min-height: 26px; touch-action: pan-y; }
+#audio-settings .audio-mute { display: flex; align-items: center; gap: 8px; }
+#audio-settings input[type=checkbox] { width: 20px; height: 20px; accent-color: #c7a76a; }
+#audio-settings :focus-visible { outline: 2px solid #f3d99c; outline-offset: 3px; }

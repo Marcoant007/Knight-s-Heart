@@ -4,27 +4,35 @@ import { EventBus, type GameEvents } from '../core/Events';
 import { Loop } from '../core/Loop';
 import { createRenderer, resizeRenderer } from '../core/Renderer';
 import { cavaloGlb, CORPO_JOGADOR, ELMO_DO_CORPO, HERALDICA_JOGADOR, item, ITENS, type ModeloRef, type Slot } from '../data/equipamentos';
-import { LIGA } from '../data/oponentes';
+import type { Personagem } from '../data/personagem';
+import { carregarFiguras } from '../assets/Brasao';
+import { definirHeraldicaRetratos } from '../assets/Retratos';
+import { infoLiga, oponente as oponenteDaLiga, OPONENTES_POR_LIGA } from '../data/ligas';
+import { carregarEstatuaTrofeu } from '../assets/Trofeus';
 import { Cavaleiro, type VisualCavaleiro } from '../entities/Cavaleiro';
 import { Assets, carregarGlb, precarregar } from '../assets/Assets';
 import { ESTATUAS } from '../data/cenario';
 import { CORPOS } from '../data/corpos';
+import { CABECAS } from '../data/cabecas';
+import { ARMADURAS } from '../data/armaduras';
+import { ASSETS_ARENA } from '../data/arena';
 import { AudioSystem } from '../systems/AudioSystem';
 import { CameraRig, type ModoCamera } from '../systems/CameraRig';
 import { DebugTools } from '../systems/DebugTools';
 import { Detritos } from '../systems/Detritos';
 import { Input } from '../systems/Input';
 import { iniciarRapier, Physics } from '../systems/Physics';
-import { Save } from '../systems/Save';
+import { Save, type ResultadoLiga } from '../systems/Save';
 import { Hud } from '../ui/Hud';
-import { Telas } from '../ui/Telas';
+import { AudioControls } from '../ui/AudioControls';
+import { Telas, type PedidoPalco } from '../ui/Telas';
 import { createSeededRandom } from '../utils/random';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Arena, BARREIRA } from '../world/Arena';
 import { Justa, type ConfigCavaleiro, type ModoJusta, type Projetor } from './Justa';
 import type { Impulso } from './rules';
 
-/** Onde o cavaleiro da vitrine (loja) fica: entre o fim da pista e a galeria. */
+/** Onde o cavaleiro da vitrine (vila, lojas, criação) fica. A arena some nesse modo. */
 const VITRINE = { x: 3.2, z: -49, rotY: 0.35 };
 const COMPRIMENTO_PISTA = 100;
 
@@ -46,6 +54,7 @@ export class Game {
   private readonly arena: Arena;
   private readonly detritos: Detritos;
   private readonly audio: AudioSystem;
+  private readonly audioControls: AudioControls;
   private readonly cameraRig: CameraRig;
   private readonly input: Input;
   private readonly save = new Save();
@@ -53,7 +62,9 @@ export class Game {
   private readonly hud: Hud;
   private readonly debug: DebugTools;
   private justa: Justa | null = null;
-  private indiceLiga = 0;
+  /** Liga e oponente da partida em andamento. */
+  private partidaLiga = { liga: 0, posicao: 0 };
+  private ultimaLiga: ResultadoLiga = { campeao: false, premio: 0 };
   private rng = createSeededRandom(Date.now() & 0xffff);
   private hitstop = 0;
   private lenta = 0;
@@ -63,13 +74,23 @@ export class Game {
   private cameraFoto: { offset: [number, number, number]; lado: 'jogador' | 'oponente' } | null = null;
   private readonly projetor: Projetor;
   private vitrine: { cavaleiro: Cavaleiro; chave: string } | null = null;
+  /** Sombra do cavaleiro sobre a pintura (o chão da arena fica escondido no palco). */
+  private readonly sombraPalco: THREE.Mesh;
+  private emPalco = false;
 
   /** Carrega config e física antes de montar o jogo. */
   static async criar(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<Game> {
     await Promise.all([carregarBalanceamento(), iniciarRapier()]);
     // Itens da loja + corpo do jogador antes de abrir; corpos dos oponentes
     // continuam baixando em segundo plano (e são esperados ao entrar na justa).
-    await precarregar([...ITENS.map((i) => i.modelo), refCorpo(CORPO_JOGADOR)]);
+    // (elmos recortados de outros corpos precisam desses corpos já na abertura)
+    const corposDeElmo = ITENS.flatMap((i) => (i.elmoDeCorpo ? [refCorpo(i.elmoDeCorpo)] : []));
+    corposDeElmo.push(...[...new Set(ARMADURAS.map((a) => a.corpo))].map(refCorpo));
+    corposDeElmo.push(refCorpo('humano'));
+    corposDeElmo.push({ tipo: 'glb', caminho: 'models/cavaleiros/sentinel.glb' });
+    corposDeElmo.push(...Object.values(ASSETS_ARENA).map((caminho): ModeloRef => ({ tipo: 'glb', caminho })));
+    const cabecas: ModeloRef[] = Object.values(CABECAS).map(({ caminho }) => ({ tipo: 'glb', caminho }));
+    await Promise.all([precarregar([...ITENS.map((i) => i.modelo), refCorpo(CORPO_JOGADOR), ...corposDeElmo]), precarregar(cabecas).catch((e) => console.warn('[cabecas]', e)), carregarFiguras(), carregarEstatuaTrofeu()]);
     void precarregar(Object.keys(CORPOS).map(refCorpo));
     return new Game(canvas, ui);
   }
@@ -87,6 +108,12 @@ export class Game {
     this.physics = new Physics(COMPRIMENTO_PISTA);
     this.physics.adicionarBarreira(BARREIRA.altura, BARREIRA.espessura, COMPRIMENTO_PISTA);
     this.arena = new Arena(this.scene, COMPRIMENTO_PISTA);
+    this.sombraPalco = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShadowMaterial({ opacity: 0.32 }));
+    this.sombraPalco.rotation.x = -Math.PI / 2;
+    this.sombraPalco.position.set(VITRINE.x, 0.002, VITRINE.z);
+    this.sombraPalco.receiveShadow = true;
+    this.sombraPalco.visible = false;
+    this.scene.add(this.sombraPalco);
     // Estátuas da galeria chegam em segundo plano (o menu abre sem esperar por elas).
     ESTATUAS.forEach((e, i) => {
       carregarGlb(e.caminho)
@@ -95,21 +122,28 @@ export class Game {
     });
     this.detritos = new Detritos(this.physics, this.scene, this.bus);
     this.audio = new AudioSystem(this.bus);
+    this.audioControls = new AudioControls(ui, this.audio);
     this.cameraRig = new CameraRig(this.camera);
     this.input = new Input(canvas);
     this.hud = new Hud(ui, this.bus);
     this.hud.onSair = () => this.voltarAoMenu();
     this.telas = new Telas(ui, this.save, {
-      jogarLiga: (i, impulso) => void this.iniciarLiga(i, impulso),
-      treinar: () => this.iniciar({ tipo: 'treino' }, 'nenhum', -1),
+      jogarLiga: (liga, posicao, impulso) => void this.iniciarLiga(liga, posicao, impulso),
+      treinar: () => this.iniciar({ tipo: 'treino' }, 'nenhum'),
       aoComprar: (id) => this.save.comprar(id, this.bus),
       aoEquipar: (id) => this.save.equipar(id, this.bus),
-      vitrine: (eq) => this.mostrarVitrine(eq),
+      palco: (p) => this.mostrarPalco(p),
+      aoMudarPersonagem: () => definirHeraldicaRetratos(this.brasaoJogador()),
+      ambienteAudio: (scene) => this.bus.emit('audio_scene', { scene }),
+      selecionar: () => this.bus.emit('ui_select', {}),
+      falarLojista: (request) => this.bus.emit('merchant_speech', request),
+      pararFalaLojista: () => this.bus.emit('merchant_stop', {}),
+      ouvirVozLojista: (handler) => this.bus.on('merchant_voice', handler),
     });
     this.debug = new DebugTools({
       derrubarJogador: () => this.justa?.forcarDerrubada('jogador'),
       derrubarOponente: () => this.justa?.forcarDerrubada('oponente'),
-      treino: () => this.iniciar({ tipo: 'treino' }, 'nenhum', -1),
+      treino: () => this.iniciar({ tipo: 'treino' }, 'nenhum'),
     });
 
     this.projetor = {
@@ -131,6 +165,7 @@ export class Game {
       },
     };
 
+    definirHeraldicaRetratos(this.brasaoJogador());
     this.ligarFeedback();
     resizeRenderer(this.renderer, this.camera, 2);
     this.telas.menu();
@@ -144,8 +179,12 @@ export class Game {
   dispose(): void {
     this.loop.stop();
     this.justa?.dispose();
+    this.vitrine?.cavaleiro.dispose();
+    this.arena.dispose();
     this.detritos.dispose();
     this.audio.dispose();
+    this.audioControls.dispose();
+    this.telas.dispose();
     this.input.dispose();
     this.hud.dispose();
     this.debug.dispose();
@@ -159,27 +198,28 @@ export class Game {
   // ------------------------------------------------------------- partidas
 
   /** Espera o corpo GLB do oponente (se ainda baixando) e começa a justa. */
-  private async iniciarLiga(i: number, impulso: Impulso): Promise<void> {
-    const corpo = LIGA[i].corpo;
-    if (corpo) await precarregar([refCorpo(corpo)]).catch((e) => console.warn('[corpo]', e));
-    this.iniciar({ tipo: 'liga', oponente: LIGA[i], nivel: i }, impulso, i);
+  private async iniciarLiga(liga: number, posicao: number, impulso: Impulso): Promise<void> {
+    const op = oponenteDaLiga(liga, posicao);
+    if (op.corpo) await precarregar([refCorpo(op.corpo)]).catch((e) => console.warn('[corpo]', e));
+    this.iniciar({ tipo: 'liga', oponente: op, liga, posicao }, impulso);
   }
 
-  private iniciar(modo: ModoJusta, impulso: Impulso, indice: number): void {
-    this.mostrarVitrine(null);
+  private iniciar(modo: ModoJusta, impulso: Impulso): void {
+    this.mostrarPalco(null);
     this.justa?.dispose();
     this.detritos.limpar();
     this.hitstop = 0;
     this.lenta = 0;
     this.resultadoEm = -1;
-    this.indiceLiga = indice;
+    if (modo.tipo === 'liga') this.partidaLiga = { liga: modo.liga, posicao: modo.posicao };
     this.arena.aplicarAmbiente(modo.tipo === 'liga' ? modo.oponente.ambiente : 'dia');
 
-    const jogador: ConfigCavaleiro = { stats: this.save.stats, impulso, visual: visualJogador(this.save.dados.equipado) };
+    const jogador: ConfigCavaleiro = { stats: this.save.stats, impulso, visual: visualJogador(this.save.dados.equipado, this.save.dados.personagem) };
     let oponente: ConfigCavaleiro | null = null;
     if (modo.tipo === 'liga') {
       const op = modo.oponente;
-      const v = Math.min(3, Math.floor(modo.nivel / 1.5));
+      // equipamento do rival melhora com a categoria da liga (0 a 3)
+      const v = Math.min(3, Math.floor(infoLiga(modo.liga).indiceCategoria / 4));
       const ph = (cor: string, detalhe: string): ModeloRef => ({ tipo: 'placeholder', cor, detalhe, variante: v });
       const visual: VisualCavaleiro = {
         corpo: op.corpo,
@@ -194,42 +234,68 @@ export class Game {
     }
     this.justa = new Justa(this.physics, this.scene, this.bus, this.rng, this.input, this.projetor, modo, jogador, oponente);
     this.telas.esconder();
-    this.hud.mostrar(this.justa, modo.tipo === 'liga' ? modo.oponente.nome : 'Quintain');
+    this.bus.emit('audio_scene', { scene: modo.tipo === 'treino' ? 'treino' : 'arena' });
+    this.hud.mostrar(this.justa, modo.tipo === 'liga' ? modo.oponente.nome : 'Quintain', this.save.dados.personagem?.nome ?? 'Você');
     this.cameraRig.definirModo('carga');
     this.cameraRig.cortar();
     this.canvas.focus({ preventScroll: true });
   }
 
+  private brasaoJogador() {
+    return this.save.dados.personagem?.brasao ?? HERALDICA_JOGADOR;
+  }
+
   /**
-   * Cavaleiro da loja: o do jogador, montado e parado diante da galeria, com
-   * os itens equipados (ou o que está sendo provado). `null` some com ele.
+   * Palco: o cavaleiro do jogador, montado e parado, desenhado com fundo
+   * transparente por cima de uma pintura (vila, loja, criação). A arena some.
+   * `null` some com ele e devolve a arena.
    */
-  private mostrarVitrine(eq: Record<Slot, string> | null): void {
-    const chave = eq ? JSON.stringify(eq) : '';
+  private mostrarPalco(p: PedidoPalco | null): void {
+    this.definirModoPalco(!!p);
+    if (p) this.cameraRig.enquadramento = p.enquadramento;
+    const pers = p?.personagem;
+    const chave = p ? JSON.stringify([p.equipado, pers?.brasao, pers?.aparencia, p.mostrarRosto]) : '';
     if (this.vitrine?.chave === chave) return;
     this.vitrine?.cavaleiro.dispose();
     this.vitrine = null;
-    if (!eq) return;
+    if (!p) return;
     if (this.justa) {
-      // Loja aberta pela tela de resultado: encerra a justa que acabou.
+      // Vila/loja aberta pela tela de resultado: encerra a justa que acabou.
       this.justa.dispose();
       this.justa = null;
       this.detritos.limpar();
-      this.hud.mostrar(null, '');
-      this.arena.aplicarAmbiente('dia');
+      this.hud.mostrar(null, '', '');
     }
     const c = cfg();
-    const cavaleiro = new Cavaleiro(this.physics, this.scene, visualJogador(eq), 'jogador', VITRINE.x, () => c.cavalo.passadaMetros, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
+    const visual = visualJogador(p.equipado, pers ?? null);
+    visual.semElmo = p.mostrarRosto;
+    const cavaleiro = new Cavaleiro(this.physics, this.scene, visual, 'jogador', VITRINE.x, () => c.cavalo.passadaMetros, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
     cavaleiro.conjunto.rotation.y = VITRINE.rotY;
     cavaleiro.reiniciar(VITRINE.z);
     this.vitrine = { cavaleiro, chave };
+  }
+
+  /** Palco ligado: some a arena, o fundo do canvas fica transparente e a sombra aparece. */
+  private definirModoPalco(ativo: boolean): void {
+    if (this.emPalco === ativo) return;
+    this.emPalco = ativo;
+    this.arena.raiz.visible = !ativo;
+    this.sombraPalco.visible = ativo;
+    this.canvas.classList.toggle('palco', ativo);
+    this.arena.aplicarAmbiente(ativo ? 'tarde' : 'dia');
+    if (ativo) {
+      this.scene.background = null;
+      this.scene.fog = null;
+      this.renderer.setClearColor(0x000000, 0);
+    }
   }
 
   private voltarAoMenu(): void {
     this.justa?.dispose();
     this.justa = null;
     this.detritos.limpar();
-    this.hud.mostrar(null, '');
+    this.hud.mostrar(null, '', '');
+    this.mostrarPalco(null);
     this.cameraRig.definirModo('menu');
     this.arena.aplicarAmbiente('dia');
     this.telas.menu();
@@ -250,7 +316,10 @@ export class Game {
     this.bus.on('quintain_golpe', () => this.cameraRig.tremer(c().tremorDerrubada));
     this.bus.on('passada_intro', () => this.cameraRig.cortar());
     this.bus.on('partida_fim', (e) => {
-      if (this.justa?.modo.tipo === 'liga') this.save.registrarPartida(e.vitoria, e.moedas, this.indiceLiga);
+      if (this.justa?.modo.tipo === 'liga') {
+        const { liga, posicao } = this.partidaLiga;
+        this.ultimaLiga = this.save.registrarPartida(e.vitoria, e.moedas, liga, posicao);
+      } else this.ultimaLiga = { campeao: false, premio: 0 };
       this.resultadoEm = 1.4;
     });
   }
@@ -294,7 +363,11 @@ export class Game {
       j.atualizarAlvosTela();
       this.arena.seguir(j.jogador.conjunto.position.clone().lerp(_foco, 0.5));
       this.hud.atualizar(dtReal, j);
-      this.audio.atualizar(dtReal, j.montadoVelocidade(), true);
+      this.audio.atualizar(dtJogo, j.montadoVelocidade(), true, {
+        camera: this.camera,
+        jogador: { object: j.jogador.conjunto, speed: j.jogador.velocidade, contacts: j.jogador.cavalo.contatosCascos, mounted: j.jogador.montado },
+        oponente: j.oponente ? { object: j.oponente.conjunto, speed: j.oponente.velocidade, contacts: j.oponente.cavalo.contatosCascos, mounted: j.oponente.montado } : undefined,
+      });
       if (this.resultadoEm > 0) {
         this.resultadoEm -= dtReal;
         if (this.resultadoEm <= 0 && j.resultado) {
@@ -302,22 +375,25 @@ export class Game {
             ...j.resultado,
             pontos: [j.pontosJogador, j.pontosOponente],
             treino: j.modo.tipo === 'treino',
-            indice: this.indiceLiga,
+            liga: this.partidaLiga.liga,
+            posicao: this.partidaLiga.posicao,
+            campeao: this.ultimaLiga.campeao,
+            premio: this.ultimaLiga.premio,
           });
           this.hud.esconder();
         }
       }
     } else if (this.vitrine) {
-      this.cameraRig.definirModo('loja');
-      this.vitrine.cavaleiro.ragdoll.posicaoParte('tronco', _foco);
-      this.cameraRig.atualizar(dtReal, null, _foco);
+      this.cameraRig.definirModo('palco');
+      this.vitrine.cavaleiro.ragdoll.posicaoParte(this.cameraRig.enquadramento === 'cabeca' ? 'cabeca' : 'tronco', _foco);
+      this.cameraRig.atualizar(dtReal, this.vitrine.cavaleiro.conjunto, _foco);
       this.arena.seguir(_foco.clone().setY(0));
-      this.audio.atualizar(dtReal, 0, false);
+      this.audio.atualizar(dtReal, 0, false, { camera: this.camera });
     } else {
       this.cameraRig.definirModo('menu');
       this.cameraRig.atualizar(dtReal, null, _foco.copy(this.arena.centroGaleria));
       this.arena.seguir(_foco.set(0, 0, this.arena.centroGaleria.z));
-      this.audio.atualizar(dtReal, 0, false);
+      this.audio.atualizar(dtReal, 0, false, { camera: this.camera });
     }
     this.aplicarCameraFoto();
     this.renderer.toneMappingExposure = this.arena.exposicao;
@@ -355,6 +431,7 @@ export class Game {
   }
 
   private render(): void {
+    if (this.arena.raiz.visible) this.arena.cenario.atualizar(this.camera);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -367,10 +444,14 @@ export class Game {
       },
       setState: (nome: string) => {
         if (nome === 'menu') this.voltarAoMenu();
-        else if (nome === 'treino') this.iniciar({ tipo: 'treino' }, 'nenhum', -1);
+        else if (nome === 'treino') this.iniciar({ tipo: 'treino' }, 'nenhum');
         else if (nome.startsWith('liga')) {
-          // 'liga' ou 'liga:3' (índice do oponente); devolve promessa até o corpo carregar
-          return this.iniciarLiga(Number(nome.split(':')[1] ?? 0), 'nenhum').then(() => ({ state: nome }));
+          // 'liga' = 1º oponente da liga 1; 'liga:N' = N-ésimo oponente contando todas as ligas
+          // (liga N÷8, posição N%8); 'liga:L:P' = liga L, posição P. Promessa até o corpo carregar.
+          const [, a = '0', b] = nome.split(':');
+          const liga = b === undefined ? Math.floor(Number(a) / OPONENTES_POR_LIGA) : Number(a);
+          const posicao = b === undefined ? Number(a) % OPONENTES_POR_LIGA : Number(b);
+          return this.iniciarLiga(liga, posicao, 'nenhum').then(() => ({ state: nome }));
         }
         else throw new Error(`Estado de teste desconhecido: ${nome}`);
         this.render();
@@ -384,6 +465,14 @@ export class Game {
       hideDebugUi: (h: boolean) => this.debug.setHidden(h),
       tocar: () => this.input.injetar({ x: null, y: null, origem: 'teclado' }),
       derrubar: (lado: 'jogador' | 'oponente') => this.justa?.forcarDerrubada(lado),
+      cameraArena: (posicao, alvo) => {
+        this.pausado = true;
+        this.cameraFoto = null;
+        this.camera.position.fromArray(posicao);
+        this.camera.lookAt(new THREE.Vector3(...alvo));
+        this.camera.fov = 48; this.camera.updateProjectionMatrix();
+        this.arena.seguir(new THREE.Vector3(...alvo));
+      },
       cameraFoto: (offset: [number, number, number] | null, lado: 'jogador' | 'oponente' = 'jogador') => {
         this.cameraFoto = offset ? { offset, lado } : null;
       },
@@ -411,6 +500,8 @@ export class Game {
       escalaTempo: this.hitstop > 0 ? 0.04 : this.lenta > 0 ? cfg().camaraLenta.escala : (j?.escalaDesejada() ?? 1),
       moedas: this.save.dados.moedas,
       vitrine: this.vitrine !== null,
+      arena: this.arena.cenario.stats,
+      audio: this.audio.diagnostico(),
       renderer: {
         calls: info.render.calls,
         triangles: info.render.triangles,
@@ -428,17 +519,20 @@ export class Game {
   }
 }
 
-/** Visual do cavaleiro do jogador a partir dos itens equipados. */
-function visualJogador(eq: Record<Slot, string>): VisualCavaleiro {
+/** Visual do cavaleiro do jogador: itens equipados + brasão e corpo do personagem. */
+function visualJogador(eq: Record<Slot, string>, p: Personagem | null): VisualCavaleiro {
   const ref = (s: Slot) => item(eq[s]).modelo;
   return {
     corpo: CORPO_JOGADOR,
+    cabeca: p?.aparencia.cabeca,
     elmoDaLoja: eq.elmo !== ELMO_DO_CORPO,
+    elmoDeCorpo: item(eq.elmo).elmoDeCorpo,
+    proporcao: p ? { altura: p.aparencia.altura, largura: p.aparencia.largura } : undefined,
     cavalo: ref('cavalo'),
     lanca: ref('lanca'),
     armadura: ref('armadura'),
     elmo: ref('elmo'),
     escudo: ref('escudo'),
-    heraldica: HERALDICA_JOGADOR,
+    heraldica: p?.brasao ?? HERALDICA_JOGADOR,
   };
 }

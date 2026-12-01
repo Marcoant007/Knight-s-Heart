@@ -85,10 +85,11 @@ export class Hud {
     );
   }
 
-  mostrar(justa: Justa | null, nomeOponente: string): void {
+  mostrar(justa: Justa | null, nomeOponente: string, nomeJogador = 'Você'): void {
     this.raiz.hidden = !justa;
     if (!justa) return;
     this.el.nomeOponente.textContent = nomeOponente;
+    this.el.nomeJogador.textContent = nomeJogador;
     this.raiz.classList.toggle('treino', justa.modo.tipo === 'treino');
     this.el.comparacao.innerHTML = comparacaoHtml(justa.stats.jogador, justa.stats.oponente, nomeOponente);
     const c = cfg().aceleracao;

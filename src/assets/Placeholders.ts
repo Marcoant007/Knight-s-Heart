@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Heraldica } from '../data/oponentes';
+import { aoCarregarFiguras, chaveBrasao, desenharBrasao, desenharManta } from './Brasao';
 import type { DefParte } from '../entities/Ragdoll';
+import { crossedContacts } from '../audio/hoofContacts';
 
 /**
  * Modelos provisórios feitos de primitivas. Proporções seguem o cavalo de
@@ -9,6 +11,8 @@ import type { DefParte } from '../entities/Ragdoll';
  */
 
 export interface ModeloCavalo {
+  /** Hooves contacting the ground in the last animation update (0..3). */
+  readonly contatosCascos: readonly number[];
   raiz: THREE.Object3D;
   /** Socket no topo da sela; o ragdoll segue este objeto. */
   sela: THREE.Object3D;
@@ -50,41 +54,34 @@ function capsulaEntre(a: THREE.Vector3, b: THREE.Vector3, raio: number, mat: THR
 
 const texturasHeraldica = new Map<string, THREE.CanvasTexture>();
 
-export function texturaHeraldica(h: Heraldica): THREE.CanvasTexture {
-  const chave = `${h.primaria}${h.secundaria}${h.padrao}`;
+/**
+ * Textura do brasão (desenho em src/assets/Brasao.ts). `manta` = arco sobre o
+ * lombo do cavalo, com a figura repetida nos dois flancos.
+ */
+export function texturaHeraldica(h: Heraldica, uso: 'escudo' | 'manta' = 'escudo'): THREE.CanvasTexture {
+  const chave = `${uso}:${chaveBrasao(h)}`;
   const existente = texturasHeraldica.get(chave);
   if (existente) return existente;
   const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
+  c.width = uso === 'manta' ? 512 : 256;
+  c.height = uso === 'manta' ? 360 : 256;
   const g = c.getContext('2d')!;
-  g.fillStyle = h.primaria;
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = h.secundaria;
-  if (h.padrao === 'partido') g.fillRect(64, 0, 64, 128);
-  if (h.padrao === 'faixa') {
-    g.save();
-    g.translate(64, 64);
-    g.rotate(-Math.PI / 4);
-    g.fillRect(-100, -16, 200, 32);
-    g.restore();
-  }
-  if (h.padrao === 'cruz') {
-    g.fillRect(52, 0, 24, 128);
-    g.fillRect(0, 52, 128, 24);
-  }
-  g.strokeStyle = h.secundaria;
-  g.lineWidth = 8;
-  g.strokeRect(4, 4, 120, 120);
+  if (uso === 'manta') desenharManta(g, h, c.width, c.height);
+  else desenharBrasao(g, h, c.width, c.height);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   texturasHeraldica.set(chave, t);
   return t;
 }
 
+/** Figuras em imagem chegaram depois: texturas antigas ficam sem elas; refaz no próximo pedido. */
+aoCarregarFiguras(() => texturasHeraldica.clear());
+
 // ---------------------------------------------------------------- cavalo
 
 export class CavaloPlaceholder implements ModeloCavalo {
+  readonly contatosCascos: number[] = [];
   readonly raiz = new THREE.Group();
   readonly sela = new THREE.Object3D();
   private readonly corpo = new THREE.Group();
@@ -175,9 +172,15 @@ export class CavaloPlaceholder implements ModeloCavalo {
   }
 
   atualizar(dt: number, v: number, passada: number): void {
+    this.contatosCascos.length = 0;
+    const faseAntes = this.fase;
     const alvo = Math.min(1, v / 6);
     this.intensidade += (alvo - this.intensidade) * Math.min(1, dt * 6);
     this.fase = (this.fase + (v / Math.max(0.5, passada)) * dt + 0.25 * dt * (1 - this.intensidade)) % 1;
+    if (v >= 0.4) {
+      const avancar = (v / Math.max(0.5, passada) + 0.25 * (1 - this.intensidade)) * dt;
+      this.contatosCascos.push(...crossedContacts(faseAntes, avancar, this.pernas.map((perna, hoof) => ({ hoof, phase: (0.5 - perna.fase + 1) % 1 }))));
+    }
     const k = this.intensidade;
     const t = this.fase * Math.PI * 2;
 
@@ -293,10 +296,17 @@ function formaEscudo(largura: number, altura: number): THREE.Shape {
   return s;
 }
 
-export function criarEscudo(variante: number, h: Heraldica): THREE.Object3D {
+/** `borda` = cor do metal em volta da frente (itens do catálogo); sem ela, escudo liso. */
+export function criarEscudo(variante: number, h: Heraldica, borda?: string): THREE.Object3D {
   const g = new THREE.Group();
   const largura = 0.44 + variante * 0.03;
   const altura = 0.56 + variante * 0.03;
+  if (borda) {
+    const aro = 0.03;
+    const fundo = malha(new THREE.ExtrudeGeometry(formaEscudo(largura + aro * 2, altura + aro * 2.2), { depth: 0.03, bevelEnabled: false }), material(borda, 0.4, 0.75));
+    fundo.position.set(0, -aro * 0.1, -0.012);
+    g.add(fundo);
+  }
   const geo = new THREE.ExtrudeGeometry(formaEscudo(largura, altura), { depth: 0.03, bevelEnabled: false });
   geo.computeBoundingBox();
   // UV planar simples a partir de x/y para a textura heráldica.
@@ -310,7 +320,7 @@ export function criarEscudo(variante: number, h: Heraldica): THREE.Object3D {
   const frente = malha(geo, new THREE.MeshStandardMaterial({ map: texturaHeraldica(h), roughness: 0.75, metalness: variante === 3 ? 0.5 : 0.05 }));
   g.add(frente);
   if (variante >= 2) {
-    const bossa = malha(new THREE.SphereGeometry(0.05, 10, 8), material('#c9c2ae', 0.35, 0.8));
+    const bossa = malha(new THREE.SphereGeometry(0.05, 10, 8), material(borda ?? '#c9c2ae', 0.35, 0.8));
     bossa.position.set(0, 0.06, 0.03);
     bossa.scale.z = 0.5;
     g.add(bossa);

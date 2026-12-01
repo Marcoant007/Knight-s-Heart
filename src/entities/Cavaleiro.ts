@@ -1,18 +1,27 @@
 import * as THREE from 'three';
 import { Assets } from '../assets/Assets';
+import { montarEscudo } from '../assets/Escudos';
+import type { CabecaId } from '../data/cabecas';
 import type { LancaVisual, ModeloCavalo } from '../assets/Placeholders';
 import type { Lado } from '../core/Events';
 import { ESCALA_ELMO_BLOCOS_TALOS, type ModeloRef } from '../data/equipamentos';
 import type { Heraldica } from '../data/oponentes';
 import type { Zona } from '../game/rules';
 import { GRUPO, grupos, RAPIER, type Physics } from '../systems/Physics';
-import { Ragdoll, type ParteId } from './Ragdoll';
+import { Ragdoll, type ParteId, type Proporcao } from './Ragdoll';
 
 export type VisualCavaleiro = {
+  cabeca?: CabecaId;
+  /** Preview in character creation only; equipped helmet stays saved. */
+  semElmo?: boolean;
   /** Id em CORPOS (src/data/corpos.ts); sem ele, cápsulas de blocos + tabardo. */
   corpo?: string;
   /** Elmo comprado na loja: substitui o elmo próprio do corpo GLB. */
   elmoDaLoja?: boolean;
+  /** Elmo recortado de outro corpo GLB (id em CORPOS): a cabeça daquele modelo vai no lugar. */
+  elmoDeCorpo?: string;
+  /** Altura e largura do corpo (personagem do jogador). */
+  proporcao?: Proporcao;
   cavalo: ModeloRef;
   lanca: ModeloRef;
   armadura: ModeloRef;
@@ -79,18 +88,27 @@ export class Cavaleiro {
 
     // Corpo GLB (src/data/corpos.ts): as cápsulas ficam invisíveis e servem de "ossos".
     const temCorpo = Assets.temCorpo(visual.corpo);
-    this.ragdoll = new Ragdoll(physics, (def) =>
-      temCorpo ? new THREE.Group() : Assets.parteCavaleiro(def, visual.armadura),
+    this.ragdoll = new Ragdoll(
+      physics,
+      (def) => (temCorpo || def.id === 'cabeca' ? new THREE.Group() : Assets.parteCavaleiro(def, visual.armadura)),
+      visual.proporcao,
     );
     this.ragdoll.raiz.name = `ragdoll_${lado}`;
     cena.add(this.ragdoll.raiz);
-    const corpo = temCorpo ? Assets.vestirCorpo(visual.corpo!, this.ragdoll, visual.armadura, visual.elmoDaLoja) : null;
+    const trocaElmo = visual.semElmo || visual.elmoDaLoja || !!visual.elmoDeCorpo;
+    const aberto = !!visual.semElmo || (visual.elmo.tipo === 'glb' ? visual.elmo.aberto === true : visual.elmo.variante === 0);
+    Assets.vestirInterior(this.ragdoll, aberto, visual.cabeca);
+    const corpo = temCorpo ? Assets.vestirCorpo(visual.corpo!, this.ragdoll, visual.armadura, trocaElmo ? 'loja' : 'propria') : null;
 
-    if (!corpo?.elmoProprio) {
-      this.ragdoll.sockets.get('socket_head')!.add(Assets.elmo(visual.elmo, corpo ? ESCALA_ELMO_BLOCOS_TALOS : 1));
+    if (!visual.semElmo && visual.elmoDeCorpo && Assets.vestirElmoDeCorpo(visual.elmoDeCorpo, this.ragdoll)) {
+      // elmo de outro modelo já vestido (segue a cápsula da cabeça)
+    } else if (!visual.semElmo && !corpo?.elmoProprio) {
+      const elmo = Assets.elmo(visual.elmo, corpo ? ESCALA_ELMO_BLOCOS_TALOS : 1);
+      elmo.scale.multiplyScalar(this.ragdoll.proporcao.altura);
+      this.ragdoll.sockets.get('socket_head')!.add(elmo);
     }
     if (!corpo) this.ragdoll.sockets.get('socket_torso')!.add(Assets.tabardo(visual.heraldica));
-    this.ragdoll.sockets.get('socket_left_arm')!.add(Assets.escudo(visual.escudo, visual.heraldica));
+    montarEscudo(this.ragdoll, Assets.escudo(visual.escudo, visual.heraldica));
 
     this.lanca = Assets.lanca(visual.lanca, comprimentoLanca, empunhaduraLanca);
     this.socketLanca = this.ragdoll.sockets.get('socket_lance')!;
@@ -214,15 +232,8 @@ export class Cavaleiro {
     this.conjunto.removeFromParent();
     this.lanca.raiz.removeFromParent();
     // Geometrias/materiais criados só para este cavaleiro (os do cache de GLB ficam).
-    for (const raiz of [this.ragdoll.raiz, this.lanca.raiz]) {
-      raiz.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        if (m.geometry.userData.propria) m.geometry.dispose();
-        const mat = m.material as THREE.Material;
-        if (mat.userData?.propria) mat.dispose();
-      });
-    }
+    descartarProprios(this.ragdoll.raiz);
+    descartarProprios(this.lanca.raiz);
   }
 
   private aplicarDirecaoLanca(): void {
@@ -254,4 +265,22 @@ export class Cavaleiro {
     this.lancaSolta = corpo;
     this.cena.attach(this.lanca.raiz);
   }
+}
+
+function descartarProprios(raiz: THREE.Object3D): void {
+  const geometrias = new Set<THREE.BufferGeometry>();
+  const materiais = new Set<THREE.Material>();
+  const esqueletos = new Set<THREE.Skeleton>();
+  raiz.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    if (m instanceof THREE.SkinnedMesh && m.geometry.userData.propria) esqueletos.add(m.skeleton);
+    if (m.geometry.userData.propria) geometrias.add(m.geometry);
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (mat.userData.propria) materiais.add(mat);
+    }
+  });
+  for (const geo of geometrias) geo.dispose();
+  for (const mat of materiais) mat.dispose();
+  for (const esqueleto of esqueletos) esqueleto.dispose();
 }

@@ -61,6 +61,27 @@ export const SOCKETS: Record<string, { parte: ParteId; pos: V3; rotY?: number }>
   socket_lance: { parte: 'tronco', pos: [-0.18, 1.55, 0.36] },
 };
 
+/** Altura (escala do corpo inteiro, a partir da sela) e largura (grossura dos membros). */
+export type Proporcao = { altura: number; largura: number };
+export const PROPORCAO_PADRAO: Proporcao = { altura: 1, largura: 1 };
+
+const escalarPonto = (p: V3, k: number): V3 => [
+  SELA_LOCAL.x + (p[0] - SELA_LOCAL.x) * k,
+  SELA_LOCAL.y + (p[1] - SELA_LOCAL.y) * k,
+  SELA_LOCAL.z + (p[2] - SELA_LOCAL.z) * k,
+];
+
+/** Partes com a proporção aplicada (a sela fica onde está; o resto cresce a partir dela). */
+export function partesEscaladas(pr: Proporcao): DefParte[] {
+  return PARTES.map((d) => ({
+    ...d,
+    junta: escalarPonto(d.junta, pr.altura),
+    fim: d.fim && escalarPonto(d.fim, pr.altura),
+    centro: d.centro && escalarPonto(d.centro, pr.altura),
+    raio: d.raio * pr.altura * (d.id === 'cabeca' ? 1 : pr.largura),
+  }));
+}
+
 const DENSIDADE = 650;
 const GANHO_MONTADO = 18;
 const GANHO_SACUDIDA = 3;
@@ -105,14 +126,18 @@ export class Ragdoll {
   private sacudida = 0;
   private readonly remover: () => void;
 
+  readonly proporcao: Proporcao;
+
   constructor(
     private readonly physics: Physics,
     criarVisual: (def: DefParte) => THREE.Object3D,
+    proporcao: Proporcao = PROPORCAO_PADRAO,
   ) {
+    this.proporcao = { ...proporcao };
     const world = physics.world;
     this.sela = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
 
-    for (const def of PARTES) {
+    for (const def of partesEscaladas(proporcao)) {
       const { pos, quat } = repousoLocal(def);
       const desc = RAPIER.RigidBodyDesc.dynamic()
         .setLinearDamping(0.05)
@@ -156,7 +181,7 @@ export class Ragdoll {
       // socket no espaço da parte = repouso⁻¹ · socket(conjunto→sela)
       _m.compose(parte.repousoPos, parte.repousoQuat, _one).invert();
       _m2.compose(
-        _v.fromArray(s.pos).sub(SELA_LOCAL),
+        _v.fromArray(escalarPonto(s.pos, proporcao.altura)).sub(SELA_LOCAL),
         _q.setFromAxisAngle(Y, s.rotY ?? 0),
         _one,
       );

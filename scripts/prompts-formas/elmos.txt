@@ -1,0 +1,30 @@
+Generate images with your image generation tool, ONE image per item below, and save each as PNG at assets-raw/models/elmos/<file>.png (exact file names below). Skip any file that already exists. Do not modify any other file in this repository. Generate them one after another until all are saved.
+
+Rules for EVERY image (mandatory, the images go into an image-to-3D generator):
+- one single helmet, whole, nothing cut by the borders, filling about 80% of the frame;
+- no head or face inside the helmet;
+- view: front, slightly three-quarter (like a product shot);
+- plain flat light-grey background, no floor, no cast shadow, no scenery;
+- even studio lighting, no blown-out highlights;
+- realistic game-asset style, clearly defined materials (steel, brass, leather);
+- square 1024x1024; no text, no logos, no people;
+- all helmets must look like they belong to the same game (same rendering style as each other);
+- original designs, not imitating any existing game.
+
+Items (file: description):
+1. capacete-nasal: a simple conical nasal helmet of dark iron with a riveted brow band and a straight nose guard, open face.
+2. chapeu-de-ferro: a kettle hat: rounded iron skull with a wide sloping brim all around, rivets, leather chin strap.
+3. elmo-fechado: a plain sturdy closed helmet of steel with a narrow horizontal eye slit and small breathing holes, rounded top.
+4. bacinete-de-focinho: a polished bascinet with a long, sharply pointed snout visor, brass hinge rivets and a short mail curtain around the neck.
+5. grande-elmo: a great helm of steel, flat top, cylindrical, a horizontal eye slit crossed by a vertical reinforcing strip, breathing holes.
+6. elmo-de-justa: a frog-mouth jousting helm of polished steel: tall reinforced skull, very narrow vision slit between the skull and the jutting lower face plate, flared base.
+7. armete: an armet of bright steel: close-fitting rounded skull, hinged cheek plates, a visor with a sharp central ridge and a narrow vision slit, a small round disc at the back of the neck.
+8. elmo-de-penacho: a closed tournament helmet of steel with a tall plume of red feathers on top held by a brass plume holder.
+9. elmo-de-torneio: an ornate tournament close helmet of steel with fluted ridges, brass trim along the edges and a grilled visor.
+10. elmo-coroado: a cylindrical great helm of light steel with a cross-shaped eye slit and a golden crown circlet around the top, brass details.
+11. elmo-alado: a closed knightly helmet of polished steel with two decorative metal wings on the sides, gold trim.
+12. elmo-do-dragao: a closed helmet of dark bronze and steel with dragon-scale engraving on the dome and a small sculpted dragon crest on top.
+13. elmo-real: a royal close helmet of steel richly decorated with gold filigree and a small crown crest on top.
+14. elmo-imortal: a close helmet of blackened steel with thin ember-red engraved lines, sharp angular visor, dark and imposing.
+
+When done, reply with the list of saved files.

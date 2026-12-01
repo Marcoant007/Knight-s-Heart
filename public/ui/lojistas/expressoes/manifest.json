@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "file": "armaria.webp",
+      "source": "assets-raw/ui/lojistas/expressoes/armaria-sheet.png",
+      "frames": [
+        "falando",
+        "sorrindo"
+      ],
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "bytes": 33972,
+      "sha256": "0a36fdcb209164619e76330a0c8697d5ae839a92d74184ab732edf9082de7f99",
+      "provider": "OpenAI image_gen (built-in)",
+      "author": "Knight's Heart — direção de arte; expressões geradas por IA",
+      "prompt": "EDIT the supplied 512×512 image into ONE exact TWO-FRAME game expression sprite sheet, total landscape aspect ratio 2:1 (1024×512 pixels, two equal 512×512 square frames side by side). LEFT FRAME: the identical character is SPEAKING, lips clearly parted, mouth gently open mid syllable, visible natural teeth and dark mouth interior, friendly expressive eyes. RIGHT FRAME: the identical character is SMILING with a satisfied warm broad grin, visible teeth, pleased after a sale, slightly raised cheeks. CRITICAL: copy the supplied reference's EXACT framing, camera, face size, head position, tilt, face shape, hair, hat, clothes, lighting, colors and background into EACH frame, as though photocopying the original twice and changing ONLY lips/mouth/lower cheeks. Do NOT move, zoom, crop or re-center the character. Eyes, nose and jaw must stay aligned at exactly the same positions as in the reference. The original image boundaries must be the boundaries of EACH square frame. Preserve the fine ink-contour warm painted medieval Iberian art. The frames will be blended over the original game character, so pixel registration is essential. No dividing border, no caption, no letters, no text, no watermark.",
+      "license": "Uso sujeito aos termos do provedor; não declarado CC0"
+    },
+    {
+      "file": "estabulo.webp",
+      "source": "assets-raw/ui/lojistas/expressoes/estabulo-sheet.png",
+      "frames": [
+        "falando",
+        "sorrindo"
+      ],
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "bytes": 31570,
+      "sha256": "45138360e4099a8525e434795ac525444f9416a1ad54e7cb8c1bc30cdcdbe53b",
+      "provider": "OpenAI image_gen (built-in)",
+      "author": "Knight's Heart — direção de arte; expressões geradas por IA",
+      "prompt": "EDIT the supplied 512×512 image into ONE exact TWO-FRAME game expression sprite sheet, total landscape aspect ratio 2:1 (1024×512 pixels, two equal 512×512 square frames side by side). LEFT FRAME: the identical character is SPEAKING, lips clearly parted, mouth gently open mid syllable, visible natural teeth and dark mouth interior, friendly expressive eyes. RIGHT FRAME: the identical character is SMILING with a satisfied warm broad grin, visible teeth, pleased after a sale, slightly raised cheeks. CRITICAL: copy the supplied reference's EXACT framing, camera, face size, head position, tilt, face shape, hair, hat, clothes, lighting, colors and background into EACH frame, as though photocopying the original twice and changing ONLY lips/mouth/lower cheeks. Do NOT move, zoom, crop or re-center the character. Eyes, nose and jaw must stay aligned at exactly the same positions as in the reference. The original image boundaries must be the boundaries of EACH square frame. Preserve the fine ink-contour warm painted medieval Iberian art. The frames will be blended over the original game character, so pixel registration is essential. No dividing border, no caption, no letters, no text, no watermark.",
+      "license": "Uso sujeito aos termos do provedor; não declarado CC0"
+    },
+    {
+      "file": "ferraria.webp",
+      "source": "assets-raw/ui/lojistas/expressoes/ferraria-sheet.png",
+      "frames": [
+        "falando",
+        "sorrindo"
+      ],
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "bytes": 28358,
+      "sha256": "fb28959779df55b9b0dc276bcc9850bba5df61e1eb3f59faf8cd0cbd9b8ab55b",
+      "provider": "OpenAI image_gen (built-in)",
+      "author": "Knight's Heart — direção de arte; expressões geradas por IA",
+      "prompt": "EDIT the supplied 512×512 image into ONE exact TWO-FRAME game expression sprite sheet, total landscape aspect ratio 2:1 (1024×512 pixels, two equal 512×512 square frames side by side). LEFT FRAME: the identical character is SPEAKING, lips clearly parted, mouth gently open mid syllable, visible natural teeth and dark mouth interior, friendly expressive eyes. RIGHT FRAME: the identical character is SMILING with a satisfied warm broad grin, visible teeth, pleased after a sale, slightly raised cheeks. CRITICAL: copy the supplied reference's EXACT framing, camera, face size, head position, tilt, face shape, hair, hat, clothes, lighting, colors and background into EACH frame, as though photocopying the original twice and changing ONLY lips/mouth/lower cheeks. Do NOT move, zoom, crop or re-center the character. Eyes, nose and jaw must stay aligned at exactly the same positions as in the reference. The original image boundaries must be the boundaries of EACH square frame. Preserve the fine ink-contour warm painted medieval Iberian art. The frames will be blended over the original game character, so pixel registration is essential. No dividing border, no caption, no letters, no text, no watermark.",
+      "license": "Uso sujeito aos termos do provedor; não declarado CC0"
+    },
+    {
+      "file": "escudaria.webp",
+      "source": "assets-raw/ui/lojistas/expressoes/escudaria-sheet.png",
+      "frames": [
+        "falando",
+        "sorrindo"
+      ],
+      "frameWidth": 512,
+      "frameHeight": 512,
+      "bytes": 29828,
+      "sha256": "c8fb13edbae6a3060229937df7b13b583e38f908f8ad28719649decbcfee7b4e",
+      "provider": "OpenAI image_gen (built-in)",
+      "author": "Knight's Heart — direção de arte; expressões geradas por IA",
+      "prompt": "EDIT the supplied 512×512 image into ONE exact TWO-FRAME game expression sprite sheet, total landscape aspect ratio 2:1 (1024×512 pixels, two equal 512×512 square frames side by side). LEFT FRAME: the identical character is SPEAKING, lips clearly parted, mouth gently open mid syllable, visible natural teeth and dark mouth interior, friendly expressive eyes. RIGHT FRAME: the identical character is SMILING with a satisfied warm broad grin, visible teeth, pleased after a sale, slightly raised cheeks. CRITICAL: copy the supplied reference's EXACT framing, camera, face size, head position, tilt, face shape, hair, hat, clothes, lighting, colors and background into EACH frame, as though photocopying the original twice and changing ONLY lips/mouth/lower cheeks. Do NOT move, zoom, crop or re-center the character. Eyes, nose and jaw must stay aligned at exactly the same positions as in the reference. The original image boundaries must be the boundaries of EACH square frame. Preserve the fine ink-contour warm painted medieval Iberian art. The frames will be blended over the original game character, so pixel registration is essential. No dividing border, no caption, no letters, no text, no watermark.",
+      "license": "Uso sujeito aos termos do provedor; não declarado CC0"
+    }
+  ]
+}

@@ -11,6 +11,8 @@ export class Input {
 
   private readonly aoTeclar = (e: KeyboardEvent) => {
     if (e.repeat) return;
+    // digitando nome/casa/lema: as teclas são do campo de texto
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
       if (document.activeElement instanceof HTMLButtonElement && e.code !== 'KeyJ') return;
       e.preventDefault();

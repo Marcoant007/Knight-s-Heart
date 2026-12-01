@@ -1,4 +1,4 @@
-# Progresso — Justa de Ferro (título provisório)
+# Progresso — Knight's Heart
 
 ## Design brief
 - **Promessa:** ser o cavaleiro que derruba o rival com um golpe perfeito em plena carga.
@@ -39,7 +39,7 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
 
 ## Feito
 - [x] Scaffold Vite + TS + Three.js; CREDITS.md gerado (`npm run creditos`)
-- [x] Liga completa (6 oponentes, 3 passadas + desempate, pontuação, moedas, progressão)
+- [x] Liga completa (3 passadas + desempate, pontuação, moedas, progressão; hoje 80 ligas, ver abaixo)
 - [x] Treino contra quintain (re-jogável no menu, dicas por fase, saco de areia derruba em golpe fraco)
 - [x] Ragdoll real com queda em câmera lenta; estilhaços físicos; hitstop, tremor, soco de FOV
 - [x] Loja com 5 slots × 4 itens + elmo de crista (GLB); save validado em localStorage
@@ -52,7 +52,20 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
 - [x] Cavaleiro do jogador = Noxariel (`noxariel` em `src/data/corpos.ts`, mesmo GLB da estátua). Com o elmo inicial (`ELMO_DO_CORPO` = "Elmo de Origem") usa o próprio elmo; com elmo comprado, a cabeça do modelo some e entra o elmo da loja. Talos continua em Dona Inês/Dama Leonor e no Elmo de Crista.
 - [x] Ferramentas: `scripts/foto-cavaleiro.mjs [pasta] [itens...]` (close do cavaleiro parado/galope/queda), `ferramentas/tira-animacao.html` (tira de quadros de um clipe), gancho de teste `cameraFoto`
 
+- [x] **Personagem, vila e lojas** (2026-12-01). Tela de título → criação do cavaleiro (nome, casa nobre com lema, brasão com 10 divisões + 8 figuras desenhadas + animais por imagem, 3 elmos iniciais, altura 92–108% e porte 85–125%) → **vila** rolável (pintura 3:2 com prédios clicáveis, setas e roda do mouse) com o cavaleiro 3D parado no meio da rua, desenhado com canvas transparente por cima da pintura (`#fundo` atrás do canvas; arena escondida; sombra em `ShadowMaterial`). Lojas por prédio (Estábulo, Lançaria, Armaria = armadura+elmo, Escudaria + "repintar brasão"), cada uma com lojista e falas (`src/data/vila.ts`). Seu Solar = editar personagem. Arena = liga (sobre a arena 3D). Save v2 (`personagem`), v1 migra sem perder progresso. Nome do jogador no placar.
+  - Brasão: `src/assets/Brasao.ts` desenha prévia da UI, escudo e manta (figura repetida nos dois flancos). Figuras-imagem: `public/heraldica/<id>.webp`.
+  - Altura/porte: `Ragdoll` recebe `proporcao` (cápsulas escaladas a partir da sela); `CorpoArticulado` escala o modelo pela altura e afasta cada vértice do eixo do próprio osso pela largura.
+  - Elmos iniciais recortados de outros corpos (`elmoDeCorpo` no item): Cruzado = cabeça do Salvador, Escudeiro = cabeça do Vagabundo (tudo acima do pescoço, raio estreito perto da gola). Korvaden testado e descartado (vem pedaço de capa).
+  - Rosto procedural testado e **rejeitado pelo usuário**: o cavaleiro fica sempre de elmo.
+  - Imagens do GPT: prompts em `artifacts/prompts-gpt.md`; `npm run imagens` converte `assets-raw/ui|heraldica` → `public/` (WebP; figura do brasão vira silhueta). Sem imagem, vila provisória em SVG (`src/ui/vilaProvisoria.ts`) e vila desfocada nos interiores.
+  - Ferramentas: `scripts/capturas-vila.mjs <pasta> 1280x720|390x844`, `scripts/foto-cavaleiro.mjs <pasta> personagem:1.08,1.25`.
+
+- [x] **80 ligas e troféus** (2026-12-01). Nome do jogo: **Knight's Heart**. 16 categorias × 5 ligas (I–V) × 8 oponentes; o 8º é o campeão (`src/data/ligas.ts`). Oponentes gerados por semente: só cavaleiros com nomes ingleses (o usuário pediu nomes sérios, sem mulheres; Bento/Dona Inês etc. viraram Sir Edwin, Sir Osric, Sir Roderick, Sir Lionel, Sir Fenwick e The Black Knight como campeão da liga 80). Força em `ligas` no balanceamento.json (curva de atributos, estilo, bônus do campeão, mira/ritmo/reação da IA); prêmio cresce por liga e por oponente, com bônus de campeão. Save v3 (`liga`, `posicao`, `trofeus`); saves v1/v2 viram a liga 1 no mesmo ponto. Arena: navega entre ligas (passadas = revanche; futuras = só olhar). Vencer o campeão: cerimônia com troféu girando em 3D e botão para a próxima liga. Seu Solar = Salão de Troféus (80 vagas, não conquistados aparecem como sombra) + editar cavaleiro. Troféu = pedestal procedural + estatueta (`public/models/trofeus/cavaleiro.glb`, se existir; senão, taça com lanças) com o metal da categoria (bronze → ferro → prata → ouro → ouro velho → platina → lenda com rubis).
+
 ## Pendências conhecidas
+- **Economia vs. 80 ligas:** a loja tem 4 itens por slot (~7.600 moedas no total). O jogador compra tudo lá pela 5ª–8ª liga; depois disso só a IA fica mais forte. Falta um "fim de jogo" de equipamento: mais níveis de itens (modelos no Tripo) e/ou aprimoramento de itens no ferreiro.
+- Estatueta do troféu: gerar no Tripo a partir da imagem do cavaleiro dourado e salvar em `assets-raw/models/trofeus/`.
+- Teste "treino jogável" no celular às vezes não passa de 25 km/h quando roda em paralelo com muitos outros (depende do ritmo dos toques); sozinho passa.
 - Bundle de 5 MB (Rapier compat embute o WASM em base64). Trocar por `@dimforge/rapier3d` com .wasm separado/carregado sob demanda.
 - Ragdoll sem limites de torção reais (Rapier JS não expõe limites esféricos); limites ficam no controlador.
 - Korvaden tem medidas aproximadas (postura aberta, machados cruzando as mãos); se algo parecer torto, ajustar `articulacoes`/`remover` em `src/data/corpos.ts`.
@@ -60,3 +73,10 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
 - Ombreiras grandes do Talos dominam a vista lateral; parte da coxa some atrás da manta de lado.
 - Clima/horário por HDRI + partículas.
 - Passe de UI (skill threejs-game-ui-designer) e de áudio gravado.
+
+## 2026-12-01 — Catálogo por liga + elmos 3D (Codex → Tripo)
+- Loja virou catálogo: 16 categorias × (8 elmos, 8 escudos, 8 lanças, 8 armaduras, 3 cavalos) = 560 itens (`src/data/catalogo.ts`). Item = forma (16 por tipo, com perfil leve/pesado) + acabamento da categoria. Bloqueado até a liga (`ligaMinima`): dá para ver e provar, não comprar. Loja com página por categoria. Atributos/preços em `equipamentos` do balanceamento.json. Itens antigos reembolsados em moedas.
+- As 16 formas de elmo já são modelos 3D reais (Codex gerou a imagem, Tripo HD v3.1 o 3D, `extrair-peca.mjs --limpar` otimizou; 0,3–0,8 MB cada, 6,2 MB no total). Metal tingido pela categoria (`tinta`).
+- Falta em 3D: escudos (precisam receber a textura do brasão na frente), lanças (precisam ser cortadas em frente/toco para quebrar) e armaduras (corpo inteiro). Hoje são provisórios tingidos por categoria.
+- Atenção: o jogo pré-carrega todos os GLBs do catálogo na abertura; com mais formas 3D, carregar sob demanda.
+- Tripo: 3 gerações por vez; envio acima do limite vira registro "admitting" que expira em 30 min sem rodar. Esperar vaga antes de enviar.

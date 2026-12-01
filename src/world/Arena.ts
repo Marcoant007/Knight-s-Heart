@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { material } from '../assets/Placeholders';
 import { ESTATUAS, GALERIA } from '../data/cenario';
 import { createSeededRandom } from '../utils/random';
+import { CenarioTorneio } from './CenarioTorneio';
 
 export type Ambiente = 'dia' | 'tarde' | 'entardecer';
 
@@ -23,7 +24,7 @@ type Preset = {
  * trocar por HDRI (RGBELoader/EXRLoader) mantendo a mesma interface.
  */
 const PRESETS: Record<Ambiente, Preset> = {
-  dia: { ceuTopo: '#4f8fd6', ceuHorizonte: '#cfe3f2', neblina: [70, 190], sol: '#fff4dc', solIntensidade: 2.6, solDirecao: [-0.5, 1, 0.35], hemiCeu: '#dbe9ff', hemiChao: '#6b5a3a', hemiIntensidade: 1.3, exposicao: 1.0 },
+  dia: { ceuTopo: '#7496b0', ceuHorizonte: '#e2d2b7', neblina: [70, 190], sol: '#fff4dc', solIntensidade: 2.6, solDirecao: [-0.5, 1, 0.35], hemiCeu: '#dbe9ff', hemiChao: '#6b5a3a', hemiIntensidade: 1.0, exposicao: 1.0 },
   tarde: { ceuTopo: '#5b86c2', ceuHorizonte: '#f0dcb8', neblina: [60, 170], sol: '#ffe2b0', solIntensidade: 2.4, solDirecao: [-0.8, 0.6, 0.2], hemiCeu: '#f3e6cf', hemiChao: '#5e4b30', hemiIntensidade: 1.15, exposicao: 1.02 },
   entardecer: { ceuTopo: '#2e3c6e', ceuHorizonte: '#f39a5b', neblina: [45, 150], sol: '#ffb070', solIntensidade: 2.1, solDirecao: [-0.9, 0.28, -0.1], hemiCeu: '#f0b48a', hemiChao: '#3a2c24', hemiIntensidade: 0.95, exposicao: 1.08 },
 };
@@ -41,6 +42,7 @@ export class Arena {
   private readonly ceu: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly solDirecao = new THREE.Vector3();
   exposicao = 1;
+  readonly cenario: CenarioTorneio;
 
   constructor(
     private readonly cena: THREE.Scene,
@@ -65,8 +67,8 @@ export class Arena {
 
     this.criarChao();
     this.criarBarreira();
-    this.criarArquibancadas();
-    this.criarDecoracao();
+    this.cenario = new CenarioTorneio(comprimentoPista);
+    this.raiz.add(this.cenario.raiz);
     this.criarGaleria();
     this.aplicarAmbiente('dia');
   }
@@ -96,6 +98,25 @@ export class Arena {
     this.ceu.position.set(foco.x, 0, foco.z);
   }
 
+  dispose(): void {
+    this.cenario.dispose();
+    const geometrias = new Set<THREE.BufferGeometry>();
+    const materiais = new Set<THREE.Material>();
+    this.raiz.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      geometrias.add(o.geometry);
+      for (const mat of Array.isArray(o.material) ? o.material : [o.material]) if (mat.userData.arena) materiais.add(mat);
+    });
+    for (const geo of geometrias) geo.dispose();
+    for (const mat of materiais) {
+      const mapa = (mat as THREE.MeshStandardMaterial).map;
+      mapa?.dispose(); mat.dispose();
+    }
+    this.ceu.material.dispose();
+    this.sol.shadow.dispose(); this.sol.removeFromParent(); this.sol.target.removeFromParent(); this.hemi.removeFromParent();
+    this.raiz.removeFromParent();
+  }
+
   private criarCeu(): THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial> {
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -116,9 +137,18 @@ export class Arena {
       fragmentShader: /* glsl */ `
         uniform vec3 topo; uniform vec3 horizonte; uniform vec3 direcaoSol; uniform vec3 corSol;
         varying vec3 vDir;
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+        }
         void main() {
           float h = clamp(vDir.y, 0.0, 1.0);
           vec3 cor = mix(horizonte, topo, pow(h, 0.55));
+          vec2 uv = normalize(vDir).xz / (max(vDir.y, 0.0) + 0.18) * 2.2;
+          float n = noise(uv) * 0.55 + noise(uv * 2.1) * 0.28 + noise(uv * 4.2) * 0.17;
+          float nuvem = smoothstep(0.47, 0.70, n) * smoothstep(0.01, 0.16, h);
+          cor = mix(cor, mix(horizonte, vec3(1.0), 0.5), nuvem * 0.65);
           float s = max(dot(normalize(vDir), normalize(direcaoSol)), 0.0);
           cor += corSol * (pow(s, 600.0) * 2.0 + pow(s, 12.0) * 0.18);
           gl_FragColor = vec4(cor, 1.0);
@@ -134,18 +164,21 @@ export class Arena {
   private criarChao(): void {
     const grama = new THREE.Mesh(
       new THREE.PlaneGeometry(400, 400),
-      new THREE.MeshStandardMaterial({ map: texturaRuido('#5f7d3a', '#4d6a2e', 8), roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ map: texturaRuido('#77755a', '#565b42', 8), roughness: 0.95 }),
     );
     (grama.material.map as THREE.Texture).repeat.set(40, 40);
+    grama.material.userData.arena = true;
     grama.rotation.x = -Math.PI / 2;
     grama.receiveShadow = true;
     this.raiz.add(grama);
 
     const areia = new THREE.Mesh(
       new THREE.PlaneGeometry(12, this.comprimentoPista + 16),
-      new THREE.MeshStandardMaterial({ map: texturaRuido('#b89a6c', '#9c7f55', 12), roughness: 1 }),
+      new THREE.MeshStandardMaterial({ map: texturaRuido('#a58b66', '#9c7f55', 12), roughness: 1 }),
     );
-    (areia.material.map as THREE.Texture).repeat.set(3, 26);
+    (areia.material.map as THREE.Texture).repeat.set(1, 8);
+    areia.material.userData.arena = true;
+    areia.material.bumpMap = areia.material.map; areia.material.bumpScale = 0.035;
     areia.rotation.x = -Math.PI / 2;
     areia.position.y = 0.01;
     areia.receiveShadow = true;
@@ -159,7 +192,7 @@ export class Arena {
     tinta.height = 16;
     const g = tinta.getContext('2d')!;
     for (let i = 0; i < 8; i += 1) {
-      g.fillStyle = i % 2 ? '#e8e1d0' : '#2f5d8a';
+      g.fillStyle = i % 2 ? '#d0c1a0' : '#52636b';
       g.fillRect(i * 32, 0, 32, 16);
     }
     const tex = new THREE.CanvasTexture(tinta);
@@ -173,6 +206,7 @@ export class Arena {
     );
     // Box UV: as faces laterais usam a dimensão Z como U; gira a textura nelas.
     tabuas.position.y = BARREIRA.altura - 0.35;
+    (tabuas.material as THREE.Material).userData.arena = true;
     tabuas.castShadow = true;
     tabuas.receiveShadow = true;
     this.raiz.add(tabuas);
@@ -190,106 +224,6 @@ export class Arena {
     }
     postes.castShadow = true;
     this.raiz.add(postes);
-  }
-
-  private criarArquibancadas(): void {
-    const rng = createSeededRandom(7);
-    const comprimento = this.comprimentoPista * 0.7;
-    const degraus = 6;
-    const madeira = material('#7a5636', 0.85);
-    const cores = ['#9e2a2b', '#2f5d8a', '#e8c547', '#6b8f3a', '#e8e1d0', '#5b3a6b', '#c96a2b', '#3a3a3a'];
-    const pessoaGeo = new THREE.BoxGeometry(0.42, 0.7, 0.34);
-    const cabecaGeo = new THREE.SphereGeometry(0.13, 8, 6);
-    const porLado = Math.floor(comprimento / 0.55) * degraus;
-    const publico = new THREE.InstancedMesh(pessoaGeo, new THREE.MeshStandardMaterial({ roughness: 0.9 }), porLado * 2);
-    const cabecas = new THREE.InstancedMesh(cabecaGeo, material('#c9a184', 0.85), porLado * 2);
-    const m = new THREE.Matrix4();
-    const cor = new THREE.Color();
-    let n = 0;
-
-    for (const lado of [-1, 1]) {
-      const xBase = lado * 10;
-      for (let d = 0; d < degraus; d += 1) {
-        const x = xBase + lado * d * 0.9;
-        const y = 0.45 + d * 0.55;
-        const degrau = new THREE.Mesh(new THREE.BoxGeometry(0.9, y, comprimento), madeira);
-        degrau.position.set(x, y / 2, 0);
-        degrau.castShadow = true;
-        degrau.receiveShadow = true;
-        this.raiz.add(degrau);
-        for (let z = -comprimento / 2 + 0.4; z < comprimento / 2 - 0.3 && n < porLado * 2; z += 0.55) {
-          if (rng() < 0.12) continue;
-          const jitter = (rng() - 0.5) * 0.15;
-          m.makeTranslation(x + jitter, y + 0.35, z + jitter);
-          publico.setMatrixAt(n, m);
-          publico.setColorAt(n, cor.set(cores[Math.floor(rng() * cores.length)]));
-          m.makeTranslation(x + jitter, y + 0.82, z + jitter);
-          cabecas.setMatrixAt(n, m);
-          n += 1;
-        }
-      }
-      // Toldo listrado
-      const toldo = new THREE.Mesh(
-        new THREE.BoxGeometry(degraus * 0.9 + 1.2, 0.08, comprimento + 1),
-        new THREE.MeshStandardMaterial({ map: texturaListras(lado < 0 ? '#9e2a2b' : '#2f5d8a', '#e8e1d0'), roughness: 0.9 }),
-      );
-      (toldo.material.map as THREE.Texture).repeat.set(1, comprimento / 3);
-      toldo.position.set(xBase + lado * (degraus * 0.9) / 2, 0.45 + degraus * 0.55 + 2.4, 0);
-      toldo.rotation.z = -lado * 0.12;
-      toldo.castShadow = true;
-      this.raiz.add(toldo);
-      for (let z = -comprimento / 2; z <= comprimento / 2; z += comprimento / 6) {
-        for (const dx of [-0.2, degraus * 0.9 + 0.2]) {
-          const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 6), madeira);
-          poste.position.set(xBase + lado * dx, 3.1, z);
-          poste.castShadow = true;
-          this.raiz.add(poste);
-        }
-      }
-    }
-    publico.count = n;
-    cabecas.count = n;
-    publico.castShadow = true;
-    this.raiz.add(publico, cabecas);
-  }
-
-  private criarDecoracao(): void {
-    const rng = createSeededRandom(11);
-    const meio = this.comprimentoPista / 2;
-    // Tendas nas cabeceiras
-    for (const zLado of [-1, 1]) {
-      for (let i = -2; i <= 2; i += 1) {
-        const cor = i % 2 === 0 ? '#e8e1d0' : zLado > 0 ? '#2f5d8a' : '#9e2a2b';
-        const tenda = new THREE.Group();
-        const corpo = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 2.4, 14), material(cor, 0.9));
-        corpo.position.y = 1.2;
-        const teto = new THREE.Mesh(new THREE.ConeGeometry(2.3, 2.2, 14), material(i % 2 === 0 ? '#9e2a2b' : '#e8e1d0', 0.9));
-        teto.position.y = 3.5;
-        tenda.add(corpo, teto);
-        tenda.traverse((o) => ((o as THREE.Mesh).castShadow = true));
-        tenda.position.set(i * 6 + (rng() - 0.5), 0, zLado * (meio + 14 + rng() * 3));
-        this.raiz.add(tenda);
-      }
-    }
-    // Estandartes ao longo das arquibancadas
-    for (const lado of [-1, 1]) {
-      for (let z = -meio * 0.7; z <= meio * 0.7; z += 9) {
-        const mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 9, 6), material('#4a3524', 0.8));
-        mastro.position.set(lado * 8.4, 4.5, z);
-        const flamula = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 2.2), new THREE.MeshStandardMaterial({ color: lado > 0 ? '#2f5d8a' : '#9e2a2b', side: THREE.DoubleSide, roughness: 0.9 }));
-        flamula.position.set(lado * 8.4, 7.6, z + 0.48);
-        flamula.rotation.y = Math.PI / 2;
-        this.raiz.add(mastro, flamula);
-      }
-    }
-    // Colinas distantes
-    for (let i = 0; i < 14; i += 1) {
-      const a = (i / 14) * Math.PI * 2;
-      const colina = new THREE.Mesh(new THREE.SphereGeometry(30 + rng() * 25, 12, 8), material('#56703a', 1));
-      colina.scale.y = 0.25 + rng() * 0.15;
-      colina.position.set(Math.cos(a) * 150, -4, Math.sin(a) * 150);
-      this.raiz.add(colina);
-    }
   }
 
   /**
@@ -321,6 +255,7 @@ export class Arena {
       // placa de bronze com o nome, na face voltada para a pista
       const placa = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.42), new THREE.MeshStandardMaterial({ map: texturaPlaca(e.nome), roughness: 0.45, metalness: 0.6 }));
       placa.position.set(0, 0.3 + (h - 0.5) / 2, 1.351);
+      placa.material.userData.arena = true;
       pedestal.add(placa);
       pedestal.position.set(e.x, 0, GALERIA.z);
       const topo = new THREE.Object3D();
@@ -389,34 +324,24 @@ function texturaPlaca(texto: string): THREE.CanvasTexture {
 
 function texturaRuido(a: string, b: string, escala: number): THREE.CanvasTexture {
   const rng = createSeededRandom(3);
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
   const g = c.getContext('2d')!;
-  g.fillStyle = a;
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = b;
-  for (let i = 0; i < 128 * escala; i += 1) {
-    g.globalAlpha = 0.25 + rng() * 0.4;
-    g.fillRect(rng() * 128, rng() * 128, 1 + rng() * 3, 1 + rng() * 3);
+  g.fillStyle = a; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 1200; i++) {
+    g.fillStyle = i % 2 ? b : '#d6bc8d'; g.globalAlpha = 0.02 + rng() * 0.045;
+    g.beginPath(); g.ellipse(rng() * 1024, rng() * 1024, 10 + rng() * 90, 10 + rng() * 90, rng() * 6, 0, Math.PI * 2); g.fill();
   }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
-function texturaListras(a: string, b: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 16;
-  c.height = 64;
-  const g = c.getContext('2d')!;
-  g.fillStyle = a;
-  g.fillRect(0, 0, 16, 64);
-  g.fillStyle = b;
-  g.fillRect(0, 32, 16, 32);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  for (let i = 0; i < 2000 * escala; i++) {
+    g.fillStyle = i % 2 ? b : '#e3d1ac'; g.globalAlpha = 0.12 + rng() * 0.25;
+    g.fillRect(rng() * 1024, rng() * 1024, 0.5 + rng() * 2, 0.5 + rng() * 2);
+  }
+  if (a === '#a58b66') {
+    for (const faixa of [0.385, 0.615]) for (let i = 0; i < 350; i++) {
+      const x = faixa * 1024 + (rng() - 0.5) * 75, y = rng() * 1024;
+      g.globalAlpha = 0.08 + rng() * 0.15; g.strokeStyle = '#5d442d'; g.lineWidth = 1 + rng();
+      g.beginPath(); g.ellipse(x, y, 2.5, 3.5, rng() * 0.5, 0.3, Math.PI * 1.8); g.stroke();
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }

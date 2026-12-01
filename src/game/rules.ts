@@ -168,12 +168,23 @@ export type ResultadoPartida = {
   foiDerrubado: boolean;
 };
 
-export function moedasDaPartida(c: Balanceamento, r: ResultadoPartida, nivel: number): number {
+/** Multiplicador de prêmio: cresce a cada liga e a cada oponente dentro dela. */
+export function multiplicadorPremio(c: Balanceamento, liga: number, posicao: number): number {
+  const e = c.economia;
+  return (1 + e.multiplicadorPorLiga * liga) * (1 + e.multiplicadorPorOponente * posicao);
+}
+
+export function moedasDaPartida(c: Balanceamento, r: ResultadoPartida, liga: number, posicao: number): number {
   const e = c.economia;
   let base = r.vitoria ? e.moedasVitoria : e.moedasDerrota;
   base += r.pontosJogador * e.moedasPorPonto;
   if (r.derrubouOponente) base += e.bonusDerrubada;
-  return Math.round(base * (1 + e.multiplicadorPorNivel * nivel));
+  return Math.round(base * multiplicadorPremio(c, liga, posicao));
+}
+
+/** Bônus por vencer o campeão de uma liga pela primeira vez. */
+export function premioDeCampeao(c: Balanceamento, liga: number): number {
+  return Math.round(c.economia.premioCampeao * multiplicadorPremio(c, liga, 7));
 }
 
 export function clamp01(v: number): number {
