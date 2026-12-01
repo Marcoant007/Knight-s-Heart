@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tira de animação</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #20262e; color: #eee; font: 12px system-ui, sans-serif; overflow: hidden; }
+      #rotulos { position: absolute; inset: 0; pointer-events: none; }
+      #rotulos span { position: absolute; transform: translateX(-50%); color: #ffd166; }
+    </style>
+  </head>
+  <body>
+    <div id="rotulos"></div>
+    <script type="module">
+      // Uso: /ferramentas/tira-animacao.html?modelo=models/cavalos/cavalo_referencia.glb&de=29&ate=36&passo=0.5&colunas=8
+      // Mostra o modelo de lado em vários instantes do clipe, para achar trechos (galope, trote…).
+      import * as THREE from 'three';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+      import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+      import { clone } from 'three/addons/utils/SkeletonUtils.js';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+      const q = new URLSearchParams(location.search);
+      const de = Number(q.get('de') ?? 0), ate = Number(q.get('ate') ?? 10), passo = Number(q.get('passo') ?? 0.5);
+      const colunas = Number(q.get('colunas') ?? 8);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(innerWidth, innerHeight);
+      document.body.appendChild(renderer.domElement);
+      const cena = new THREE.Scene();
+      cena.background = new THREE.Color('#20262e');
+      cena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/' + q.get('modelo'));
+      const clip = gltf.animations[0];
+      const tempos = [];
+      for (let t = de; t <= ate + 1e-6; t += passo) tempos.push(t);
+      const linhas = Math.ceil(tempos.length / colunas);
+      const espacoX = 2.8, espacoY = 2.4;
+      const larg = colunas * espacoX, alt = linhas * espacoY;
+      const camera = new THREE.OrthographicCamera(-larg / 2, larg / 2, alt / 2, -alt / 2, 0.1, 100);
+      camera.position.set(20, 0, 0);
+      camera.lookAt(0, 0, 0);
+      tempos.forEach((t, i) => {
+        const c = clone(gltf.scene);
+        const col = i % colunas, lin = Math.floor(i / colunas);
+        // vista lateral: câmera em +X; posicionamos ao longo de Z (horizontal na tela) e Y
+        c.position.set(0, alt / 2 - (lin + 1) * espacoY + 0.3, -larg / 2 + (col + 0.5) * espacoX);
+        cena.add(c);
+        const mixer = new THREE.AnimationMixer(c);
+        mixer.clipAction(clip).play();
+        mixer.setTime(t);
+        const rot = document.createElement('span');
+        rot.textContent = `${t.toFixed(2)} s`;
+        rot.style.left = `${((col + 0.5) / colunas) * 100}%`;
+        rot.style.top = `${(lin / linhas) * 100 + 1}%`;
+        document.querySelector('#rotulos').appendChild(rot);
+      });
+      renderer.render(cena, camera);
+      window.__pronto = true;
+    </script>
+  </body>
+</html>

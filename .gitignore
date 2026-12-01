@@ -1,0 +1,7 @@
+node_modules/
+dist/
+assets-raw/
+threejs-game-skills/
+test-results/
+playwright-report/
+artifacts/captures/

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Gabarito de articulações</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1b2027; overflow: hidden; font: 11px system-ui, sans-serif; }
+      canvas { display: block; }
+      #rot { position: absolute; inset: 0; pointer-events: none; color: #ffd166; }
+      #rot span { position: absolute; }
+    </style>
+  </head>
+  <body>
+    <div id="rot"></div>
+    <script type="module">
+      // Uso: /ferramentas/gabarito.html?modelo=models/cavaleiros/x.glb[&escala=1&y=0]
+      // Esquerda: vista de frente (X na horizontal). Direita: de lado (Z na horizontal, frente à direita).
+      // Grade a cada 0,1 m (linhas fortes a cada 0,5 m), coordenadas já com escala/y aplicados.
+      import * as THREE from 'three';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+      import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+      const q = new URLSearchParams(location.search);
+      const W = innerWidth, H = innerHeight;
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(W, H);
+      renderer.setScissorTest(true);
+      document.body.appendChild(renderer.domElement);
+      const cena = new THREE.Scene();
+      cena.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+      cena.add(new THREE.AmbientLight('#ffffff', 1.2));
+      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/' + q.get('modelo'));
+      const m = gltf.scene;
+      m.scale.setScalar(Number(q.get('escala') ?? 1));
+      m.position.y = Number(q.get('y') ?? 0);
+      cena.add(m);
+      const meia = 1.05; // metros visíveis acima/abaixo do centro
+      const cy = 0;
+      const aspecto = W / 2 / H;
+      const cams = [
+        { cam: new THREE.OrthographicCamera(-meia * aspecto, meia * aspecto, cy + meia, cy - meia, 0.1, 50), pos: [0, 0, 10], eixo: 'x', x0: 0 },
+        { cam: new THREE.OrthographicCamera(-meia * aspecto, meia * aspecto, cy + meia, cy - meia, 0.1, 50), pos: [-10, 0, 0], eixo: 'z', x0: W / 2 },
+      ];
+      const rot = document.querySelector('#rot');
+      const ctx = document.createElement('canvas');
+      ctx.width = W; ctx.height = H;
+      Object.assign(ctx.style, { position: 'absolute', inset: '0' });
+      document.body.appendChild(ctx);
+      const g = ctx.getContext('2d');
+      for (const c of cams) {
+        c.cam.position.fromArray(c.pos);
+        c.cam.lookAt(0, 0, 0);
+        renderer.setViewport(c.x0, 0, W / 2, H);
+        renderer.setScissor(c.x0, 0, W / 2, H);
+        renderer.setClearColor('#1b2027');
+        renderer.render(cena, c.cam);
+        const pxm = H / (2 * meia);
+        const sx = (v) => c.x0 + W / 4 + (c.eixo === 'x' ? v : v) * pxm;
+        const sy = (v) => H / 2 - (v - cy) * pxm;
+        for (let v = -1.5; v <= 1.5001; v += 0.1) {
+          const forte = Math.abs(Math.round(v * 10) % 5) === 0;
+          g.strokeStyle = forte ? 'rgba(255,209,102,0.55)' : 'rgba(255,255,255,0.14)';
+          g.beginPath(); g.moveTo(sx(v), 0); g.lineTo(sx(v), H); g.stroke();
+          g.beginPath(); g.moveTo(c.x0, sy(v)); g.lineTo(c.x0 + W / 2, sy(v)); g.stroke();
+          if (forte || Math.abs(v) < 0.95) {
+            const s1 = document.createElement('span');
+            s1.textContent = v.toFixed(1);
+            s1.style.left = `${c.x0 + 2}px`; s1.style.top = `${sy(v) - 12}px`;
+            rot.appendChild(s1);
+            if (Math.abs(v) <= 0.6) {
+              const s2 = document.createElement('span');
+              s2.textContent = v.toFixed(1);
+              s2.style.left = `${sx(v) + 2}px`; s2.style.top = `${H - 14}px`;
+              rot.appendChild(s2);
+            }
+          }
+        }
+        const t = document.createElement('span');
+        t.textContent = c.eixo === 'x' ? 'FRENTE  (→ +X = esquerda do cavaleiro)' : 'LADO  (→ +Z = frente)';
+        t.style.left = `${c.x0 + W / 4 - 80}px`; t.style.top = '4px';
+        rot.appendChild(t);
+      }
+      window.__pronto = true;
+    </script>
+  </body>
+</html>

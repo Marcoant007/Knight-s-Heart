@@ -1,0 +1,140 @@
+import * as THREE from 'three';
+
+export type ModoCamera = 'menu' | 'loja' | 'carga' | 'mira' | 'queda' | 'resultado';
+
+const OFFSET_CARGA = new THREE.Vector3(-1.25, 3.05, -4.6);
+const OLHAR_CARGA = new THREE.Vector3(0.15, 1.7, 10);
+const OFFSET_MIRA = new THREE.Vector3(-1.35, 2.95, -3.4);
+const FOV = { menu: 45, loja: 38, carga: 55, mira: 34, queda: 40, resultado: 40 };
+
+const TRAUMA_DECAI = 1.6;
+const DESLOC_MAX = 0.35;
+const ROLL_MAX = 0.06;
+
+function ruido(t: number, semente: number): number {
+  const x = Math.sin(t * 12.9898 + semente * 78.233) * 43758.5453;
+  return (x - Math.floor(x)) * 2 - 1;
+}
+
+const _p = new THREE.Vector3();
+const _l = new THREE.Vector3();
+const _o = new THREE.Vector3();
+
+/**
+ * Câmera atrás e acima do ombro direito do cavaleiro do jogador. Usa delta
+ * REAL (não sofre câmera lenta nem hitstop), então o feedback continua vivo.
+ */
+export class CameraRig {
+  modo: ModoCamera = 'menu';
+  private readonly offset = OFFSET_CARGA.clone();
+  private readonly olhar = new THREE.Vector3();
+  private readonly olharSuave = new THREE.Vector3();
+  private readonly posSuave = new THREE.Vector3();
+  private trauma = 0;
+  private tempo = 0;
+  private fovBase = FOV.menu;
+  private fovSoco = 0;
+  private orbita = 0;
+  private primeiro = true;
+
+  constructor(private readonly camera: THREE.PerspectiveCamera) {}
+
+  definirModo(modo: ModoCamera): void {
+    if (modo === 'queda' && this.modo !== 'queda') this.orbita = 0;
+    this.modo = modo;
+  }
+
+  tremer(trauma: number): void {
+    this.trauma = Math.min(1, this.trauma + trauma);
+  }
+
+  socoFov(graus: number): void {
+    this.fovSoco = Math.min(12, this.fovSoco + graus);
+  }
+
+  cortar(): void {
+    this.primeiro = true;
+  }
+
+  /**
+   * @param conjunto grupo do cavalo do jogador (define frente/direita)
+   * @param foco ponto de interesse (oponente, quintain ou quem está caindo)
+   */
+  atualizar(dt: number, conjunto: THREE.Object3D | null, foco: THREE.Vector3): void {
+    this.tempo += dt;
+    const k = (taxa: number) => (this.primeiro ? 1 : 1 - Math.exp(-taxa * dt));
+
+    if (this.modo === 'loja') {
+      // Loja: câmera diante do cavaleiro da vitrine (foco = tronco), vai e vem lento.
+      // Tela larga: painel à esquerda → olha à esquerda do foco, cavaleiro fica à direita.
+      // Tela em pé: painel embaixo → olha abaixo do foco, cavaleiro fica no alto.
+      const largo = this.camera.aspect > 1.2;
+      const ang = 0.55 + Math.sin(this.tempo * 0.22) * 0.4;
+      const dist = largo ? 5.6 : 7.2;
+      const meiaAltura = dist * Math.tan(THREE.MathUtils.degToRad(FOV.loja / 2));
+      _p.set(foco.x + Math.sin(ang) * dist, foco.y + 0.5, foco.z + Math.cos(ang) * dist);
+      _l.copy(foco).setY(foco.y - 0.35);
+      if (largo) _l.addScaledVector(_o.set(Math.cos(ang), 0, -Math.sin(ang)), -meiaAltura * this.camera.aspect * 0.4);
+      else _l.y -= meiaAltura * 0.5;
+      this.posSuave.lerp(_p, k(3));
+      this.olharSuave.lerp(_l, k(3));
+    } else if (this.modo === 'menu' || !conjunto) {
+      // Menu: passeio lento diante da galeria de estátuas (foco = centro dela).
+      // Em tela larga o painel fica à esquerda, então as estátuas vão para a direita.
+      // Em tela em pé o painel fica embaixo: olha mais para baixo, estátua no alto.
+      const largo = this.camera.aspect > 1.2;
+      const balanco = Math.sin(this.tempo * 0.13);
+      if (largo) {
+        _l.set(foco.x - 4.3, foco.y - 0.5, foco.z);
+        _p.set(foco.x - 1.4 + balanco * 1.2, foco.y + 1.0 + Math.sin(this.tempo * 0.09) * 0.25, foco.z + 15.5);
+      } else {
+        _l.set(foco.x + balanco * 0.4, foco.y - 2.4, foco.z);
+        _p.set(foco.x + balanco * 2.2, foco.y + 0.6, foco.z + 11);
+      }
+      this.posSuave.lerp(_p, k(2));
+      this.olharSuave.lerp(_l, k(2));
+    } else if (this.modo === 'queda' || this.modo === 'resultado') {
+      this.orbita += dt * (this.modo === 'queda' ? 0.35 : 0.12);
+      // Fica do lado de fora da faixa de quem caiu, longe dos cavalos que passam.
+      const lado = foco.x >= 0 ? 1 : -1;
+      _o.set(lado * 7.5, 2.6, -2.5 * Math.sign(conjunto.position.z || 1)).applyAxisAngle(THREE.Object3D.DEFAULT_UP, this.orbita * 0.5 * -lado);
+      _p.copy(foco).add(_o);
+      _p.y = Math.max(0.6, _p.y);
+      this.posSuave.lerp(_p, k(3));
+      this.olharSuave.lerp(foco, k(5));
+    } else {
+      const alvoOffset = this.modo === 'mira' ? OFFSET_MIRA : OFFSET_CARGA;
+      this.offset.lerp(alvoOffset, k(2.5));
+      // Posição rígida no cavalo (sem atraso) + offset suavizado.
+      _p.copy(this.offset).applyQuaternion(conjunto.quaternion).add(conjunto.position);
+      _l.copy(OLHAR_CARGA).applyQuaternion(conjunto.quaternion).add(conjunto.position);
+      if (this.modo === 'mira') _l.lerp(foco, 0.55);
+      this.posSuave.copy(_p);
+      this.olhar.lerp(_l, k(6));
+      if (this.primeiro) this.olhar.copy(_l);
+      this.olharSuave.copy(this.olhar);
+    }
+
+    this.camera.position.copy(this.posSuave);
+    this.camera.lookAt(this.olharSuave);
+
+    // Tremor (trauma²) com ruído determinístico.
+    this.trauma = Math.max(0, this.trauma - TRAUMA_DECAI * dt);
+    if (this.trauma > 0) {
+      const s = this.trauma * this.trauma;
+      const f = this.tempo * 30;
+      this.camera.position.x += DESLOC_MAX * s * ruido(f, 1);
+      this.camera.position.y += DESLOC_MAX * s * ruido(f, 2);
+      this.camera.rotateZ(ROLL_MAX * s * ruido(f, 3));
+    }
+
+    this.fovBase += (FOV[this.modo] - this.fovBase) * k(3);
+    this.fovSoco *= Math.exp(-dt / 0.2);
+    const fov = this.fovBase + this.fovSoco;
+    if (Math.abs(this.camera.fov - fov) > 0.01) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+    this.primeiro = false;
+  }
+}

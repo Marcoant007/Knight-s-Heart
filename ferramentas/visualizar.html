@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visualizador de modelos</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #20262e; color: #eee; font: 14px system-ui, sans-serif; overflow: hidden; }
+      #info { position: absolute; top: 10px; left: 10px; padding: 8px 12px; background: rgba(0,0,0,.55); border-radius: 4px; line-height: 1.5; }
+      code { color: #ffd166; }
+    </style>
+  </head>
+  <body>
+    <div id="info">
+      Uso: <code>/ferramentas/visualizar.html?modelo=models/elmos/talos_elmo.glb&amp;vista=frente</code><br />
+      Eixos: <span style="color:#f55">X</span> <span style="color:#5f5">Y (cima)</span> <span style="color:#58f">Z (frente do cavaleiro)</span> · grade de 0,1 m · cápsula = cabeça do cavaleiro (raio 0,12 m)
+      <div id="dados"></div>
+    </div>
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+      import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+      const params = new URLSearchParams(location.search);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+      renderer.setSize(innerWidth, innerHeight);
+      document.body.appendChild(renderer.domElement);
+      const cena = new THREE.Scene();
+      cena.background = new THREE.Color('#20262e');
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      cena.add(new THREE.DirectionalLight('#fff', 2).translateX(2).translateY(3).translateZ(2));
+      cena.add(new THREE.GridHelper(2, 20, '#556', '#334'), new THREE.AxesHelper(0.6));
+      const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.12, 24, 16), new THREE.MeshStandardMaterial({ color: '#c9a184', transparent: true, opacity: 0.35 }));
+      cena.add(cabeca);
+
+      const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.01, 100);
+      const vistas = { frente: [0, 0.1, 1.4], lado: [1.4, 0.1, 0], tras: [0, 0.1, -1.4], cima: [0, 1.4, 0.01], livre: [0.9, 0.6, 1.1] };
+      camera.position.fromArray(vistas[params.get('vista') ?? 'livre'] ?? vistas.livre).multiplyScalar(Number(params.get('dist') ?? 1));
+      const controles = new OrbitControls(camera, renderer.domElement);
+      controles.target.set(0, 0, 0);
+
+      const caminho = params.get('modelo');
+      if (caminho) {
+        const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+        loader.load(`/public-proxy/${caminho}`.replace('/public-proxy/', '/'), (gltf) => {
+          const m = gltf.scene;
+          const escala = Number(params.get('escala') ?? 1);
+          m.scale.setScalar(escala);
+          m.rotation.y = THREE.MathUtils.degToRad(Number(params.get('rotY') ?? 0));
+          m.position.set(Number(params.get('x') ?? 0), Number(params.get('y') ?? 0), Number(params.get('z') ?? 0));
+          cena.add(m);
+          const caixa = new THREE.Box3().setFromObject(m);
+          const t = caixa.getSize(new THREE.Vector3());
+          let tris = 0;
+          m.traverse((o) => { if (o.isMesh) tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
+          document.querySelector('#dados').textContent = `${caminho}: ${t.x.toFixed(3)} × ${t.y.toFixed(3)} × ${t.z.toFixed(3)} m · ${Math.round(tris)} triângulos`;
+          window.__pronto = true;
+        });
+      }
+      addEventListener('resize', () => {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(innerWidth, innerHeight);
+      });
+      renderer.setAnimationLoop(() => {
+        controles.update();
+        renderer.render(cena, camera);
+      });
+    </script>
+  </body>
+</html>

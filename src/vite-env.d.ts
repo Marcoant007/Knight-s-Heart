@@ -1,0 +1,52 @@
+/// <reference types="vite/client" />
+
+interface ThreeGameDiagnostics {
+  frame: number;
+  estado: string;
+  modo: 'liga' | 'treino' | null;
+  passada: number;
+  velocidadeKmh: number;
+  medidor: number;
+  miraProgresso: number;
+  ultimoGolpe: { zona: string | null; qualidade: number; razao: number; derrubou: boolean } | null;
+  pontos: [number, number];
+  derrubado: { jogador: boolean; oponente: boolean };
+  jogadorMontado: boolean;
+  alturaTroncoJogador: number;
+  escalaTempo: number;
+  moedas: number;
+  vitrine: boolean;
+  renderer: {
+    calls: number;
+    triangles: number;
+    geometries: number;
+    textures: number;
+  };
+  canvas: {
+    clientWidth: number;
+    clientHeight: number;
+    width: number;
+    height: number;
+    dpr: number;
+  };
+}
+
+interface ThreeGameTestHooks {
+  /** Re-seed the game RNG; all gameplay randomness must flow through it. */
+  seed(value: number): void | Promise<void>;
+  /** 'menu' | 'treino' | 'liga'. Throws for unknown states. */
+  setState(name: string): { state: string } | Promise<{ state: string }>;
+  setPausedForScreenshot(paused: boolean): void | Promise<void>;
+  setReducedMotion(enabled: boolean): void | Promise<void>;
+  hideDebugUi(hidden: boolean): void | Promise<void>;
+  /** Injeta um toque (Espaço) na fila de entrada. */
+  tocar(): void;
+  /** Força a derrubada de um lado para testar o ragdoll. */
+  derrubar(lado: 'jogador' | 'oponente'): void;
+  cameraFoto(offset: [number, number, number] | null, lado?: 'jogador' | 'oponente'): void;
+}
+
+interface Window {
+  __THREE_GAME_DIAGNOSTICS__?: ThreeGameDiagnostics;
+  __THREE_GAME_TEST_HOOKS__?: ThreeGameTestHooks;
+}
