@@ -75,6 +75,8 @@ test('cabeça fica contida nos elmos fechados e cresce junto com a altura', () =
       const cabeca = modelo.ragdoll.raiz.getObjectByName('corpo_interno_cabeca')!;
       // Measure in head space, independent of the rider's mounted pose.
       const copia = cabeca.clone();
+      // The flared gorget rests over the breastplate, outside the helmet cavity.
+      copia.getObjectByName('gola_acolchoada')?.removeFromParent();
       copia.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(copia);
       expect(box.max.x).toBeLessThan(0.09 * altura);

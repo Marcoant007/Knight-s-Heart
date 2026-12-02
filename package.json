@@ -11,7 +11,7 @@
     "verify:visual": "playwright test tests/visual.spec.ts",
     "inspect:canvas": "node scripts/inspect-threejs-canvas.mjs",
     "typecheck": "tsc --noEmit",
-    "test:regras": "playwright test tests/rules.spec.ts --project=desktop-chrome",
+    "test:regras": "playwright test tests/rules.spec.ts tests/balanceamento.spec.ts --project=desktop-chrome",
     "creditos": "node scripts/gerar-creditos.mjs",
     "inspecionar": "node scripts/inspecionar-glb.mjs",
     "imagens": "node scripts/importar-imagens.mjs",
@@ -23,6 +23,8 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource/im-fell-english": "^5.3.0",
+    "@fontsource/unifrakturmaguntia": "^5.3.0",
     "lil-gui": "^0.21.0",
     "three": "^0.184.0"
   },

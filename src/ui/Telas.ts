@@ -1,3 +1,7 @@
+import '@fontsource/unifrakturmaguntia/latin-400.css';
+import '@fontsource/im-fell-english/latin-400.css';
+import '@fontsource/im-fell-english/latin-400-italic.css';
+import { cronicaDoTrofeu } from './cronicaTrofeu';
 import { CREDITOS_ASSETS, CREDITOS_TECNOLOGIA } from '../data/creditos';
 import { fotoObjeto, retrato } from '../assets/Retratos';
 import { Assets } from '../assets/Assets';
@@ -6,7 +10,7 @@ import { brasaoUrl, figurasDisponiveis } from '../assets/Brasao';
 import { ELMOS_INICIAIS, ITENS, NOME_SLOT, item, type Item, type Slot, type Stats } from '../data/equipamentos';
 import type { Heraldica, Oponente } from '../data/oponentes';
 import { ehCampeao, estiloDe, infoLiga, nomeTrofeu, oponente, oponentesDaLiga, OPONENTES_POR_LIGA, TOTAL_LIGAS, CATEGORIAS, LIGAS_POR_CATEGORIA } from '../data/ligas';
-import { montarTrofeu, descartarTrofeu, mostrarTrofeuGirando } from '../assets/Trofeus';
+import { montarTrofeu, descartarTrofeu, mostrarTrofeuGirando, pararTrofeuGirando, descartarVitrineTrofeus } from '../assets/Trofeus';
 import * as THREE from 'three';
 import {
   ALTURA,
@@ -26,13 +30,16 @@ import { falaLojista, type ReacaoLojista } from '../data/falasLojistas';
 import { EXPRESSOES_LOJISTAS } from '../data/expressoesLojistas';
 import { isMerchant, MERCHANT_VOICES, type MerchantLine, type MerchantSpeech, type MerchantVoiceState } from '../audio/merchantCatalog';
 import { MerchantSpeechPolicy } from './MerchantSpeechPolicy';
-import type { Impulso } from '../game/rules';
+import { IMPULSOS, INFO_IMPULSO, limiarNivel, NIVEIS_RENOME, type Espolios, type Impulso, type ImpulsoReal } from '../game/rules';
 import type { Enquadramento } from '../systems/CameraRig';
-import type { Save } from '../systems/Save';
+import type { Save, DadosSave, Trofeu } from '../systems/Save';
+import { ambienteDaLiga, residenciaDaLiga } from '../data/ambientes';
 import { comparacaoHtml } from './Hud';
+import { cfg } from '../config/balanceamento';
 import { icone } from './icones';
 import { svgVilaProvisoria } from './vilaProvisoria';
 import type { AudioScene } from '../audio/catalog';
+import { aplicarDesignSystem } from './design-system';
 
 export const TITULO = "Knight's Heart";
 
@@ -56,6 +63,11 @@ export type AcoesTelas = {
   aoEquipar(id: string): void;
   /** Mostra o cavaleiro do jogador por cima da pintura (null = some e volta a arena). */
   palco(p: PedidoPalco | null): void;
+  residencia(dados: DadosSave | null): Promise<void>;
+  /** Traz o troféu da estante para o centro da tela (-1 devolve à estante). */
+  focarTrofeu?(liga: number): void;
+  /** Paint-only menus can suspend drawing the arena while preserving its state. */
+  interfaceIlustrada(ativo: boolean): void;
   /** Nome/brasão/aparência mudaram (atualiza fotos de itens etc.). */
   aoMudarPersonagem(): void;
 };
@@ -110,6 +122,8 @@ export class Telas {
   private ligaVista = -1;
   /** Troféu aberto no Salão (-1 = nenhum). */
   private trofeuAberto = -1;
+  private observadorTrofeus: IntersectionObserver | null = null;
+  private colecaoAberta = false;
 
   constructor(
     container: HTMLElement,
@@ -121,6 +135,10 @@ export class Telas {
     container.appendChild(this.raiz);
     this.raiz.addEventListener('click', (e) => this.aoClicar(e));
     this.raiz.addEventListener('input', (e) => this.aoDigitar(e));
+    this.raiz.addEventListener('change', e => {
+      const alvo = e.target as HTMLSelectElement;
+      if (alvo.matches('[data-selecionar-trofeu]')) this.selecionarTrofeuFisico(Number(alvo.value));
+    });
     this.raiz.addEventListener('pointerdown', (e) => e.stopPropagation());
 
     this.fundo = document.createElement('div');
@@ -146,7 +164,7 @@ export class Telas {
     this.fundo.addEventListener('scroll', () => this.atualizarSetas(), { passive: true });
 
     this.aviso = document.createElement('div');
-    this.aviso.className = 'aviso';
+    this.aviso.className = 'aviso kh-ui kh-notice';
     this.aviso.setAttribute('aria-live', 'polite');
     container.appendChild(this.aviso);
     this.desinscreverVoz = this.acoes.ouvirVozLojista((state) => {
@@ -164,10 +182,13 @@ export class Telas {
   }
 
   esconder(): void {
+    this.observadorTrofeus?.disconnect(); pararTrofeuGirando();
+    void this.acoes.residencia(null);
     this.pararConversa();
     this.provando = {};
     this.acoes.palco(null);
     this.definirFundo('');
+    this.acoes.interfaceIlustrada(false);
     this.raiz.innerHTML = '';
     this.raiz.className = '';
     this.raiz.hidden = true;
@@ -201,8 +222,8 @@ export class Telas {
         <nav class="lista-botoes">${botoes}</nav>
         ${p ? `<p class="rodape">Vitórias ${d.vitorias} · Derrotas ${d.derrotas}</p>` : ''}
       </div>`,
-      null,
-      '',
+      { equipado: d.equipado, personagem: p, enquadramento: 'lado' },
+      'menu',
     );
   }
 
@@ -414,6 +435,7 @@ export class Telas {
     if (local.acao === 'liga') return this.liga(-1);
     if (local.acao === 'treino') return this.acoes.treinar();
     if (local.acao === 'solar') {
+      this.colecaoAberta = false;
       this.trofeuAberto = -1;
       return this.solar();
     }
@@ -441,16 +463,19 @@ export class Telas {
     this.render(`
       <div class="painel largo arena">
         <header class="painel-topo"><button class="botao voltar" data-acao="vila">Voltar</button><h2>Arena de Justas</h2>${this.moedas()}</header>
+        <div class="kh-ribbon">${icone('trofeu')}<span>${esc(info.torneio)}</span></div>
         <div class="liga-cabeca">
           <button class="botao pequeno seta-liga" data-acao="ver-liga" data-i="${l - 1}" ${l === 0 ? 'disabled' : ''} aria-label="Liga anterior">‹</button>
           <span class="liga-trofeu ${ganhou ? '' : 'sombra'}"><img data-trofeu="${l}" alt="${esc(nomeTrofeu(l))}" width="72" height="72"></span>
           <div class="liga-titulo">
             <strong>${esc(info.nome)}</strong>
-            <span>${esc(info.torneio)} · liga ${l + 1} de ${TOTAL_LIGAS}</span>
+            <span>Liga ${l + 1} de ${TOTAL_LIGAS}</span>
             <span class="liga-estado ${ganhou ? 'ok' : ''}">${estado}</span>
           </div>
           <button class="botao pequeno seta-liga" data-acao="ver-liga" data-i="${l + 1}" ${l >= TOTAL_LIGAS - 1 ? 'disabled' : ''} aria-label="Próxima liga">›</button>
         </div>
+        <div class="liga-progresso"><span>Progresso no torneio</span><strong>${l < d.liga ? OPONENTES_POR_LIGA : l === d.liga ? d.posicao : 0} / ${OPONENTES_POR_LIGA}</strong></div>
+        <div class="kh-progress" role="progressbar" aria-label="Progresso no torneio" aria-valuemin="0" aria-valuemax="${OPONENTES_POR_LIGA}" aria-valuenow="${l < d.liga ? OPONENTES_POR_LIGA : l === d.liga ? d.posicao : 0}"><span style="width:${l < d.liga ? 100 : l === d.liga ? d.posicao / OPONENTES_POR_LIGA * 100 : 0}%"></span></div>
         <ol class="liga">
           ${oponentesDaLiga(l)
             .map((op, p) => {
@@ -473,22 +498,31 @@ export class Telas {
   preJusta(liga: number, posicao: number): void {
     const op = oponente(liga, posicao);
     const voce = this.save.stats;
-    const opcoes: Array<[Impulso, string, string]> = [
-      ['nenhum', 'Nenhum', 'Sem bônus'],
-      ['defesa', 'Defesa', 'Escudo firme: +defesa'],
-      ['velocidade', 'Velocidade', 'Cavalo descansado: +velocidade máxima'],
-      ['forca', 'Força', 'Braço forte: +ataque'],
-    ];
+    const ficha = this.save.ficha;
+    const bolsa = this.save.dados.impulsos;
+    if (this.impulso !== 'nenhum' && (bolsa[this.impulso] ?? 0) <= 0) this.impulso = 'nenhum';
     const campeao = ehCampeao(posicao);
+    const revanche = this.save.vencido(liga, posicao);
+    const botoes = [
+      `<button class="impulso ${this.impulso === 'nenhum' ? 'ativo' : ''}" data-acao="impulso" data-id="nenhum"><span class="impulso-icone">${icone('bolsa')}</span><strong>Nenhum</strong><span>Guardar a bolsa</span></button>`,
+      ...IMPULSOS.map((id) => {
+        const n = bolsa[id] ?? 0;
+        return `<button class="impulso ${this.impulso === id ? 'ativo' : ''} ${n ? '' : 'vazio'}" data-acao="impulso" data-id="${id}" ${n ? '' : 'disabled'}><span class="impulso-icone">${icone(ICONE_IMPULSO[id])}</span><strong>${INFO_IMPULSO[id].nome} <em>×${n}</em></strong><span>${INFO_IMPULSO[id].efeito}</span></button>`;
+      }),
+    ];
+    const rival = op.impulso === 'nenhum'
+      ? `${esc(op.nome)} não vai usar impulso.`
+      : `${esc(op.nome)} vai usar <strong>${INFO_IMPULSO[op.impulso].nome}</strong> (${INFO_IMPULSO[op.impulso].efeito}).`;
+    const excesso = ficha.pesoCorpo - ficha.carga;
     this.render(`
       <div class="painel">
         <header class="painel-topo"><button class="botao voltar" data-acao="liga">Voltar</button><h2>${esc(op.nome)} <small>${esc(op.titulo)}</small></h2></header>
-        <p class="prejusta-liga">${campeao ? `${icone('coroa')} Campeão da ` : ''}${esc(infoLiga(liga).nome)}${campeao && !this.save.temTrofeu(liga) ? ' · vale o troféu!' : ''}</p>
+        <p class="prejusta-liga">${campeao ? `${icone('coroa')} Campeão da ` : ''}${esc(infoLiga(liga).nome)}${campeao && !this.save.temTrofeu(liga) ? ' · vale o troféu!' : ''}${revanche ? ' · revanche: paga pouco' : ''}</p>
         <div class="comparacao grande">${comparacaoHtml(voce, op.stats, esc(op.nome))}</div>
-        <h3>Escolha um impulso</h3>
-        <div class="impulsos">
-          ${opcoes.map(([id, nome, desc]) => `<button class="impulso ${this.impulso === id ? 'ativo' : ''}" data-acao="impulso" data-id="${id}"><strong>${nome}</strong><span>${desc}</span></button>`).join('')}
-        </div>
+        <p class="ficha-peso ${excesso > 0 ? 'alerta' : ''}">${icone('peso')} Peso ${ficha.pesoCorpo} / ${icone('carga')} carga do cavalo ${ficha.carga}${excesso > 0 ? ` · ${excesso} de excesso: o cavalo perde arrancada` : ''} · lança peso ${ficha.pesoLanca}</p>
+        <h3>Bolsa de impulsos</h3>
+        <div class="impulsos">${botoes.join('')}</div>
+        <p class="impulso-rival">${op.impulso === 'nenhum' ? '' : icone(ICONE_IMPULSO[op.impulso])} ${rival}</p>
         <button class="botao principal largo" data-acao="justar" data-l="${liga}" data-p="${posicao}">Justar!</button>
       </div>`, null, '', '', 'arena');
   }
@@ -496,6 +530,45 @@ export class Telas {
   // ------------------------------------------------------------ solar: salão de troféus
 
   solar(): void {
+    if (this.colecaoAberta) return this.colecaoTrofeus();
+    const d = this.save.dados, residencia = residenciaDaLiga(d.liga);
+    const selecionado = d.trofeus.find(t => t.liga === this.trofeuAberto);
+    this.render(`
+      <header class="residencia-topo"><button class="botao" data-acao="vila">Vila</button>
+        <div><h2>${esc(residencia.nome)}</h2><span>${d.trofeus.length} de ${TOTAL_LIGAS} troféus conquistados</span></div>${this.moedas()}</header>
+      <aside class="residencia-painel painel ${selecionado ? 'com-placa' : ''}">
+        <h3>Seus troféus</h3><p>Clique num troféu da estante para trazê-lo para perto. Arraste para girar; clique fora ou aperte Esc para devolvê-lo.</p>
+        ${d.trofeus.length ? `<label>Inspecionar uma conquista<select data-selecionar-trofeu><option value="-1">Escolha um troféu</option>${d.trofeus.map(t => `<option value="${t.liga}" ${t.liga === this.trofeuAberto ? 'selected' : ''}>${esc(infoLiga(t.liga).nome)}</option>`).join('')}</select></label>` : '<p>Vença um campeão para trazer seu primeiro troféu para casa.</p>'}
+        <p data-residencia-status>Preparando sua residência…</p>
+        <button class="botao" data-acao="ver-colecao">Ver coleção de 80 troféus</button>
+        <button class="botao pequeno" data-acao="editar-cavaleiro">Editar cavaleiro e brasão</button>
+      </aside>${selecionado ? this.placaTrofeu(selecionado) : ''}`, null, 'residencia', 'residencia', 'solar', true);
+    void this.acoes.residencia(d).then(() => {
+      this.acoes.focarTrofeu?.(this.trofeuAberto);
+      const status = this.raiz.querySelector('[data-residencia-status]'); if (status) status.textContent = '';
+    }).catch(() => {
+      const status = this.raiz.querySelector('[data-residencia-status]'); if (status) status.textContent = 'Não foi possível carregar a residência. Volte à vila e tente novamente.';
+    });
+  }
+
+  /** Placa de pergaminho ao lado do troféu em foco: quem você venceu, quando e como. */
+  private placaTrofeu(t: Trofeu): string {
+    const c = cronicaDoTrofeu(t, this.save.dados.personagem);
+    return `<article class="placa-trofeu" aria-live="polite">
+      <h3 class="placa-titulo">${esc(c.titulo)}</h3>
+      <p class="placa-sub">${esc(c.subtitulo)}</p>
+      <p class="placa-texto"><span class="placa-capitular">${esc(c.capitular)}</span>${esc(c.texto)}</p>
+      <p class="placa-caminho"><em>Antes dele tombaram na liça:</em> ${c.caminho.map(esc).join(' · ')}</p>
+      <button class="botao pequeno placa-fechar" data-acao="fechar-trofeu">Devolver à estante</button>
+    </article>`;
+  }
+
+  selecionarTrofeuFisico(liga: number): void {
+    if (liga >= 0 && !this.save.temTrofeu(liga)) return;
+    this.trofeuAberto = liga; this.colecaoAberta = false; this.solar();
+  }
+
+  private colecaoTrofeus(): void {
     const d = this.save.dados;
     const p = d.personagem;
     const aberto = this.trofeuAberto;
@@ -519,7 +592,7 @@ export class Telas {
     }).join('');
     this.render(`
       <div class="painel largo salao">
-        <header class="painel-topo"><button class="botao voltar" data-acao="vila">Vila</button><h2>Seu Solar</h2>${this.moedas()}</header>
+        <header class="painel-topo"><button class="botao voltar" data-acao="ver-residencia">Residência</button><h2>Salão de Troféus</h2>${this.moedas()}</header>
         <div class="salao-topo">
           <p>${icone('trofeu')} <strong>${d.trofeus.length}</strong> de ${TOTAL_LIGAS} troféus${p ? ` · ${esc(nomeCompleto(p))}` : ''}</p>
           <button class="botao pequeno" data-acao="editar-cavaleiro">Editar cavaleiro e brasão</button>
@@ -534,30 +607,43 @@ export class Telas {
             : ''
         }
         <div class="salao-lista">${grupos}</div>
-      </div>`);
+      </div>`, null, 'residencia', '', 'solar', true);
+    void this.acoes.residencia(d);
     const palco = this.raiz.querySelector<HTMLElement>('[data-palco-trofeu]');
-    if (palco) mostrarTrofeuGirando(palco, aberto);
+    if (palco) void mostrarTrofeuGirando(palco, aberto);
     this.carregarTrofeus();
   }
 
   /** Fotos dos troféus (uma vez cada; troféus não conquistados aparecem como sombra pelo CSS). */
   private carregarTrofeus(): void {
     const dir = new THREE.Vector3(0.35, 0.28, 1);
-    for (const img of this.raiz.querySelectorAll<HTMLImageElement>('img[data-trofeu]')) {
+    const carregar = (img: HTMLImageElement) => {
       const l = Number(img.dataset.trofeu);
       void fotoObjeto(
-        `trofeu:${l}`,
-        () => {
-          const objeto = montarTrofeu(l);
+        `trofeu-glb:${l}`,
+        async () => {
+          const objeto = await montarTrofeu(l);
           return { objeto, descartar: () => descartarTrofeu(objeto) };
         },
         dir,
         168,
+        'trofeu',
       ).then((url) => {
+        if (!img.isConnected) return;
         img.src = url;
         img.classList.add('pronto');
+      }).catch(() => {
+        if (img.isConnected) img.alt = 'Imagem do troféu indisponível';
       });
-    }
+    };
+    // Only visible collection rows request GLBs; all thumbnails share the photo renderer.
+    this.observadorTrofeus?.disconnect();
+    this.observadorTrofeus = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        this.observadorTrofeus?.unobserve(entry.target); carregar(entry.target as HTMLImageElement);
+      }
+    }, { rootMargin: '160px' });
+    for (const img of this.raiz.querySelectorAll<HTMLImageElement>('img[data-trofeu]')) this.observadorTrofeus.observe(img);
   }
 
   // ------------------------------------------------------------ lojas
@@ -610,7 +696,7 @@ export class Telas {
       <div class="painel loja loja-catalogo" data-slot="${this.slotLoja}" data-categoria="${cat}">
         <header class="painel-topo"><button class="botao voltar" data-acao="vila">Vila</button><h2>${esc(local.nome)}</h2>${this.moedas()}</header>
         <nav class="abas abas-equipamento" aria-label="Categorias de equipamento">${local.slots.map((s) => `<button class="aba ${s === this.slotLoja ? 'ativa' : ''}" data-acao="aba" data-slot="${s}" aria-pressed="${s === this.slotLoja}">${icone(s)}<span>${NOME_SLOT[s]}</span></button>`).join('')}</nav>
-        <div class="seus-stats">Seus atributos: ${statsCurtos(this.save.stats)}</div>
+        <div class="seus-stats">Seus atributos: ${statsCurtos(this.save.stats)} ${this.textoPeso()}</div>
         ${navCategoria}
         <p class="dica-loja">Toque num item para ver no seu cavaleiro.</p>
         <ul class="itens">
@@ -633,6 +719,7 @@ export class Telas {
       loja: this.local.id, acao, it, variante: this.sequenciaFala++, moedas: this.save.dados.moedas,
       atual: it ? item(this.save.dados.equipado[it.slot]) : undefined,
       possui: it ? this.save.possui(it.id) : false,
+      preco: it ? this.save.preco(it.id) : undefined,
       slot: this.slotLoja, categoria: CATEGORIAS[this.categoriaLoja].nome,
     });
     const balao = this.raiz.querySelector<HTMLElement>('.loja-balao-texto');
@@ -739,7 +826,7 @@ export class Telas {
 
   // ------------------------------------------------------------ fim de partida, créditos
 
-  resultado(r: { vitoria: boolean; empate: boolean; moedas: number; texto: string; pontos: [number, number]; treino: boolean; liga: number; posicao: number; campeao: boolean; premio: number }): void {
+  resultado(r: { vitoria: boolean; empate: boolean; moedas: number; texto: string; pontos: [number, number]; treino: boolean; liga: number; posicao: number; campeao: boolean; premio: number; espolios: Espolios | null; itemGanho: string | null }): void {
     const temPersonagem = !!this.save.dados.personagem;
     if (r.campeao) return this.cerimonia(r);
     const classe = r.empate ? '' : r.vitoria ? 'vitoria' : 'derrota';
@@ -750,7 +837,7 @@ export class Telas {
     this.render(`
       <div class="painel resultado ${classe}">
         <h1>${esc(r.texto)}</h1>
-        ${r.treino ? '' : `<p class="placar-final">${r.pontos[0]} × ${r.pontos[1]}</p><p class="ganho">${icone('moeda')} +${r.moedas} moedas</p><p class="resultado-liga">${esc(this.resumoLiga())}</p>`}
+        ${r.treino ? '' : `<p class="placar-final">${r.pontos[0]} × ${r.pontos[1]}</p>${r.espolios ? this.espoliosHtml(r.espolios, r.moedas, r.itemGanho) : ''}<p class="resultado-liga">${esc(this.resumoLiga())}</p>`}
         <nav class="lista-botoes">
           ${r.treino ? '<button class="botao principal" data-acao="treino">Treinar de novo</button>' : botaoLiga}
           ${r.treino ? '' : '<button class="botao" data-acao="liga">Ver a liga</button>'}
@@ -761,7 +848,7 @@ export class Telas {
   }
 
   /** Venceu o campeão pela primeira vez: troféu girando, prêmio e próxima liga. */
-  private cerimonia(r: { moedas: number; pontos: [number, number]; liga: number; premio: number }): void {
+  private cerimonia(r: { moedas: number; pontos: [number, number]; liga: number; premio: number; espolios: Espolios | null; itemGanho: string | null }): void {
     const info = infoLiga(r.liga);
     const fimDeCategoria = info.numero === LIGAS_POR_CATEGORIA;
     const acabou = r.liga >= TOTAL_LIGAS - 1;
@@ -774,7 +861,7 @@ export class Telas {
         <p class="cerimonia-trofeu">${esc(nomeTrofeu(r.liga))}</p>
         ${fimDeCategoria ? `<p class="cerimonia-titulo">Novo título: <strong>${esc(info.categoria.titulo)}</strong></p>` : ''}
         <p class="placar-final">${r.pontos[0]} × ${r.pontos[1]}</p>
-        <p class="ganho">${icone('moeda')} +${r.moedas} moedas · ${icone('trofeu')} prêmio de campeão +${r.premio}</p>
+        ${r.espolios ? this.espoliosHtml(r.espolios, r.moedas, r.itemGanho, r.premio) : ''}
         <nav class="lista-botoes">
           ${acabou ? '' : `<button class="botao principal" data-acao="liga">Próxima liga: ${esc(infoLiga(r.liga + 1).nome)}</button>`}
           <button class="botao" data-acao="ver-salao" data-i="${r.liga}">Ver no Salão de Troféus</button>
@@ -782,7 +869,7 @@ export class Telas {
         </nav>
       </div>`);
     const palco = this.raiz.querySelector<HTMLElement>('[data-palco-trofeu]');
-    if (palco) mostrarTrofeuGirando(palco, r.liga);
+    if (palco) void mostrarTrofeuGirando(palco, r.liga);
   }
 
   creditos(): void {
@@ -811,25 +898,70 @@ export class Telas {
   private cartaoItem(it: Item, equipado: boolean, provando: boolean): string {
     const possui = this.save.possui(it.id);
     const bloqueado = !possui && !this.save.desbloqueado(it.id);
-    const podeComprar = this.save.dados.moedas >= it.preco;
+    const preco = this.save.preco(it.id);
+    const podeComprar = this.save.dados.moedas >= preco;
     const acao = equipado
       ? `<span class="tag ok">${icone('check')} Equipado</span>`
       : possui
         ? `<button class="botao pequeno" data-acao="equipar" data-id="${it.id}">Equipar</button>`
         : bloqueado
-          ? `<span class="tag bloqueio" title="Liberado na ${esc(infoLiga(it.ligaMinima).nome)}">${icone('cadeado')} ${esc(infoLiga(it.ligaMinima).nome)}<small>${icone('moeda')} ${it.preco}</small></span>`
-          : `<button class="botao pequeno ${podeComprar ? 'principal' : 'sem-moedas'}" data-acao="comprar" data-id="${it.id}" ${podeComprar ? '' : `title="Faltam ${it.preco - this.save.dados.moedas} moedas. Converse com o lojista."`}>${icone('moeda')} ${it.preco}</button>`;
+          ? `<span class="tag bloqueio" title="Liberado na ${esc(infoLiga(it.ligaMinima).nome)}">${icone('cadeado')} ${esc(infoLiga(it.ligaMinima).nome)}<small>${icone('moeda')} ${preco}</small></span>`
+          : `<button class="botao pequeno ${podeComprar ? 'principal' : 'sem-moedas'}" data-acao="comprar" data-id="${it.id}" ${podeComprar ? '' : `title="Faltam ${preco - this.save.dados.moedas} moedas. Converse com o lojista."`}>${icone('moeda')} ${preco}</button>`;
     const cor = it.modelo.tipo === 'placeholder' ? it.modelo.cor : (it.modelo.cor ?? '#888');
     const detalhe = it.modelo.tipo === 'placeholder' ? it.modelo.detalhe : '#444';
     return `<li class="item ${equipado ? 'equipado' : ''} ${provando ? 'provando' : ''} ${bloqueado ? 'bloqueado' : ''}" data-acao="provar" data-id="${it.id}">
       <span class="amostra" style="--a:${cor};--b:${detalhe}"><img data-retrato="${it.id}" alt="${esc(it.nome)}" width="64" height="64"></span>
-      <div class="item-info"><strong>${esc(it.nome)}${provando ? ' <em class="tag-provando">no cavaleiro</em>' : ''}</strong><span>${esc(it.descricao)}</span><span class="item-stats">${statsCurtos(it.stats, true)}</span></div>
+      <div class="item-info"><strong>${esc(it.nome)}${provando ? ' <em class="tag-provando">no cavaleiro</em>' : ''}</strong><span>${esc(it.descricao)}</span><span class="item-stats">${statsCurtos(it.stats, true)}${it.peso !== undefined ? ` <span title="Peso${it.slot === 'lanca' ? ': lança pesada deixa a mira lenta' : ''}">${icone('peso')}${it.peso}</span>` : ''}${it.carga !== undefined ? ` <span title="Carga: peso que o cavalo leva sem perder arrancada">${icone('carga')}${it.carga}</span>` : ''}</span></div>
       ${acao}
     </li>`;
   }
 
   private moedas(): string {
-    return `<span class="moedas">${icone('moeda')} ${this.save.dados.moedas}</span>`;
+    const n = this.save.nivelRenome;
+    const r = this.save.dados.renome;
+    return `<span class="recursos-topo"><span class="renome-chip nivel-${n}" title="Renome ${r}: ${NIVEIS_RENOME[n]}">${icone('renome')} ${NIVEIS_RENOME[n]}</span><span class="moedas">${icone('moeda')} ${this.save.dados.moedas}</span></span>`;
+  }
+
+  /** "Peso 13/15" do equipamento atual (aviso se passar da carga do cavalo). */
+  private textoPeso(): string {
+    const f = this.save.ficha;
+    const excesso = f.pesoCorpo > f.carga;
+    return `<span class="${excesso ? 'alerta' : ''}" title="Peso de armadura + elmo + escudo / carga do cavalo${excesso ? '. Passou: o cavalo perde arrancada.' : ''}">${icone('peso')}${f.pesoCorpo}/${f.carga}</span>`;
+  }
+
+  /** Bloco "Espólios da Justa": moedas, renome (com motivos) e o prêmio sorteado. */
+  private espoliosHtml(e: Espolios, moedas: number, itemGanho: string | null, premioCampeao = 0): string {
+    const max = this.save.nivelRenome >= 4 ? Math.max(e.renomeDepois, 1) : limiarNivel(cfg(), e.nivelDepois + 1);
+    const piso = limiarNivel(cfg(), e.nivelDepois);
+    const pct = (v: number) => Math.max(0, Math.min(100, ((v - piso) / Math.max(1, max - piso)) * 100));
+    const delta = e.renomeDepois - e.renomeAntes;
+    const subiu = e.nivelDepois > e.nivelAntes;
+    const caiu = e.nivelDepois < e.nivelAntes;
+    const premios = e.premios.map((p) => {
+      if (p.tipo === 'impulso') {
+        const info = INFO_IMPULSO[p.impulso];
+        return `<div class="esp-premio"><span class="esp-premio-icone">${icone(p.impulso === 'arrancada' ? 'arrancada' : p.impulso === 'velocidade' ? 'cavalo' : p.impulso === 'forca' ? 'forca' : 'escudo')}</span><div><small>A plateia te presenteou</small><strong>${info.nome}</strong><span>${info.efeito} · agora você tem ${this.save.dados.impulsos[p.impulso]}</span></div></div>`;
+      }
+      if (p.tipo === 'nobre') {
+        return `<div class="esp-premio"><span class="esp-premio-icone">${icone('bolsa')}</span><div><small>Um nobre gostou da sua justa</small><strong>Bolsa de ${p.moedas} moedas</strong><span>já somada ao total</span></div></div>`;
+      }
+      if (!itemGanho) return '';
+      const it = item(itemGanho);
+      return `<div class="esp-premio raro"><span class="amostra"><img data-retrato="${it.id}" alt="${esc(it.nome)}" width="56" height="56"></span><div><small>Presente de um patrono</small><strong>${esc(it.nome)}</strong><span>${NOME_SLOT[it.slot]} · ${statsCurtos(it.stats, true)} · já está no seu inventário</span></div></div>`;
+    });
+    return `
+      <section class="espolios">
+        <h3>Espólios da Justa</h3>
+        <div class="esp-linha esp-moedas">${icone('moeda')} <strong>+${moedas}</strong> moedas
+          <small>${e.revanche ? 'revanche paga só uma parte · ' : ''}luta ${e.moedasBase}${e.moedasRenome ? ` · renome +${e.moedasRenome}` : ''}${premioCampeao ? ` · campeão +${premioCampeao}` : ''}</small></div>
+        <div class="esp-linha esp-renome">
+          <div class="esp-renome-topo">${icone('renome')} Renome <strong>${e.renomeDepois}</strong> <em class="${delta >= 0 ? 'sobe' : 'desce'}">${delta >= 0 ? '+' : ''}${delta}</em> <span class="nivel">${NIVEIS_RENOME[e.nivelDepois]}</span></div>
+          <div class="esp-barra"><i class="antes" style="width:${pct(Math.min(e.renomeAntes, e.renomeDepois))}%"></i><i class="${delta >= 0 ? 'esp-ganho' : 'esp-perda'}" style="left:${pct(Math.min(e.renomeAntes, e.renomeDepois))}%;width:${Math.abs(pct(e.renomeDepois) - pct(e.renomeAntes))}%"></i></div>
+          <ul class="esp-motivos">${e.motivos.map(([t, v]) => `<li>${esc(t)} <b class="${v >= 0 ? 'sobe' : 'desce'}">${v >= 0 ? '+' : ''}${v}</b></li>`).join('')}</ul>
+          ${subiu ? `<p class="esp-nivel sobe">Novo nível de renome: <strong>${NIVEIS_RENOME[e.nivelDepois]}</strong></p>` : caiu ? `<p class="esp-nivel desce">Você caiu para <strong>${NIVEIS_RENOME[e.nivelDepois]}</strong></p>` : ''}
+        </div>
+        ${premios.join('') || '<p class="esp-nada">Nada além da bolsa desta vez.</p>'}
+      </section>`;
   }
 
   private mostrarAviso(texto: string): void {
@@ -858,18 +990,28 @@ export class Telas {
       this.fundo.innerHTML = '';
       return;
     }
+    if (qual === 'residencia') {
+      this.fundo.classList.add('residencia');
+      this.fundo.innerHTML = `<div class="pintura-interior" style="background-image:url('${base}ui/residencia_nova.png')"></div>`;
+      return;
+    }
+    if (qual === 'menu') {
+      this.fundo.classList.add('menu');
+      this.fundo.innerHTML = `<div class="pintura-interior" style="background-image:url('${base}ui/ambiente_final.png')"></div>`;
+      return;
+    }
     if (qual === 'vila') {
       const debug = new URLSearchParams(location.search).has('debug');
       this.fundo.innerHTML = `
-        <div class="vila-borda" aria-hidden="true">${svgVilaProvisoria()}<img src="${base}ui/vila.webp" alt="" onerror="this.remove()"></div>
+        <div class="vila-borda" aria-hidden="true"><img src="${base}ui/ambiente_final.png" alt=""></div>
         <div class="vila-cena ${debug ? 'debug-areas' : ''}">
-          ${svgVilaProvisoria()}
-          <img class="pintura" src="${base}ui/vila.webp" alt="" onerror="this.remove()">
+          <img class="pintura" src="${base}ui/ambiente_final.png" alt="">
           ${LOCAIS.map((l) => {
             const [x, y, w, h] = l.area;
             const px = ((l.placa[0] - x) / w) * 100;
             const py = ((l.placa[1] - y) / h) * 100;
-            return `<button class="local" data-local="${l.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-label="${esc(l.nome)}"><span class="placa" style="left:${px}%;top:${py}%">${esc(l.nome)}</span></button>`;
+            const nome = l.id === 'arena' ? ambienteDaLiga(this.save.dados.liga).nome : l.id === 'solar' ? residenciaDaLiga(this.save.dados.liga).nome : l.nome;
+            return `<button class="local" data-local="${l.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-label="${esc(nome)}"><span class="placa" style="left:${px}%;top:${py}%">${esc(nome)}</span></button>`;
           }).join('')}
         </div>`;
       // começa no meio da rua (onde o cavaleiro está)
@@ -881,7 +1023,7 @@ export class Telas {
     }
     const arquivo = qual === 'tenda' ? 'tenda' : `lojas/${qual.split(':')[1]}`;
     this.fundo.innerHTML = `
-      <div class="pintura-reserva"><img src="${base}ui/vila.webp" alt="" onerror="this.remove()">${svgVilaProvisoria()}</div>
+      <div class="pintura-reserva"><img src="${base}ui/ambiente_final.png" alt="" onerror="this.remove()">${svgVilaProvisoria()}</div>
       <div class="pintura-interior" style="background-image:url('${base}ui/${arquivo}.webp')"></div>`;
   }
 
@@ -893,14 +1035,18 @@ export class Telas {
     if (dir) dir.hidden = this.fundoAtual !== 'vila' || this.fundo.scrollLeft >= sobra - 2;
   }
 
-  private render(html: string, palco: PedidoPalco | null = null, fundo = '', classe = '', ambiente?: AudioScene): void {
+  private render(html: string, palco: PedidoPalco | null = null, fundo = 'menu', classe = '', ambiente?: AudioScene, residencia = false): void {
+    this.observadorTrofeus?.disconnect(); pararTrofeuGirando();
+    if (!residencia) void this.acoes.residencia(null);
     if (!fundo.startsWith('loja:')) this.pararConversa();
     if (!palco) this.provando = {};
     this.definirFundo(fundo);
     this.acoes.palco(palco);
+    this.acoes.interfaceIlustrada(fundo === 'menu' && !palco);
     this.raiz.hidden = false;
     this.raiz.className = classe;
     this.raiz.innerHTML = html;
+    aplicarDesignSystem(this.raiz);
     this.posicionarBalao();
     // Audio follows the visible location, even when the 3D showcase is reused.
     const shop = fundo.startsWith('loja:') ? fundo.slice(5) : '';
@@ -918,6 +1064,8 @@ export class Telas {
     this.acoes.selecionar();
     const { acao, i, id, slot, k, v } = alvo.dataset;
     switch (acao) {
+      case 'ver-colecao': this.colecaoAberta = true; return this.solar();
+      case 'ver-residencia': this.colecaoAberta = false; return this.solar();
       case 'ouvir-lojista':
         return this.iniciarFala(this.linhaVoz, this.falaFeliz, true);
       case 'menu':
@@ -980,7 +1128,7 @@ export class Telas {
       case 'comprar': {
         const it = item(id!);
         if (!this.save.desbloqueado(it.id)) { this.comentar('bloqueado', it); return; }
-        if (this.save.dados.moedas < it.preco) { this.comentar('sem_moedas', it); return; }
+        if (this.save.dados.moedas < this.save.preco(it.id)) { this.comentar('sem_moedas', it); return; }
         if (!this.acoes.aoComprar(it.id)) return;
         this.comentar('comprar', it);
         delete this.provando[it.slot];
@@ -1029,6 +1177,7 @@ export class Telas {
   }
 
   dispose(): void {
+    this.observadorTrofeus?.disconnect(); descartarVitrineTrofeus();
     this.pararConversa();
     this.desinscreverVoz();
     cancelAnimationFrame(this.animacaoFala);
@@ -1043,6 +1192,7 @@ function statsCurtos(s: Stats, sinal = false): string {
   const partes: string[] = [];
   if (!sinal || s.defesa) partes.push(`<span title="Defesa">${icone('escudo')}${f(s.defesa)}</span>`);
   if (!sinal || s.velocidade) partes.push(`<span title="Velocidade">${icone('cavalo')}${f(s.velocidade)}</span>`);
+  if (!sinal || s.arrancada) partes.push(`<span title="Arrancada">${icone('arrancada')}${f(s.arrancada)}</span>`);
   if (!sinal || s.ataque) partes.push(`<span title="Ataque">${icone('forca')}${f(s.ataque)}</span>`);
   return partes.join(' ');
 }
@@ -1051,6 +1201,9 @@ function formatarData(iso: string): string {
   const [a, m, d] = iso.split('-');
   return a && m && d ? `${d}/${m}/${a}` : iso;
 }
+
+/** Mesmo ícone do atributo que o impulso melhora (igual às barras de comparação). */
+const ICONE_IMPULSO: Record<ImpulsoReal, string> = { arrancada: 'arrancada', velocidade: 'cavalo', forca: 'forca', defesa: 'escudo' };
 
 export function itemNome(id: string): string {
   return item(id).nome;

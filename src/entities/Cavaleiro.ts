@@ -96,7 +96,8 @@ export class Cavaleiro {
     this.ragdoll.raiz.name = `ragdoll_${lado}`;
     cena.add(this.ragdoll.raiz);
     const trocaElmo = visual.semElmo || visual.elmoDaLoja || !!visual.elmoDeCorpo;
-    const aberto = !!visual.semElmo || (visual.elmo.tipo === 'glb' ? visual.elmo.aberto === true : visual.elmo.variante === 0);
+    const aberto = !!visual.semElmo || (!temCorpo && !visual.elmoDeCorpo && visual.elmo.tipo === 'placeholder' && visual.elmo.variante === 0)
+      || (visual.elmo.tipo === 'glb' && visual.elmo.aberto === true);
     Assets.vestirInterior(this.ragdoll, aberto, visual.cabeca);
     const corpo = temCorpo ? Assets.vestirCorpo(visual.corpo!, this.ragdoll, visual.armadura, trocaElmo ? 'loja' : 'propria') : null;
 

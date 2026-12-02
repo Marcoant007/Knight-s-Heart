@@ -1,4 +1,5 @@
 import type { Stats } from './equipamentos';
+import type { Impulso } from '../game/rules';
 
 export type Heraldica = {
   primaria: string;
@@ -21,6 +22,8 @@ export type Oponente = {
   ritmo: number;
   /** Tempo médio de reação à largada (s). */
   reacao: number;
+  /** Impulso que ele usa nesta luta (campeões sempre usam). Aparece antes da justa. */
+  impulso: Impulso;
   heraldica: Heraldica;
   corCavalo: string;
   /** Corpo em GLB (id em src/data/corpos.ts); sem ele, cápsulas de blocos. */
@@ -31,4 +34,4 @@ export type Oponente = {
 // As ligas e os oponentes ficam em src/data/ligas.ts.
 
 /** Alvo do modo treino (não monta, não golpeia). */
-export const QUINTAIN_STATS: Stats = { ataque: 0, defesa: 10, velocidade: 0 };
+export const QUINTAIN_STATS: Stats = { ataque: 0, defesa: 10, velocidade: 0, arrancada: 0 };

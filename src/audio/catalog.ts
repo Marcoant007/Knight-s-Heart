@@ -3,7 +3,9 @@
  * AudioBank only requests files marked ready in public/audio/manifest.json.
  */
 export type AudioChannel = 'music' | 'sfx' | 'ambience' | 'ui' | 'voice';
-export type AudioScene = 'titulo' | 'vila' | 'arena' | 'treino' | 'estabulo' | 'ferraria' | 'armaria' | 'escudaria' | 'solar';
+export type AudioScene = 'titulo' | 'vila' | 'arena' | 'treino' | 'estabulo' | 'ferraria' | 'armaria' | 'escudaria' | 'solar'
+  | 'arena_rural' | 'arena_village' | 'arena_fair' | 'arena_city' | 'arena_mountain' | 'arena_royal' | 'arena_imperial' | 'arena_colosseum';
+export const isArenaScene = (scene: AudioScene): boolean => scene === 'arena' || scene.startsWith('arena_');
 export type AudioCue = {
   id: string;
   channel: AudioChannel;
@@ -55,11 +57,13 @@ export const CUE_IDS = Object.keys(AUDIO_CATALOG) as CueId[];
 export const AMBIENCE: Record<AudioScene, CueId> = {
   titulo: 'field', vila: 'village', arena: 'crowd', treino: 'field', estabulo: 'stable',
   ferraria: 'woodshop', armaria: 'smithy', escudaria: 'shields', solar: 'hall',
+  arena_rural: 'field', arena_village: 'village', arena_fair: 'village', arena_city: 'crowd',
+  arena_mountain: 'field', arena_royal: 'crowd', arena_imperial: 'crowd', arena_colosseum: 'crowd',
 };
 const COMMON: CueId[] = ['select', 'confirm', 'warning', 'purchase'];
 const TOURNAMENT: CueId[] = ['hoof', 'armor', 'breath', 'whinny', 'wood', 'metal', 'thud', 'break', 'miss', 'fall', 'horn', 'victory', 'defeat'];
 export function sceneCues(scene: AudioScene): CueId[] {
-  return [...new Set([AMBIENCE[scene], ...COMMON, ...(scene === 'arena' || scene === 'treino' ? [...TOURNAMENT, ...(scene === 'arena' ? ['cheer', 'boo'] as CueId[] : [])] : []), ...(scene === 'solar' ? ['trophy'] as CueId[] : [])])];
+  return [...new Set([AMBIENCE[scene], ...COMMON, ...(isArenaScene(scene) || scene === 'treino' ? [...TOURNAMENT, ...(isArenaScene(scene) ? ['crowd', 'cheer', 'boo'] as CueId[] : [])] : []), ...(scene === 'solar' ? ['trophy'] as CueId[] : [])])];
 }
 export function audioFiles(id: CueId): string[] {
   const cue = AUDIO_CATALOG[id];

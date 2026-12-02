@@ -61,7 +61,9 @@ export function vestirCorpo(
 
   const tinta = def.tingir ? new THREE.Color('#ffffff').lerp(new THREE.Color(tintaArmadura), 0.3) : new THREE.Color('#ffffff');
   const normalizar = new THREE.Matrix4();
-  if (def.normalizar) normalizar.makeTranslation(0, def.normalizar.y, 0).multiply(new THREE.Matrix4().makeScale(def.normalizar.escala, def.normalizar.escala, def.normalizar.escala));
+  if (def.normalizar) normalizar.makeTranslation(0, def.normalizar.y, 0)
+    .multiply(new THREE.Matrix4().makeRotationY(def.normalizar.rotY ?? 0))
+    .multiply(new THREE.Matrix4().makeScale(def.normalizar.escala, def.normalizar.escala, def.normalizar.escala));
 
   const malhas: THREE.Object3D[] = [];
   base.updateMatrixWorld(true);

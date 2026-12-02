@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ITENS } from '../src/data/equipamentos';
 import { ARMADURAS } from '../src/data/armaduras';
 
-test('as graduações usam as três famílias revisadas e liberam recursos ao sair', async ({ page }) => {
+test('as graduações usam as famílias calibradas e liberam recursos ao sair', async ({ page }) => {
   test.setTimeout(60_000);
   await page.goto('/');
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
@@ -40,7 +40,7 @@ test('cartões de armadura mantêm nome, prévia e compra dentro do catálogo', 
   await page.locator('[data-acao="provar"][data-id="armadura-01-1"] .item-info').click();
   const card = page.locator('[data-acao="provar"][data-id="armadura-01-1"]');
   await expect(card.locator('.tag-provando')).toBeVisible();
-  await expect.poll(() => card.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect.poll(() => card.locator('img[data-retrato]').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   const texto = (await card.locator('.item-info').boundingBox())!;
   const compra = (await card.locator('[data-acao="comprar"]').boundingBox())!;
   expect(texto.x + texto.width).toBeLessThanOrEqual(compra.x);

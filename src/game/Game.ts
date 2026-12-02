@@ -8,21 +8,22 @@ import type { Personagem } from '../data/personagem';
 import { carregarFiguras } from '../assets/Brasao';
 import { definirHeraldicaRetratos } from '../assets/Retratos';
 import { infoLiga, oponente as oponenteDaLiga, OPONENTES_POR_LIGA } from '../data/ligas';
-import { carregarEstatuaTrofeu } from '../assets/Trofeus';
 import { Cavaleiro, type VisualCavaleiro } from '../entities/Cavaleiro';
-import { Assets, carregarGlb, precarregar } from '../assets/Assets';
-import { ESTATUAS } from '../data/cenario';
+import { precarregar, reterCenario } from '../assets/Assets';
 import { CORPOS } from '../data/corpos';
 import { CABECAS } from '../data/cabecas';
 import { ARMADURAS } from '../data/armaduras';
-import { ASSETS_ARENA } from '../data/arena';
+import { ambienteDaLiga, ARENA_PROFILES, type ArenaProfile } from '../data/ambientes';
+import { assetsDoAmbiente } from '../data/arena';
+import { ResidenceEnvironment } from '../world/environments/ResidenceEnvironment';
+import type { DadosSave } from '../systems/Save';
 import { AudioSystem } from '../systems/AudioSystem';
 import { CameraRig, type ModoCamera } from '../systems/CameraRig';
 import { DebugTools } from '../systems/DebugTools';
 import { Detritos } from '../systems/Detritos';
 import { Input } from '../systems/Input';
 import { iniciarRapier, Physics } from '../systems/Physics';
-import { Save, type ResultadoLiga } from '../systems/Save';
+import { Save, SEM_RESULTADO, type ResultadoLiga } from '../systems/Save';
 import { Hud } from '../ui/Hud';
 import { AudioControls } from '../ui/AudioControls';
 import { Telas, type PedidoPalco } from '../ui/Telas';
@@ -57,14 +58,13 @@ export class Game {
   private readonly audioControls: AudioControls;
   private readonly cameraRig: CameraRig;
   private readonly input: Input;
-  private readonly save = new Save();
   private readonly telas: Telas;
   private readonly hud: Hud;
   private readonly debug: DebugTools;
   private justa: Justa | null = null;
   /** Liga e oponente da partida em andamento. */
   private partidaLiga = { liga: 0, posicao: 0 };
-  private ultimaLiga: ResultadoLiga = { campeao: false, premio: 0 };
+  private ultimaLiga: ResultadoLiga = SEM_RESULTADO;
   private rng = createSeededRandom(Date.now() & 0xffff);
   private hitstop = 0;
   private lenta = 0;
@@ -77,10 +77,15 @@ export class Game {
   /** Sombra do cavaleiro sobre a pintura (o chão da arena fica escondido no palco). */
   private readonly sombraPalco: THREE.Mesh;
   private emPalco = false;
+  private transicao = 0;
+  private residencia: ResidenceEnvironment | null = null;
+  private chaveResidencia = '';
+  private interfaceIlustrada = false;
 
   /** Carrega config e física antes de montar o jogo. */
   static async criar(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<Game> {
     await Promise.all([carregarBalanceamento(), iniciarRapier()]);
+    const save = new Save(), profile = ambienteDaLiga(save.dados.liga);
     // Itens da loja + corpo do jogador antes de abrir; corpos dos oponentes
     // continuam baixando em segundo plano (e são esperados ao entrar na justa).
     // (elmos recortados de outros corpos precisam desses corpos já na abertura)
@@ -88,16 +93,18 @@ export class Game {
     corposDeElmo.push(...[...new Set(ARMADURAS.map((a) => a.corpo))].map(refCorpo));
     corposDeElmo.push(refCorpo('humano'));
     corposDeElmo.push({ tipo: 'glb', caminho: 'models/cavaleiros/sentinel.glb' });
-    corposDeElmo.push(...Object.values(ASSETS_ARENA).map((caminho): ModeloRef => ({ tipo: 'glb', caminho })));
     const cabecas: ModeloRef[] = Object.values(CABECAS).map(({ caminho }) => ({ tipo: 'glb', caminho }));
-    await Promise.all([precarregar([...ITENS.map((i) => i.modelo), refCorpo(CORPO_JOGADOR), ...corposDeElmo]), precarregar(cabecas).catch((e) => console.warn('[cabecas]', e)), carregarFiguras(), carregarEstatuaTrofeu()]);
+    const [release] = await Promise.all([reterCenario(assetsDoAmbiente(profile)), precarregar([...ITENS.map((i) => i.modelo), refCorpo(CORPO_JOGADOR), ...corposDeElmo]), precarregar(cabecas).catch((e) => console.warn('[cabecas]', e)), carregarFiguras()]);
     void precarregar(Object.keys(CORPOS).map(refCorpo));
-    return new Game(canvas, ui);
+    return new Game(canvas, ui, save, profile, release);
   }
 
   private constructor(
     private readonly canvas: HTMLCanvasElement,
     ui: HTMLElement,
+    private readonly save: Save,
+    profile: ArenaProfile,
+    release: () => void,
   ) {
     this.renderer = createRenderer(canvas);
     // Mapa de ambiente para o metal refletir algo (sem ele, aço fica preto).
@@ -107,19 +114,13 @@ export class Game {
     pmrem.dispose();
     this.physics = new Physics(COMPRIMENTO_PISTA);
     this.physics.adicionarBarreira(BARREIRA.altura, BARREIRA.espessura, COMPRIMENTO_PISTA);
-    this.arena = new Arena(this.scene, COMPRIMENTO_PISTA);
+    this.arena = new Arena(this.scene, COMPRIMENTO_PISTA, profile, release);
     this.sombraPalco = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShadowMaterial({ opacity: 0.32 }));
     this.sombraPalco.rotation.x = -Math.PI / 2;
     this.sombraPalco.position.set(VITRINE.x, 0.002, VITRINE.z);
     this.sombraPalco.receiveShadow = true;
     this.sombraPalco.visible = false;
     this.scene.add(this.sombraPalco);
-    // Estátuas da galeria chegam em segundo plano (o menu abre sem esperar por elas).
-    ESTATUAS.forEach((e, i) => {
-      carregarGlb(e.caminho)
-        .then(() => this.arena.colocarEstatua(i, Assets.estatua(e.caminho)))
-        .catch((erro) => console.warn('[galeria]', e.caminho, erro));
-    });
     this.detritos = new Detritos(this.physics, this.scene, this.bus);
     this.audio = new AudioSystem(this.bus);
     this.audioControls = new AudioControls(ui, this.audio);
@@ -129,10 +130,16 @@ export class Game {
     this.hud.onSair = () => this.voltarAoMenu();
     this.telas = new Telas(ui, this.save, {
       jogarLiga: (liga, posicao, impulso) => void this.iniciarLiga(liga, posicao, impulso),
-      treinar: () => this.iniciar({ tipo: 'treino' }, 'nenhum'),
+      treinar: () => { void this.iniciarTreino(); },
       aoComprar: (id) => this.save.comprar(id, this.bus),
       aoEquipar: (id) => this.save.equipar(id, this.bus),
       palco: (p) => this.mostrarPalco(p),
+      residencia: (dados) => this.mostrarResidencia(dados),
+      focarTrofeu: (liga) => this.residencia?.select(liga),
+      interfaceIlustrada: ativo => {
+        this.interfaceIlustrada = ativo;
+        this.canvas.classList.toggle('somente-ui', ativo);
+      },
       aoMudarPersonagem: () => definirHeraldicaRetratos(this.brasaoJogador()),
       ambienteAudio: (scene) => this.bus.emit('audio_scene', { scene }),
       selecionar: () => this.bus.emit('ui_select', {}),
@@ -143,7 +150,7 @@ export class Game {
     this.debug = new DebugTools({
       derrubarJogador: () => this.justa?.forcarDerrubada('jogador'),
       derrubarOponente: () => this.justa?.forcarDerrubada('oponente'),
-      treino: () => this.iniciar({ tipo: 'treino' }, 'nenhum'),
+      treino: () => { void this.iniciarTreino(); },
     });
 
     this.projetor = {
@@ -177,9 +184,11 @@ export class Game {
   }
 
   dispose(): void {
+    this.transicao++;
     this.loop.stop();
     this.justa?.dispose();
     this.vitrine?.cavaleiro.dispose();
+    this.residencia?.dispose();
     this.arena.dispose();
     this.detritos.dispose();
     this.audio.dispose();
@@ -199,9 +208,22 @@ export class Game {
 
   /** Espera o corpo GLB do oponente (se ainda baixando) e começa a justa. */
   private async iniciarLiga(liga: number, posicao: number, impulso: Impulso): Promise<void> {
+    const token = ++this.transicao;
+    await this.mostrarResidencia(null);
+    if (token !== this.transicao) return;
     const op = oponenteDaLiga(liga, posicao);
-    if (op.corpo) await precarregar([refCorpo(op.corpo)]).catch((e) => console.warn('[corpo]', e));
-    this.iniciar({ tipo: 'liga', oponente: op, liga, posicao }, impulso);
+    await Promise.all([this.arena.definirTema(ambienteDaLiga(liga)), op.corpo ? precarregar([refCorpo(op.corpo)]).catch((e) => console.warn('[corpo]', e)) : Promise.resolve()]);
+    if (token !== this.transicao) return;
+    // O impulso sai da bolsa; sem estoque, a luta vai sem impulso.
+    this.iniciar({ tipo: 'liga', oponente: op, liga, posicao }, this.save.gastarImpulso(impulso) ? impulso : 'nenhum');
+  }
+
+  private async iniciarTreino(): Promise<void> {
+    const token = ++this.transicao;
+    await this.mostrarResidencia(null);
+    if (token !== this.transicao) return;
+    await this.arena.definirTema(ARENA_PROFILES.RURAL);
+    if (token === this.transicao) this.iniciar({ tipo: 'treino' }, 'nenhum');
   }
 
   private iniciar(modo: ModoJusta, impulso: Impulso): void {
@@ -214,7 +236,8 @@ export class Game {
     if (modo.tipo === 'liga') this.partidaLiga = { liga: modo.liga, posicao: modo.posicao };
     this.arena.aplicarAmbiente(modo.tipo === 'liga' ? modo.oponente.ambiente : 'dia');
 
-    const jogador: ConfigCavaleiro = { stats: this.save.stats, impulso, visual: visualJogador(this.save.dados.equipado, this.save.dados.personagem) };
+    const ficha = this.save.ficha;
+    const jogador: ConfigCavaleiro = { stats: ficha.stats, impulso, pesoLanca: ficha.pesoLanca, visual: visualJogador(this.save.dados.equipado, this.save.dados.personagem) };
     let oponente: ConfigCavaleiro | null = null;
     if (modo.tipo === 'liga') {
       const op = modo.oponente;
@@ -230,11 +253,11 @@ export class Game {
         escudo: ph(op.heraldica.primaria, op.heraldica.secundaria),
         heraldica: op.heraldica,
       };
-      oponente = { stats: op.stats, impulso: 'nenhum', visual };
+      oponente = { stats: op.stats, impulso: op.impulso, visual };
     }
     this.justa = new Justa(this.physics, this.scene, this.bus, this.rng, this.input, this.projetor, modo, jogador, oponente);
     this.telas.esconder();
-    this.bus.emit('audio_scene', { scene: modo.tipo === 'treino' ? 'treino' : 'arena' });
+    this.bus.emit('audio_scene', { scene: modo.tipo === 'treino' ? 'treino' : this.arena.perfil.audio });
     this.hud.mostrar(this.justa, modo.tipo === 'liga' ? modo.oponente.nome : 'Quintain', this.save.dados.personagem?.nome ?? 'Você');
     this.cameraRig.definirModo('carga');
     this.cameraRig.cortar();
@@ -251,6 +274,7 @@ export class Game {
    * `null` some com ele e devolve a arena.
    */
   private mostrarPalco(p: PedidoPalco | null): void {
+    if (this.residencia && !p) return;
     this.definirModoPalco(!!p);
     if (p) this.cameraRig.enquadramento = p.enquadramento;
     const pers = p?.personagem;
@@ -275,6 +299,31 @@ export class Game {
     this.vitrine = { cavaleiro, chave };
   }
 
+  private async mostrarResidencia(dados: DadosSave | null): Promise<void> {
+    if (!dados) {
+      if (!this.residencia) return;
+      this.residencia.dispose(); this.residencia = null; this.chaveResidencia = '';
+      this.cameraRig.cortar();
+      await this.arena.definirTema(ambienteDaLiga(this.save.dados.liga));
+      if (!this.residencia) {
+        this.arena.raiz.visible = !this.emPalco;
+        if (this.emPalco) { this.scene.background = null; this.scene.fog = null; }
+      }
+      return;
+    }
+    const chave = JSON.stringify([dados.liga, dados.personagem?.brasao, dados.trofeus]);
+    if (this.residencia && this.chaveResidencia === chave) return this.residencia.ready;
+    this.residencia?.dispose(); this.vitrine?.cavaleiro.dispose(); this.vitrine = null;
+    this.justa?.dispose(); this.justa = null; this.detritos.limpar(); this.hud.esconder();
+    this.arena.suspender(); this.emPalco = false; this.sombraPalco.visible = false; this.canvas.classList.remove('palco');
+    this.scene.background = null; this.scene.fog = null; this.renderer.setClearColor(0x000000, 0);
+    this.arena.sol.color.set('#fff1d6'); this.arena.sol.intensity = 0.8; this.arena.hemi.intensity = 0.7;
+    this.residencia = new ResidenceEnvironment(dados, this.camera, this.canvas, liga => this.telas.selecionarTrofeuFisico(liga));
+    this.scene.add(this.residencia.root); this.chaveResidencia = chave;
+    this.arena.seguir(new THREE.Vector3(300, 2, 0));
+    await this.residencia.ready;
+  }
+
   /** Palco ligado: some a arena, o fundo do canvas fica transparente e a sombra aparece. */
   private definirModoPalco(ativo: boolean): void {
     if (this.emPalco === ativo) return;
@@ -291,6 +340,8 @@ export class Game {
   }
 
   private voltarAoMenu(): void {
+    this.transicao++;
+    void this.arena.definirTema(ambienteDaLiga(this.save.dados.liga));
     this.justa?.dispose();
     this.justa = null;
     this.detritos.limpar();
@@ -318,8 +369,22 @@ export class Game {
     this.bus.on('partida_fim', (e) => {
       if (this.justa?.modo.tipo === 'liga') {
         const { liga, posicao } = this.partidaLiga;
-        this.ultimaLiga = this.save.registrarPartida(e.vitoria, e.moedas, liga, posicao);
-      } else this.ultimaLiga = { campeao: false, premio: 0 };
+        const j = this.justa;
+        this.ultimaLiga = this.save.registrarPartida(
+          {
+            vitoria: e.vitoria,
+            empate: e.empate,
+            pontosJogador: j.pontosJogador,
+            pontosOponente: j.pontosOponente,
+            derrubouOponente: j.derrubado.oponente,
+            foiDerrubado: j.derrubado.jogador,
+            golpesNoElmo: j.golpesNoElmo,
+            acertos: j.acertos,
+          },
+          liga,
+          posicao,
+        );
+      } else this.ultimaLiga = SEM_RESULTADO;
       this.resultadoEm = 1.4;
     });
   }
@@ -354,7 +419,9 @@ export class Game {
     this.vitrine?.cavaleiro.aposFisica();
     this.detritos.atualizar(dtJogo, dtReal);
 
-    if (j) {
+    if (this.residencia) {
+      this.residencia.update(); this.residencia.animar(dtReal); this.audio.atualizar(dtReal, 0, false, { camera: this.camera });
+    } else if (j) {
       j.foco(_foco);
       this.cameraRig.definirModo(this.modoCamera(j));
       this.cameraRig.atualizar(dtReal, j.jogador.conjunto, _foco);
@@ -379,6 +446,9 @@ export class Game {
             posicao: this.partidaLiga.posicao,
             campeao: this.ultimaLiga.campeao,
             premio: this.ultimaLiga.premio,
+            moedas: this.ultimaLiga.moedas,
+            espolios: this.ultimaLiga.espolios,
+            itemGanho: this.ultimaLiga.itemGanho,
           });
           this.hud.esconder();
         }
@@ -391,12 +461,14 @@ export class Game {
       this.audio.atualizar(dtReal, 0, false, { camera: this.camera });
     } else {
       this.cameraRig.definirModo('menu');
-      this.cameraRig.atualizar(dtReal, null, _foco.copy(this.arena.centroGaleria));
-      this.arena.seguir(_foco.set(0, 0, this.arena.centroGaleria.z));
+      this.cameraRig.alturaMenu = this.arena.perfil.id === 'COLOSSEUM' ? 27 : 13;
+      this.cameraRig.atualizar(dtReal, null, _foco.set(0, 3, -10));
+      this.arena.seguir(_foco.set(0, 0, -18));
       this.audio.atualizar(dtReal, 0, false, { camera: this.camera });
     }
     this.aplicarCameraFoto();
-    this.renderer.toneMappingExposure = this.arena.exposicao;
+    this.scene.environmentIntensity = this.emPalco ? 0.55 : this.residencia ? 0.15 : 0.28;
+    this.renderer.toneMappingExposure = this.residencia ? 0.8 : this.arena.exposicao;
     this.publicarDiagnostico();
   }
 
@@ -431,7 +503,8 @@ export class Game {
   }
 
   private render(): void {
-    if (this.arena.raiz.visible) this.arena.cenario.atualizar(this.camera);
+    if (this.interfaceIlustrada) return;
+    if (this.arena.raiz.visible) this.arena.atualizarCenario(performance.now() / 1000);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -444,7 +517,7 @@ export class Game {
       },
       setState: (nome: string) => {
         if (nome === 'menu') this.voltarAoMenu();
-        else if (nome === 'treino') this.iniciar({ tipo: 'treino' }, 'nenhum');
+        else if (nome === 'treino') return this.iniciarTreino().then(() => ({ state: nome }));
         else if (nome.startsWith('liga')) {
           // 'liga' = 1º oponente da liga 1; 'liga:N' = N-ésimo oponente contando todas as ligas
           // (liga N÷8, posição N%8); 'liga:L:P' = liga L, posição P. Promessa até o corpo carregar.
@@ -473,6 +546,15 @@ export class Game {
         this.camera.fov = 48; this.camera.updateProjectionMatrix();
         this.arena.seguir(new THREE.Vector3(...alvo));
       },
+      ambienteArena: async (tema) => {
+        await this.arena.definirTema(ARENA_PROFILES[tema]);
+        this.arena.aplicarAmbiente('dia'); this.renderer.toneMappingExposure = this.arena.exposicao;
+        this.render(); this.publicarDiagnostico();
+      },
+      alvosResidencia: () => (this.residencia?.trophies ?? []).map(modelo => {
+        const ponto = modelo.getWorldPosition(new THREE.Vector3()); ponto.y += 0.08; ponto.project(this.camera);
+        return { liga: modelo.userData.liga as number, x: (ponto.x + 1) / 2 * this.canvas.clientWidth, y: (1 - ponto.y) / 2 * this.canvas.clientHeight, visivel: ponto.z < 1 && Math.abs(ponto.x) < 1 && Math.abs(ponto.y) < 1 };
+      }),
       cameraFoto: (offset: [number, number, number] | null, lado: 'jogador' | 'oponente' = 'jogador') => {
         this.cameraFoto = offset ? { offset, lado } : null;
       },
@@ -500,11 +582,12 @@ export class Game {
       escalaTempo: this.hitstop > 0 ? 0.04 : this.lenta > 0 ? cfg().camaraLenta.escala : (j?.escalaDesejada() ?? 1),
       moedas: this.save.dados.moedas,
       vitrine: this.vitrine !== null,
-      arena: this.arena.cenario.stats,
+      arena: { ...this.arena.estatisticas, tema: this.arena.perfil.id },
+      residencia: this.residencia ? { nivel: this.residencia.level, capacidade: this.residencia.capacity, expostos: this.residencia.trophies.length } : null,
       audio: this.audio.diagnostico(),
       renderer: {
-        calls: info.render.calls,
-        triangles: info.render.triangles,
+        calls: this.interfaceIlustrada ? 0 : info.render.calls,
+        triangles: this.interfaceIlustrada ? 0 : info.render.triangles,
         geometries: info.memory.geometries,
         textures: info.memory.textures,
       },

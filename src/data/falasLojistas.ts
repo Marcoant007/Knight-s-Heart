@@ -38,11 +38,13 @@ const ATRIBUTO = { ataque: 'attack', defesa: 'defence', velocidade: 'speed' } as
 export function falaLojista(options: {
   loja: IdLocal; acao: ReacaoLojista; variante: number; moedas: number;
   it?: Item; atual?: Item; slot?: Slot; categoria?: string; possui?: boolean;
+  /** Preço que o jogador paga (com desconto de renome); sem ele, o preço cheio. */
+  preco?: number;
 }): string {
   const { loja, acao, variante, moedas, it, atual } = options;
   const voz = VOZES[loja] ?? VOZES.armaria!;
   const escolher = (falas: string[]) => falas[variante % falas.length];
-  const faltam = it ? Math.max(0, it.preco - moedas) : 0;
+  const faltam = it ? Math.max(0, (options.preco ?? it.preco) - moedas) : 0;
   const saldo = faltam === 1 ? 'You need 1 more coin.' : `You need ${faltam} more coins.`;
   if (acao === 'sem_moedas') return `${escolher(voz.liso)} ${saldo}`;
   if (acao === 'bloqueado' && it) return `${it.nome}? Try it on, but I only sell it from ${infoLiga(it.ligaMinima).nome}. Earn your spurs first!`;
@@ -53,7 +55,8 @@ export function falaLojista(options: {
   if (!it) return escolher(voz.opiniao);
   const atributo = PRIMARIO[it.slot];
   const diferenca = atual ? it.stats[atributo] - atual.stats[atributo] : 0;
-  const comparacao = diferenca > 0 ? `It has more ${ATRIBUTO[atributo]} than your current one.` : diferenca < 0 ? `Your current one has more ${ATRIBUTO[atributo]}; think before switching.` : '';
+  const largaMelhor = it.slot === 'cavalo' && atual && diferenca === 0 && it.stats.arrancada > atual.stats.arrancada;
+  const comparacao = diferenca > 0 ? `It has more ${ATRIBUTO[atributo]} than your current one.` : diferenca < 0 ? `Your current one has more ${ATRIBUTO[atributo]}; think before switching.` : largaMelhor ? 'Same speed as yours, but it bolts off the line much faster.' : '';
   const aviso = !options.possui && faltam > 0 ? ` To take it home, ${saldo.charAt(0).toLowerCase()}${saldo.slice(1)}` : '';
   return `${it.nome}: ${escolher(voz.opiniao)} ${comparacao}${aviso}`.trim();
 }

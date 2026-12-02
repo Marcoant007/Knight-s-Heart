@@ -25,11 +25,15 @@
   },
 
   "cavalo": {
-    "_ajuda": "Velocidade máxima = velocidadeBaseMs + stat de velocidade × msPorPontoVelocidade (m/s; × 3,6 = km/h). velocidadeReferenciaMs é a velocidade que dá força 1,0 no impacto.",
+    "_ajuda": "Velocidade máxima = velocidadeBaseMs + stat de velocidade × msPorPontoVelocidade (m/s; × 3,6 = km/h). velocidadeReferenciaMs é a velocidade que dá força 1,0 no impacto. ARRANCADA: o quanto o cavalo sai e acelera. Fator = arrancadaBase + arrancada × arrancadaPorPonto (multiplica o impulso da largada e a aceleração do medidor). Se o peso de armadura + elmo + escudo passar da CARGA do cavalo, cada ponto de excesso tira perdaPorPesoExcedente (0,06 = 6%) da arrancada, até sobrar arrancadaMinima.",
     "velocidadeBaseMs": 11.0,
     "msPorPontoVelocidade": 0.15,
     "velocidadeReferenciaMs": 13.0,
-    "passadaMetros": 3.2
+    "passadaMetros": 3.2,
+    "arrancadaBase": 0.85,
+    "arrancadaPorPonto": 0.01,
+    "perdaPorPesoExcedente": 0.06,
+    "arrancadaMinima": 0.35
   },
 
   "pista": {
@@ -42,7 +46,7 @@
   },
 
   "mira": {
-    "_ajuda": "Alvos sobre o oponente. O raio do alvo (em metros, no corpo do rival) encolhe de raioInicialM até raioFinalM; curva > 1 encolhe mais no fim. raioMinimoPx garante que o alvo nunca suma da tela. balancoMaxM é quanto a mira balança com o galope (metros, na velocidade máxima). camaraLentaMira desacelera o tempo durante a mira (1 = normal). Travar tarde dá até bonusTravarTardeMax de força extra.",
+    "_ajuda": "Alvos sobre o oponente. O raio do alvo (em metros, no corpo do rival) encolhe de raioInicialM até raioFinalM; curva > 1 encolhe mais no fim. raioMinimoPx garante que o alvo nunca suma da tela. balancoMaxM é quanto a mira balança com o galope (metros, na velocidade máxima). camaraLentaMira desacelera o tempo durante a mira (1 = normal). Travar tarde dá até bonusTravarTardeMax de força extra. LANÇA PESADA: a mira segue o mouse com atraso (inerciaPorPesoLanca segundos por ponto de peso) e balança mais (balancoPorPesoLanca = +10% por ponto de peso).",
     "raioInicialM": 1.0,
     "raioFinalM": 0.12,
     "raioMinimoPx": 10,
@@ -53,7 +57,9 @@
     "raioRelativoCabeca": 0.55,
     "raioRelativoPeito": 0.8,
     "raioRelativoEscudo": 1.0,
-    "qualidadeNaBorda": 0.3
+    "qualidadeNaBorda": 0.3,
+    "inerciaPorPesoLanca": 0.025,
+    "balancoPorPesoLanca": 0.1
   },
 
   "impacto": {
@@ -64,7 +70,7 @@
     "multiplicadorCabeca": 1.3,
     "multiplicadorPeito": 1.0,
     "multiplicadorEscudo": 0.6,
-    "limiarDerrubada": 1.15,
+    "limiarDerrubada": 1.4,
     "variacaoAleatoria": 0.15,
     "limiarQuebraLanca": 0.35,
     "penalidadeDefesaAoErrar": 0.35,
@@ -91,33 +97,33 @@
 
   "economia": {
     "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o bônus (também multiplicado) por vencer o campeão pela primeira vez.",
-    "moedasVitoria": 120,
-    "moedasDerrota": 30,
-    "moedasPorPonto": 10,
-    "bonusDerrubada": 60,
+    "moedasVitoria": 70,
+    "moedasDerrota": 10,
+    "moedasPorPonto": 5,
+    "bonusDerrubada": 25,
     "multiplicadorPorLiga": 0.08,
     "multiplicadorPorOponente": 0.04,
-    "premioCampeao": 300,
-    "moedasIniciais": 150
+    "premioCampeao": 150,
+    "moedasIniciais": 600
   },
 
   "ligas": {
     "_ajuda": "Dificuldade dos 640 oponentes (80 ligas x 8). Os atributos vão de statsInicial (1º oponente da liga 1) até statsFinal (campeão da liga 80). curvaStats < 1 sobe mais rápido no começo e mais devagar no fim. variacaoEstilo faz uns serem mais fortes no ataque, outros na defesa ou no cavalo (0,18 = ±18%). bonusCampeao deixa o campeão de cada liga mais forte (0,12 = +12%). precisao/ritmo vão de 0 a 1 (mira e galope da IA); reacao é o tempo de largada da IA em segundos.",
-    "statsInicial": 8,
+    "statsInicial": 10,
     "statsFinal": 52,
     "curvaStats": 0.6,
     "variacaoEstilo": 0.18,
-    "bonusCampeao": 0.12,
-    "precisaoInicial": 0.28,
+    "bonusCampeao": 0.2,
+    "precisaoInicial": 0.4,
     "precisaoFinal": 0.9,
-    "ritmoInicial": 0.55,
+    "ritmoInicial": 0.6,
     "ritmoFinal": 0.96,
     "reacaoInicial": 0.45,
     "reacaoFinal": 0.19
   },
 
   "equipamentos": {
-    "_ajuda": "Itens da loja: cada categoria de liga vende 8 elmos, 8 escudos, 8 lanças, 8 armaduras e 3 cavalos. O atributo de cada tipo sobe do valor Inicial (1º item da Liga do Escudeiro) até o Final (último item da Liga das Lendas): lança = ataque, cavalo = velocidade, armadura/elmo/escudo = defesa. curvaStats igual à das ligas faz os itens acompanharem a força dos oponentes. Preço = precoX × moedasVitoria × multiplicador da liga em que o item é liberado (ou seja: mais ou menos quantas vitórias ele custa). Formas, nomes e cores ficam em src/data/catalogo.ts.",
+    "_ajuda": "Itens da loja: cada categoria de liga vende 8 elmos, 8 escudos, 8 lanças, 8 armaduras e 3 cavalos. O atributo de cada tipo sobe do valor Inicial (1º item da Liga do Escudeiro) até o Final (último item da Liga das Lendas): lança = ataque, cavalo = velocidade, armadura/elmo/escudo = defesa. curvaStats igual à das ligas faz os itens acompanharem a força dos oponentes. Preço = precoX × moedasVitoria × multiplicador da liga em que o item é liberado (ou seja: mais ou menos quantas vitórias ele custa). Dentro de uma categoria o 1º item custa precoItemMaisBarato (0,7 = 70%) do preço cheio e o último custa 100%. PESO: armadura, elmo, escudo e lança têm peso = pesoBaseX − (leveza da forma × pesoPorPontoDeLeveza), mínimo 1. Cada ponto de peso acima da base dá +bonusPorPeso (4%) no atributo principal: pesado = mais forte, porém tira arrancada (armadura/elmo/escudo) ou deixa a mira lenta (lança). Os 3 cavalos de cada categoria são Corredor, Corcel e Destrier; cargaX é quanto peso cada um leva sem perder arrancada. Formas, nomes e cores ficam em src/data/catalogo.ts.",
     "lancaInicial": 12,
     "lancaFinal": 56,
     "cavaloInicial": 12,
@@ -129,18 +135,69 @@
     "escudoInicial": 3,
     "escudoFinal": 16,
     "curvaStats": 0.6,
-    "precoElmo": 1.0,
-    "precoEscudo": 1.0,
-    "precoArmadura": 2.5,
-    "precoLanca": 2.5,
-    "precoCavalo": 4
+    "precoElmo": 12,
+    "precoEscudo": 12,
+    "precoArmadura": 24,
+    "precoLanca": 24,
+    "precoCavalo": 36,
+    "precoItemMaisBarato": 0.7,
+    "pesoBaseArmadura": 6,
+    "pesoBaseElmo": 3,
+    "pesoBaseEscudo": 4,
+    "pesoBaseLanca": 4,
+    "pesoPorPontoDeLeveza": 2,
+    "bonusPorPeso": 0.04,
+    "cargaCorredor": 12,
+    "cargaCorcel": 15,
+    "cargaDestrier": 20
   },
 
   "impulsos": {
-    "_ajuda": "Bônus do impulso escolhido antes da justa (0,25 = +25%).",
+    "_ajuda": "Impulsos não são mais grátis: você ganha nas justas (espólios) e gasta 1 por luta. Bônus de cada um (0,25 = +25%). iniciais = quantos de cada tipo um cavaleiro novo recebe. chanceOponente = chance de um oponente comum usar impulso (o campeão sempre usa; a chance cresce com a posição na liga).",
     "defesa": 0.25,
     "velocidade": 0.1,
-    "forca": 0.25
+    "forca": 0.25,
+    "arrancada": 0.3,
+    "iniciais": 1,
+    "chanceOponente": 0.35
+  },
+
+  "renome": {
+    "_ajuda": "Popularidade do cavaleiro (0 a maximo). Os primeiros números são quanto o renome muda em cada acontecimento (negativo = perde). derrotaDerrubado substitui a derrota comum quando você cai; derrotaParaQuemJaVenceu substitui quando perde para alguém que já tinha vencido. nivel1 a nivel4 = renome mínimo de cada nível (Notado na Vila, Favorito do Povo, Herói do Torneio, Lenda Viva). bolsaNivelN = moedas extras por luta (0,1 = +10%). descontoNivelN = desconto nas lojas. espolioPorNivel = chance extra de espólio por nível. saturacao: quanto mais renome você tem, menos cada vitória soma (1 = no máximo de renome o ganho é quase zero; 0 = sem saturação). As perdas não diminuem, então para ficar no topo é preciso continuar vencendo.",
+    "vitoria": 10,
+    "porDerrubada": 6,
+    "porGolpeNoElmo": 2,
+    "campeao": 30,
+    "revancheVencida": 1,
+    "derrota": -8,
+    "derrotaDerrubado": -14,
+    "derrotaParaQuemJaVenceu": -15,
+    "semNenhumAcerto": -3,
+    "maximo": 1000,
+    "nivel1": 100,
+    "nivel2": 250,
+    "nivel3": 500,
+    "nivel4": 800,
+    "bolsaNivel1": 0.05,
+    "bolsaNivel2": 0.1,
+    "bolsaNivel3": 0.2,
+    "bolsaNivel4": 0.3,
+    "descontoNivel2": 0.05,
+    "descontoNivel3": 0.1,
+    "descontoNivel4": 0.15,
+    "espolioPorNivel": 0.05,
+    "saturacao": 1
+  },
+
+  "espolios": {
+    "_ajuda": "O que pode cair depois de uma VITÓRIA (sorteado; nem sempre cai algo): chanceImpulso, chanceBolsaNobre (moedas extras = bolsaNobre × o prêmio) e chanceItem (um item da sua categoria que você ainda não tem). Na derrota só há chanceConsolacao de ganhar um impulso. Revanche (lutar de novo com quem você já venceu) paga revancheMoedas (0,2 = 20%) das moedas e revancheEspolios (0,5 = metade) das chances.",
+    "chanceImpulso": 0.3,
+    "chanceBolsaNobre": 0.1,
+    "chanceItem": 0.05,
+    "bolsaNobre": 0.5,
+    "chanceConsolacao": 0.1,
+    "revancheMoedas": 0.2,
+    "revancheEspolios": 0.5
   },
 
   "treino": {

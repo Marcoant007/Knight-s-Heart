@@ -143,7 +143,7 @@ export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
     { nome: 'Peitoral da Guarda', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { defesa: 1 }, variante: 1, tom: '#9a8a6a' },
     { nome: 'Armadura da Cruz Dourada', descricao: 'Armadura negra e dourada com cruzes em relevo.', variante: 2, tom: '#a7adb3' },
     { nome: 'Armadura Carmesim de Campo', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { velocidade: 1 }, variante: 2, tom: '#6e4a2e' },
-    { nome: 'Peitoral de Guerra', descricao: 'Peitoral de aço e ombreiras articuladas.', variante: 2, tom: '#b0b6bc' },
+    { nome: 'Armadura Milanesa', descricao: 'Placas arredondadas, proteção completa e juntas de malha.', variante: 2, tom: '#b0b6bc' },
     { nome: 'Peitoral de Placas', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { defesa: 1 }, variante: 2, tom: '#b8bec4' },
     { nome: 'Arnês Carmesim de Justa', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { defesa: 2, velocidade: -1 }, variante: 2, tom: '#c3c8cd' },
     { nome: 'Peitoral Nervurado', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { ataque: 1 }, variante: 3, tom: '#d4d9de' },
@@ -171,8 +171,7 @@ export const PELAGENS_LOJA: Array<{ nome: string; cor: string }> = [
   { nome: 'Melado', cor: '#e8d9b5' },
 ];
 
-/** Descrição do 1º, 2º e 3º cavalo de cada categoria. */
-export const DESCRICOES_CAVALO = ['Firme e confiável.', 'Arranca rápido na largada.', 'O mais veloz deste estábulo.'];
+/* Os 3 cavalos de cada categoria (Corredor, Corcel, Destrier) ficam em PERFIS_CAVALO, em equipamentos.ts. */
 
 /** Índice (0 a 15) da 1ª forma usada pela categoria (janela de 8 que anda). */
 export function primeiraForma(categoria: number, totalFormas: number, totalCategorias: number, porCategoria: number): number {

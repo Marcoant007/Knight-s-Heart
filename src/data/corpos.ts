@@ -20,7 +20,7 @@ export type Articulacao = { junta: V3; fim?: V3 };
 export type DefCorpo = {
   caminho: string;
   /** Converte o GLB bruto para metros, pés em y≈−0,95 (só se vier em outra escala). */
-  normalizar?: { escala: number; y: number };
+  normalizar?: { escala: number; y: number; rotY?: number };
   escala: number;
   articulacoes: Record<ParteId, Articulacao>;
   /** 'material': braços/pernas separados por material (arms/legs/chest). 'geral': cápsula mais próxima. */
@@ -43,6 +43,17 @@ export type DefCorpo = {
 };
 
 export const CORPOS: Record<string, DefCorpo> = {
+  milanesa: {
+    caminho:'models/armaduras/milanesa.glb', normalizar:{escala:1.9,y:0,rotY:-Math.PI/2}, escala:0.82,
+    candidatas:'geral',elmoProprio:true,tingir:false,clarear:1,reflexo:1,
+    articulacoes:{
+      tronco:{junta:[0,0.04,0],fim:[0,0.66,0]},cabeca:{junta:[0,0.68,0],fim:[0,0.94,0]},
+      bracoE:{junta:[0.24,0.60,0],fim:[0.50,0.50,0]},antebracoE:{junta:[0.50,0.50,0],fim:[0.73,0.43,0]},
+      bracoD:{junta:[-0.24,0.60,0],fim:[-0.50,0.50,0]},antebracoD:{junta:[-0.50,0.50,0],fim:[-0.73,0.43,0]},
+      coxaE:{junta:[0.12,0,0],fim:[0.14,-0.44,0.01]},canelaE:{junta:[0.14,-0.44,0.01],fim:[0.15,-0.87,-0.04]},
+      coxaD:{junta:[-0.12,0,0],fim:[-0.14,-0.44,0.01]},canelaD:{junta:[-0.14,-0.44,0.01],fim:[-0.15,-0.87,-0.04]},
+    },
+  },
   crimson: {
     corteCabeca: 0.59,
     caminho: 'models/cavaleiros/crimson.glb', normalizar: { escala: 2, y: -0.95 }, escala: 0.86,

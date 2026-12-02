@@ -9,6 +9,7 @@
 import { cfg } from '../config/balanceamento';
 import { createSeededRandom } from '../utils/random';
 import type { Stats } from './equipamentos';
+import type { Impulso } from '../game/rules';
 import type { Heraldica, Oponente } from './oponentes';
 import { DIVISOES, ESMALTES } from './personagem';
 
@@ -92,7 +93,7 @@ export const nomeTrofeu = (indice: number) => `Troféu da ${infoLiga(indice).nom
 
 // ------------------------------------------------------------------ oponentes
 
-type Identidade = Omit<Oponente, 'stats' | 'precisao' | 'ritmo' | 'reacao'> & { estilo: Estilo };
+type Identidade = Omit<Oponente, 'stats' | 'precisao' | 'ritmo' | 'reacao' | 'impulso'> & { estilo: Estilo };
 type Estilo = 'equilibrado' | 'ofensivo' | 'defensivo' | 'veloz';
 
 /** Oponentes feitos à mão: `"liga-posição"` (as duas contando do 0). Só a identidade; a força vem da curva. */
@@ -189,17 +190,34 @@ export function oponente(liga: number, posicao: number): Oponente {
     veloz: [1 - v / 2, 1 - v / 2, 1 + v],
   };
   const [a, d, s] = mult[id.estilo];
-  const stats: Stats = { ataque: Math.round(base * a), defesa: Math.round(base * d), velocidade: Math.round(base * s) };
+  // Arrancada: o "Cavalo veloz" sai na frente; o "Muralha" (armadura pesada) sai devagar.
+  const arr = id.estilo === 'veloz' ? 1 + v : id.estilo === 'defensivo' ? 1 - v : 1;
+  const stats: Stats = { ataque: Math.round(base * a), defesa: Math.round(base * d), velocidade: Math.round(base * s), arrancada: Math.round(base * arr) };
   const lerp = (x: number, y: number) => x + (y - x) * g;
   const extra = campeao ? 0.04 : 0;
   const { estilo: _estilo, ...resto } = id;
   return {
     ...resto,
     stats,
+    impulso: impulsoDoOponente(liga, posicao, id.estilo),
     precisao: Math.min(0.97, lerp(c.precisaoInicial, c.precisaoFinal) + extra),
     ritmo: Math.min(0.99, lerp(c.ritmoInicial, c.ritmoFinal) + extra),
     reacao: Math.max(0.15, lerp(c.reacaoInicial, c.reacaoFinal) - extra * 0.5),
   };
+}
+
+const IMPULSO_DO_ESTILO: Record<Estilo, Exclude<Impulso, 'nenhum'>> = { equilibrado: 'velocidade', ofensivo: 'forca', defensivo: 'defesa', veloz: 'arrancada' };
+
+/**
+ * O campeão sempre usa o impulso do seu estilo. Os outros às vezes usam: a chance
+ * (impulsos.chanceOponente) cresce com a posição na liga. Sempre o mesmo para a
+ * mesma luta (semente fixa), então dá para ver antes e se preparar.
+ */
+function impulsoDoOponente(liga: number, posicao: number, estilo: Estilo): Impulso {
+  if (ehCampeao(posicao)) return IMPULSO_DO_ESTILO[estilo];
+  const sorte = createSeededRandom(0x1b9 + liga * 131 + posicao * 17)();
+  const chance = cfg().impulsos.chanceOponente * (posicao / (OPONENTES_POR_LIGA - 2));
+  return sorte < chance ? IMPULSO_DO_ESTILO[estilo] : 'nenhum';
 }
 
 export function oponentesDaLiga(liga: number): Oponente[] {
@@ -210,22 +228,3 @@ export function oponentesDaLiga(liga: number): Oponente[] {
 export function estiloDe(liga: number, posicao: number): string {
   return { equilibrado: 'Equilibrado', ofensivo: 'Golpe forte', defensivo: 'Muralha', veloz: 'Cavalo veloz' }[identidades(liga)[posicao].estilo];
 }
-
-// ------------------------------------------------------------------ troféus
-
-/**
- * Estatueta em cima do pedestal (a mesma em todas as ligas; o metal muda).
- * Feita no Tripo a partir da imagem do cavaleiro dourado. Enquanto o arquivo
- * não existir, aparece um troféu provisório (taça com lanças cruzadas).
- * `rotY` gira a estatueta (radianos) se ela vier de lado.
- */
-export const ESTATUA_TROFEU = { caminho: 'models/trofeus/cavaleiro.glb', rotY: 0 };
-
-export type AparenciaTrofeu ={ metal: Metal; pedestal: Pedestal; numero: number; indiceCategoria: number };
-
-export function trofeu(indice: number): AparenciaTrofeu {
-  const info = infoLiga(indice);
-  return { metal: info.categoria.metal, pedestal: info.categoria.pedestal, numero: info.numero, indiceCategoria: info.indiceCategoria };
-}
-
-export const ROMANO = (n: number) => ROMANOS[n - 1] ?? String(n);

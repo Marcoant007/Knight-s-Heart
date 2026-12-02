@@ -1,6 +1,7 @@
 import type { AudioSettings } from '../audio/settings';
 import type { AudioSystem } from '../systems/AudioSystem';
 import './audio-controls.css';
+import { aplicarDesignSystem } from './design-system';
 
 /** Always accessible in title, village, shops and a joust. */
 export class AudioControls {
@@ -27,6 +28,7 @@ export class AudioControls {
         this.root.querySelector<HTMLOutputElement>(`[data-volume="${key}"]`)!.value = `${input.value}%`;
       }
     });
+    aplicarDesignSystem(this.root);
     container.appendChild(this.root);
   }
 

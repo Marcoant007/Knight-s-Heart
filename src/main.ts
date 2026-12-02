@@ -1,5 +1,6 @@
 import './styles.css';
 import './ui/telas-vila.css';
+import './ui/design-system/game.css';
 import { Game } from './game/Game';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');

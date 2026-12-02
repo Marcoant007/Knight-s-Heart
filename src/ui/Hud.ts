@@ -4,6 +4,7 @@ import type { Stats } from '../data/equipamentos';
 import type { Justa } from '../game/Justa';
 import { NOME_ZONA } from '../game/rules';
 import { icone } from './icones';
+import { aplicarDesignSystem } from './design-system';
 
 const COR_ZONA = { cabeca: '#ffd166', peito: '#ef476f', escudo: '#8ecae6' } as const;
 
@@ -49,6 +50,7 @@ export class Hud {
       </div>
       <div class="toque-hint" data-el="toqueHint">Toque!</div>
     `;
+    aplicarDesignSystem(this.raiz);
     container.appendChild(this.raiz);
     this.raiz.querySelectorAll<HTMLElement>('[data-el]').forEach((e) => (this.el[e.dataset.el!] = e));
     this.el.sair.addEventListener('click', (e) => {
@@ -208,6 +210,7 @@ export function comparacaoHtml(a: Stats, b: Stats, nomeB: string): string {
   const linhas: Array<[keyof Stats, string, string]> = [
     ['defesa', 'escudo', 'Defesa'],
     ['velocidade', 'cavalo', 'Velocidade'],
+    ['arrancada', 'arrancada', 'Arrancada'],
     ['ataque', 'forca', 'Ataque'],
   ];
   const max = Math.max(20, ...linhas.flatMap(([k]) => [a[k], b[k]]));

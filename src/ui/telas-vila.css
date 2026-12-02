@@ -1,3 +1,4 @@
+@layer legacy {
 /* Camadas: #fundo (pintura) < #game-canvas (cavaleiro 3D) < #ui (painéis). */
 #game-canvas {
   position: relative;
@@ -32,7 +33,7 @@
   display: none;
 }
 
-/* Vila: cena 3:2 que cobre a altura toda e rola para os lados quando sobra.
+/* Vila: cena 16:9 que cobre a altura toda e rola para os lados quando sobra.
    Em tela muito larga, amplia no máximo 15% além da altura (corta só um pouco
    da rua embaixo) e o que sobrar dos lados mostra a pintura desfocada. */
 #fundo.vila {
@@ -68,8 +69,8 @@
   position: relative;
   flex: none;
   margin: 0 auto;
-  height: max(100dvh, min(66.667vw, 115dvh));
-  aspect-ratio: 3 / 2;
+  height: max(100dvh, min(56.25vw, 115dvh));
+  aspect-ratio: 16 / 9;
   box-shadow: 0 0 60px 20px rgba(0, 0, 0, 0.45);
 }
 
@@ -289,8 +290,6 @@
   gap: 12px;
   margin: 10px 0 4px;
   padding: 10px 12px;
-  border-radius: 6px;
-  background: var(--tinta-2);
 }
 
 .ficha-menu div {
@@ -402,20 +401,16 @@
 @media (prefers-reduced-motion: reduce) { .loja-fala-pontos { animation: none !important; } .loja-rosto { transition: none; } }
 .loja-assinatura { position: absolute; bottom: 4%; left: 24px; width: min(400px, 30vw); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid #ad8548; border-radius: 8px; background: #352112ed; color: #f7e6c2; box-shadow: 0 5px 20px #0004; font: 600 clamp(13px, 1.2vw, 17px)/1.3 Georgia, serif; }
 .loja-assinatura img { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #c5a362; object-fit: cover; }
-#telas.loja-cena .loja-catalogo { --tinta: #3b2b1d; --tinta-2: #78553213; --papel: #38291d; --papel-2: #66503d; --ouro: #815516; --acento: #8d4625; --verde: #2e6836; position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); bottom: max(18px, env(safe-area-inset-bottom)); right: 18px; left: auto; width: min(470px, 38vw); max-height: none; margin: 0; padding: 20px; overflow-y: auto; border: 5px double #795532; border-radius: 9px; color: var(--papel); background: radial-gradient(ellipse at 30% 15%, #fff4d2a0, transparent 70%), #e6d2a7; box-shadow: 0 10px 35px #1b100b66, inset 0 0 36px #80532530; backdrop-filter: none; scrollbar-color: #a48450 #e5d2aa; }
+#telas.loja-cena .loja-catalogo { position: absolute; z-index: 3; top: max(18px, env(safe-area-inset-top)); bottom: max(18px, env(safe-area-inset-bottom)); right: 18px; left: auto; width: min(470px, 38vw); max-height: none; margin: 0; padding: 20px; overflow-y: auto;
+}
 .loja-catalogo .painel-topo { gap: 10px; }
 .loja-catalogo .painel-topo h2 { font-size: clamp(20px, 2.1vw, 28px); }
 .loja-catalogo .botao { border-color: #88643970; }
-.loja-catalogo .botao.principal { color: #fff3d6; background: #8d4625; }
 .loja-catalogo .botao.sem-moedas { border-style: dashed; background: #86643d18; color: #70523a; cursor: pointer; }
-.loja-catalogo .abas-equipamento { background: #6f4a2319; }
-.loja-catalogo .abas-equipamento .aba.ativa { background: #b48b3b28; }
 .loja-catalogo .item { gap: 9px; padding: 10px 8px; border: 1px solid #87634327; border-radius: 6px; }
-.loja-catalogo .item:hover { background: #fff5da77; }
 .loja-catalogo .item-info strong { font-size: 0.9rem; }
 .loja-catalogo .item-info { min-width: 0; overflow-wrap: anywhere; }
 .loja-catalogo .tag-provando { display: block; margin: 2px 0; font-style: normal; }
-.loja-catalogo .amostra { background: #47321e1c; }
 .loja-catalogo .cat-loja { gap: 7px; padding: 8px 4px; border: 1px solid #87634330; }
 .loja-catalogo .cat-loja .botao { min-width: 30px; padding-inline: 8px; }
 .loja-catalogo .cat-loja span { font-size: 0.72rem; }
@@ -643,9 +638,6 @@
   gap: 12px;
   margin: 14px 0 12px;
   padding: 10px 12px;
-  border: 1px solid rgba(232, 197, 71, 0.25);
-  border-radius: 6px;
-  background: linear-gradient(90deg, rgba(232, 197, 71, 0.1), rgba(232, 197, 71, 0));
 }
 
 .seta-liga {
@@ -763,6 +755,19 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  cursor: grab;
+}
+
+.trofeu-palco .trofeu-3d:active { cursor: grabbing; }
+.trofeu-ajuda {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.75;
+  pointer-events: none;
 }
 
 .cerimonia-trofeu {
@@ -912,4 +917,22 @@
   .trofeu-detalhe {
     grid-template-columns: 1fr;
   }
+}
+
+/* Physical residence: let clicks reach the 3D room outside its controls. */
+#telas.residencia { display:block; padding:0; pointer-events:none; background:none; overflow:hidden; }
+.residencia-topo { position:absolute; inset:20px 24px auto; display:flex; align-items:center; gap:18px; pointer-events:auto; padding:14px 18px;
+}
+.residencia-topo h2 { margin:0; font-family:Georgia,serif; }
+.residencia-topo .moedas { margin-left:auto; }
+.residencia-topo span { font-size:12px; color:#cbbb99; }
+#telas .residencia-painel { position:absolute; right:24px; top:116px; width:310px; max-height:calc(100vh - 145px); overflow:auto; display:grid; gap:12px; pointer-events:auto; padding:18px;
+}
+.residencia-painel h3, .residencia-painel p { margin:0; }
+.residencia-painel p { font-size:13px; line-height:1.5; color:#d3c5ac; }
+.residencia-painel label { display:grid; gap:8px; font-size:12px; }
+.residencia-painel select { width:100%; padding:10px;
+}
+.residencia-painel [data-residencia-status]:empty { display:none; }
+
 }

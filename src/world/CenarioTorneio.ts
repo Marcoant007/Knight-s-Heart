@@ -3,39 +3,38 @@ import { Assets } from '../assets/Assets';
 import { ASSETS_ARENA } from '../data/arena';
 import { createSeededRandom } from '../utils/random';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ARENA_PROFILES, type ArenaProfile } from '../data/ambientes';
 
 /** Static scenery stays outside the jousting lanes and has no physics colliders. */
 export class CenarioTorneio {
   readonly raiz = new THREE.Group();
-  readonly publico: THREE.LOD[] = [];
+  readonly publico: THREE.Group[] = [];
   readonly rainha = new THREE.Object3D();
   readonly stats = { espectadores: 0, setores: 0 };
   private readonly recursos = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
   private readonly rng = createSeededRandom(57);
   private readonly panos = new Map<string, THREE.MeshStandardMaterial>();
   private readonly geometriasPublico = new Map<string, THREE.BufferGeometry>();
-  private readonly materiaisPublico = new Map<THREE.Material, THREE.Material>();
-  private readonly tempo = { value: 0 };
+  private readonly materiaisPublico = new Map<string, THREE.Material>();
   private readonly madeira = this.mat('#63442c', 0.9);
   private readonly madeiraClara = this.mat('#926f47', 0.92);
   private readonly pedra = this.mat('#b09b7b', 0.95);
 
-  constructor(private readonly comprimento: number) {
+  constructor(_comprimento: number, private readonly perfil: ArenaProfile = ARENA_PROFILES.ROYAL) {
     this.raiz.name = 'cenario_torneio';
     for (const [mat, tipo] of [[this.pedra, 'pedra'], [this.madeira, 'madeira'], [this.madeiraClara, 'madeira']] as const) {
       const tex = this.texturaEstrutural(tipo); mat.map = tex; mat.bumpMap = tex; mat.bumpScale = tipo === 'pedra' ? 0.045 : 0.018;
     }
-    this.arquibancadas(); this.camarote(); this.entorno(); this.aderecos(); this.mesclarEstruturas();
-  }
-
-  atualizar(camera: THREE.Camera): void {
-    this.tempo.value = performance.now() / 1000;
-    for (const setor of this.publico) setor.update(camera);
+    this.arquibancadas();
+    if (perfil.realeza) this.camarote();
+    this.mesclarEstruturas();
   }
 
   dispose(): void {
     this.raiz.traverse((o) => { if (o instanceof THREE.InstancedMesh) o.dispose(); });
     for (const recurso of this.recursos) recurso.dispose();
+    this.recursos.clear(); this.geometriasPublico.clear(); this.materiaisPublico.clear();
+    this.raiz.clear();
     this.raiz.removeFromParent();
   }
 
@@ -67,55 +66,73 @@ export class CenarioTorneio {
   private arquibancadas(): void {
     const setorComprimento = 6.5;
     for (const lado of [-1, 1]) for (let setor = -7; setor <= 7; setor++) {
+      if (this.perfil && !this.perfil.setores.includes(setor)) continue;
       const z = setor * setorComprimento;
-      if (lado === -1 && Math.abs(z) < 7) continue;
-      const grupo = new THREE.Group(); grupo.position.set(lado * 10.3, 0, z); this.raiz.add(grupo);
-      const lugares: { x: number; y: number; z: number; escala: number; mulher: boolean; rot: number }[] = [];
-      for (let fila = 0; fila < 4; fila++) {
-        const x = lado * fila * 1.05, y = 0.20 + fila * 0.62;
-        this.caixa(1.05, y, 6.25, x, y / 2, 0, this.madeira, grupo);
+      if (lado === -1 && Math.abs(z) < 7 && (!this.perfil || this.perfil.realeza)) continue;
+      const grupo = new THREE.Group(); grupo.position.set(lado * (10.3 + (this.perfil?.recuo ?? 0)), 0, z); this.raiz.add(grupo);
+      const lugares: { x: number; y: number; z: number; escala: number; mulher: boolean; rot: number; roupa: number }[] = [];
+      for (let fila = 0; fila < (this.perfil?.filas ?? 4); fila++) {
+        const x = lado * fila * 1.25, y = 0.20 + fila * 0.66;
+        this.caixa(1.25, y, 6.25, x, y / 2, 0, this.madeira, grupo);
         this.caixa(0.34, 0.09, 6.2, x + lado * 0.15, y + 0.57, 0, this.madeiraClara, grupo);
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 5; i++) {
           if (this.rng() < 0.10) continue;
-          lugares.push({ x, y, z: -2.65 + i * 1.06 + (this.rng() - 0.5) * 0.12, escala: 1.28 + this.rng() * 0.13, mulher: this.rng() < 0.45, rot: -lado * Math.PI / 2 + (this.rng() - 0.5) * 0.13 });
+          lugares.push({ x, y, z: -2.52 + i * 1.26 + (this.rng() - 0.5) * 0.08, escala: 1.24 + this.rng() * 0.17, mulher: this.rng() < 0.48, rot: -lado * Math.PI / 2 + (this.rng() - 0.5) * 0.22, roupa: Math.floor(this.rng() * 8) });
         }
       }
-      const lod = new THREE.LOD(); lod.autoUpdate = false;
-      const montar = (baixo: boolean) => {
+      const montar = () => {
         const nivel = new THREE.Group();
         for (const mulher of [false, true]) {
-          const caminho = mulher ? (baixo ? ASSETS_ARENA.camponesaLod : ASSETS_ARENA.camponesa) : (baixo ? ASSETS_ARENA.plebeusLod : ASSETS_ARENA.plebeus);
+          const caminho = mulher ? ASSETS_ARENA.camponesa : ASSETS_ARENA.plebeus;
           const modelo = Assets.estatua(caminho); modelo.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(modelo);
           const pessoas = lugares.filter((l) => l.mulher === mulher);
+          let malha = 0;
           modelo.traverse((o) => {
             if (!(o instanceof THREE.Mesh) || !pessoas.length) return;
+            const numeroMalha = malha++;
             const chave = `${caminho}:${o.geometry.uuid}`;
             let geo = this.geometriasPublico.get(chave);
             if (!geo) {
               const nova = o.geometry.clone() as THREE.BufferGeometry; nova.applyMatrix4(o.matrixWorld);
+              // Garment regions only: faces, hair, hands and cream sleeves retain their source color.
+              const pos = nova.getAttribute('position'), mascara = new Float32Array(pos.count);
+              const faixa = (y: number, a: number, b: number, c: number, d: number) => THREE.MathUtils.smoothstep(y, a, b) * (1 - THREE.MathUtils.smoothstep(y, c, d));
+              for (let i = 0; i < pos.count; i++) {
+                const y = (pos.getY(i) - box.min.y) / (box.max.y - box.min.y);
+                mascara[i] = Math.max(faixa(y, 0.61, 0.63, 0.75, 0.78), mulher ? faixa(y, 0.12, 0.16, 0.42, 0.46) : faixa(y, 0.17, 0.20, 0.33, 0.36));
+              }
+              nova.setAttribute('clothMask', new THREE.BufferAttribute(mascara, 1));
               this.recursos.add(nova); this.geometriasPublico.set(chave, nova); geo = nova;
             }
-            const prepararMaterial = (origem: THREE.Material) => {
-              const pronto = this.materiaisPublico.get(origem); if (pronto) return pronto;
+            const prepararMaterial = (origem: THREE.Material, indice = 0) => {
+              const chaveMaterial = `${mulher}:${numeroMalha}:${indice}`;
+              const pronto = this.materiaisPublico.get(chaveMaterial); if (pronto) return pronto;
               const mat = origem.clone();
               mat.onBeforeCompile = (shader) => {
-                shader.uniforms.tempoTorcida = this.tempo;
-                shader.vertexShader = 'uniform float tempoTorcida;\n' + shader.vertexShader;
+                shader.vertexShader = 'attribute float clothMask; varying float vClothMask;\n' + shader.vertexShader;
                 shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
                   #include <begin_vertex>
-                  #ifdef USE_INSTANCING
-                  float fase = instanceMatrix[3].z * 2.3 + instanceMatrix[3].x * 1.7;
-                  transformed.x += sin(tempoTorcida * 0.85 + fase) * 0.009 * smoothstep(0.4, 0.95, position.y);
+                  vClothMask = clothMask;
+                `);
+                shader.fragmentShader = 'varying float vClothMask;\n' + shader.fragmentShader;
+                shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `
+                  #ifdef USE_COLOR
+                  vec3 lumaWeights = vec3(0.2126, 0.7152, 0.0722);
+                  float luma = dot(diffuseColor.rgb, lumaWeights);
+                  float mask = vClothMask * (1.0 - smoothstep(0.30, 0.52, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b)));
+                  mask *= step(0.01, distance(vColor.rgb, vec3(1.0)));
+                  vec3 dye = vColor.rgb / max(dot(vColor.rgb, lumaWeights), 0.05);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, luma * dye, 0.85), mask);
                   #endif
                 `);
               };
-              mat.customProgramCacheKey = () => 'torcida-medieval-1';
-              this.recursos.add(mat); this.materiaisPublico.set(origem, mat); return mat;
+              mat.customProgramCacheKey = () => 'torcida-roupas-2';
+              this.recursos.add(mat); this.materiaisPublico.set(chaveMaterial, mat); return mat;
             };
             const materiais = Array.isArray(o.material) ? o.material.map(prepararMaterial) : prepararMaterial(o.material);
             const instancias = new THREE.InstancedMesh(geo, materiais, pessoas.length);
-            instancias.name = baixo ? 'torcida_lod' : 'torcida_detalhada';
+            instancias.name = 'torcida_detalhada';
             const obj = new THREE.Object3D();
             for (let i = 0; i < pessoas.length; i++) {
               const p = pessoas[i], s = p.escala / (box.max.y - box.min.y);
@@ -123,27 +140,30 @@ export class CenarioTorneio {
               const centro = new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2).multiplyScalar(s).applyAxisAngle(new THREE.Vector3(0, 1, 0), p.rot);
               obj.position.set(p.x - centro.x, p.y - centro.y, p.z - centro.z);
               obj.updateMatrix(); instancias.setMatrixAt(i, obj.matrix);
-              const tom = 0.86 + ((i * 17) % 19) / 100;
-              instancias.setColorAt(i, new THREE.Color(tom, tom * 0.98, tom * 0.94));
+              const paleta = ['#ffffff', '#416b95', '#8d3536', '#42654c', '#99713a', '#67507c', '#394454', '#9b5943'];
+              instancias.setColorAt(i, new THREE.Color(paleta[p.roupa]));
             }
             instancias.receiveShadow = true; instancias.castShadow = false;
-            instancias.computeBoundingSphere(); nivel.add(instancias);
+            // Bounds include every instance, so normal frustum culling cannot hide a visible seat.
+            instancias.computeBoundingBox(); instancias.computeBoundingSphere(); nivel.add(instancias);
           });
         }
         return nivel;
       };
-      lod.addLevel(montar(false), 0); lod.addLevel(montar(true), 9.5);
-      grupo.add(lod); this.publico.push(lod);
+      // Keep the same geometry/material at every distance. Switching a whole stand
+      // at once made its spectators visibly change while the rider approached.
+      const publico = montar(); publico.name = `publico_${lado}_${setor}`;
+      grupo.add(publico); this.publico.push(publico);
       this.stats.espectadores += lugares.length; this.stats.setores++;
       // Timber frame, braces, linen roof and valance around each stand section.
-      for (const dx of [-0.42, 3.8]) for (const dz of [-3.1, 3.1]) {
+      for (const dx of [-0.42, 4.4]) for (const dz of [-3.1, 3.1]) {
         this.caixa(0.16, 5.2, 0.16, lado * dx, 2.6, dz, this.madeira, grupo);
       }
-      this.caixa(4.6, 0.16, 0.18, lado * 1.7, 5.05, -3.1, this.madeira, grupo);
-      this.caixa(4.6, 0.16, 0.18, lado * 1.7, 5.05, 3.1, this.madeira, grupo);
-      const pano = this.tecido(lado < 0 ? '#833e35' : '#3d5968');
-      const teto = this.mesh(new THREE.PlaneGeometry(4.8, 6.4, 8, 8), pano, grupo);
-      teto.rotation.x = -Math.PI / 2; teto.rotation.y = lado * 0.12; teto.position.set(lado * 1.7, 5.15, 0);
+      this.caixa(5.2, 0.16, 0.18, lado * 2, 5.05, -3.1, this.madeira, grupo);
+      this.caixa(5.2, 0.16, 0.18, lado * 2, 5.05, 3.1, this.madeira, grupo);
+      const pano = this.tecido(this.perfil?.tecido ?? (lado < 0 ? '#833e35' : '#3d5968'));
+      const teto = this.mesh(new THREE.PlaneGeometry(5.4, 6.4, 8, 8), pano, grupo);
+      teto.rotation.x = -Math.PI / 2; teto.rotation.y = lado * 0.12; teto.position.set(lado * 2, 5.15, 0);
       this.mesh(new THREE.PlaneGeometry(6.4, 0.45), pano, grupo).position.set(lado * -0.65, 4.75, 0);
       const saia = grupo.children.at(-1)!; saia.rotation.y = -lado * Math.PI / 2;
       // Decorative apron faces the track, concealing the square risers.
@@ -159,7 +179,7 @@ export class CenarioTorneio {
     for (const x of [-4.15, 4.15]) for (const z of [-1.9, 1.9]) {
       this.caixa(0.23, 4.7, 0.23, x, 3.5, z, this.madeira, g);
     }
-    const veludo = this.mat('#743137', 0.95), ouro = this.mat('#b89a53', 0.48, 0.7);
+    const veludo = this.mat(this.perfil?.tecido ?? '#743137', 0.95), ouro = this.mat(this.perfil?.destaque ?? '#b89a53', 0.48, 0.7);
     this.caixa(8.8, 0.3, 4.9, 0, 5.8, 0, this.madeira, g);
     const telhado = this.mesh(new THREE.ConeGeometry(5.2, 1.5, 4), veludo, g);
     telhado.rotation.y = Math.PI / 4; telhado.scale.z = 0.58; telhado.position.y = 6.6;
@@ -170,6 +190,8 @@ export class CenarioTorneio {
     }
     const rainha = this.modelo(ASSETS_ARENA.rainha, 1.6);
     rainha.position.set(1, 1.4, 0); this.rainha.add(rainha); g.add(this.rainha);
+    const rei = this.modelo(ASSETS_ARENA.rei, 1.6);
+    rei.position.set(-1, 1.4, 0); g.add(rei);
     for (const x of [-3.1, 3.1]) {
       const guarda = this.modelo(ASSETS_ARENA.guarda, 2);
       guarda.position.set(x, 1.4, 0.4); g.add(guarda);
@@ -182,48 +204,6 @@ export class CenarioTorneio {
     for (let i = 0; i < 5; i++) this.caixa(2.5, 0.27 * (i + 1), 0.5, 0, 0.135 * (i + 1), -4.5 + i * 0.5, this.madeira, g);
   }
 
-  private entorno(): void {
-    // Rails and pegs define the paddock; all remain outside |x| <= 6.
-    for (const lado of [-1, 1]) {
-      for (let z = -53; z <= 53; z += 3) {
-        this.caixa(0.13, 1.15, 0.13, lado * 7.3, 0.575, z, this.madeira);
-      }
-      for (const y of [0.5, 1.03]) this.caixa(0.09, 0.12, 108, lado * 7.3, y, 0, this.madeiraClara);
-      const muro = this.mesh(new THREE.BoxGeometry(0.65, 2.2, 148), this.pedra);
-      muro.position.set(lado * 22, 1.1, 0);
-      for (let z = -72; z <= 72; z += 6) this.caixa(0.95, 2.6, 0.8, lado * 22, 1.3, z, this.pedra);
-      for (let z = -70; z <= 70; z += 12) {
-        const bandeira = this.mesh(new THREE.PlaneGeometry(1.5, 2.7), this.tecido(lado < 0 ? '#833e35' : '#3d5968'));
-        bandeira.position.set(lado * 21.6, 3.3, z); bandeira.rotation.y = -lado * Math.PI / 2;
-      }
-    }
-    const vila = this.modelo(ASSETS_ARENA.vila, 25);
-    vila.name = 'vila_ao_fundo'; vila.position.set(0, -3.4, -118); this.raiz.add(vila);
-    for (const lado of [-1, 1]) for (const z of [-32, 32]) {
-      const bairro = this.modelo(ASSETS_ARENA.vilaLod, 20);
-      bairro.position.set(lado * 65, -2.6, z); bairro.rotation.y = lado * Math.PI / 2;
-      this.raiz.add(bairro);
-    }
-    // Wooden braces give the towers and stands a consistent carpentry language.
-    for (const lado of [-1, 1]) for (let z = -34; z <= 34; z += 6.5) {
-      const trave = this.caixa(0.12, 1.5, 0.12, lado * 9.6, 3.9, z, this.madeira);
-      trave.rotation.z = lado * 0.65;
-    }
-  }
-
-  private aderecos(): void {
-    for (const lado of [-1, 1]) for (let i = 0; i < 3; i++) {
-      const tenda = this.modelo(ASSETS_ARENA.tenda, 4.1);
-      tenda.position.set(lado * (11 + i * 5), 0, this.comprimento / 2 + 10);
-      tenda.rotation.y = Math.PI; this.raiz.add(tenda);
-      const carro = this.modelo(ASSETS_ARENA.carroca, 1.15);
-      carro.position.set(lado * 17, 0, -46 + i * 12); carro.rotation.y = i * 0.4; this.raiz.add(carro);
-      for (let j = 0; j < 2; j++) {
-        const barril = this.modelo(ASSETS_ARENA.barril, 0.85);
-        barril.position.set(lado * (8.5 + j * 0.8), 0, 43 + i * 3); this.raiz.add(barril);
-      }
-    }
-  }
 
   private tecido(cor: string): THREE.MeshStandardMaterial {
     const pronto = this.panos.get(cor); if (pronto) return pronto;

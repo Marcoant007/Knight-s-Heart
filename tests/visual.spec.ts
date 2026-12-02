@@ -31,6 +31,22 @@ async function tocar(page: Page, mobile: boolean): Promise<void> {
   else await page.keyboard.press('Space');
 }
 
+async function acelerarNoRitmo(page: Page, mobile: boolean): Promise<number> {
+  const { aceleracao } = await (await page.request.get('/config/balanceamento.json')).json();
+  const alvo = (aceleracao.faixaVerdeInicio + aceleracao.faixaVerdeFim) / 2;
+  const inicio = Date.now();
+  let velocidadeMax = 0;
+  let estado = await diag(page);
+  // React to the real gauge instead of repeatedly overfilling it into the braking zone.
+  while (estado.estado === 'carga' && Date.now() - inicio < 20_000) {
+    if (estado.medidor < alvo) await tocar(page, mobile);
+    await page.waitForTimeout(80);
+    estado = await diag(page);
+    velocidadeMax = Math.max(velocidadeMax, estado.velocidadeKmh);
+  }
+  return velocidadeMax;
+}
+
 test('menu renderiza e o treino é jogável do início ao fim com entrada real', async ({ page }, info) => {
   test.setTimeout(60_000);
   const mobile = info.project.name.includes('mobile');
@@ -42,16 +58,10 @@ test('menu renderiza e o treino é jogável do início ao fim com entrada real',
   await info.attach('menu', { body: await page.screenshot(), contentType: 'image/png' });
 
   await page.getByRole('button', { name: 'Treino no quintain' }).click();
-  await expect.poll(async () => (await diag(page)).estado, { timeout: 8000 }).toBe('carga');
+  // React to the actual start promptly; default polling can miss the reaction window.
+  await expect.poll(async () => (await diag(page)).estado, { timeout: 8000, intervals: [20, 40] }).toBe('carga');
 
-  // Toca no ritmo até a mira abrir.
-  const inicio = Date.now();
-  let velocidadeMax = 0;
-  while ((await diag(page)).estado === 'carga' && Date.now() - inicio < 20_000) {
-    await tocar(page, mobile);
-    velocidadeMax = Math.max(velocidadeMax, (await diag(page)).velocidadeKmh);
-    await page.waitForTimeout(150);
-  }
+  const velocidadeMax = await acelerarNoRitmo(page, mobile);
   expect(velocidadeMax).toBeGreaterThan(25);
   await info.attach('carga', { body: await page.screenshot(), contentType: 'image/png' });
 
@@ -66,7 +76,9 @@ test('menu renderiza e o treino é jogável do início ao fim com entrada real',
   else await page.mouse.click(caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2);
   await info.attach('mira', { body: await page.screenshot(), contentType: 'image/png' });
 
-  await expect.poll(async () => (await diag(page)).estado, { timeout: 15_000 }).toBe('fim');
+  // GPU tracing and first-use impact shaders can make wall time exceed the
+  // clamped simulation clock; still require the actual final state and result UI.
+  await expect.poll(async () => (await diag(page)).estado, { timeout: 30_000 }).toBe('fim');
   await expect(page.getByRole('button', { name: 'Treinar de novo' })).toBeVisible({ timeout: 5000 });
   await info.attach('resultado', { body: await page.screenshot(), contentType: 'image/png' });
   expect(erros).toEqual([]);
@@ -98,21 +110,20 @@ test('mira: clicar no centro do elmo desenhado acerta a cabeça, mesmo tarde (al
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.setState('liga'));
   await expect.poll(async () => (await diag(page)).estado, { timeout: 10_000 }).toBe('carga');
-  const inicio = Date.now();
-  while ((await diag(page)).estado === 'carga' && Date.now() - inicio < 20_000) {
-    await page.keyboard.press('Space');
-    await page.waitForTimeout(120);
-  }
+  await acelerarNoRitmo(page, false);
   await expect.poll(async () => (await diag(page)).estado).toBe('mira');
   // Espera o fim da mira: é quando o alvo anda mais rápido na tela.
-  await expect.poll(async () => (await diag(page)).miraProgresso, { timeout: 10_000 }).toBeGreaterThan(0.6);
+  await page.waitForFunction(() => {
+    const d = window.__THREE_GAME_DIAGNOSTICS__!;
+    return d.estado === 'mira' && d.miraProgresso > 0.6 && d.miraProgresso < 0.85;
+  }, null, { timeout: 10_000, polling: 'raf' });
   const centro = page.locator('svg.mira g[data-zona="cabeca"] .alvo-centro');
   const caixa = await centro.boundingBox();
   expect(caixa).not.toBeNull();
   await page.mouse.move(caixa!.x + caixa!.width / 2, caixa!.y + caixa!.height / 2);
   await page.mouse.down();
   await page.mouse.up();
-  await expect.poll(async () => (await diag(page)).ultimoGolpe?.zona ?? null, { timeout: 8000 }).toBe('cabeca');
+  await expect.poll(async () => (await diag(page)).ultimoGolpe?.zona ?? null, { timeout: 8000, intervals: [16, 32, 50] }).toBe('cabeca');
   expect(erros).toEqual([]);
 });
 

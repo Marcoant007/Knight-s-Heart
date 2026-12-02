@@ -1,0 +1,6 @@
+/** Calibrated in head-socket metres. Decorations never define the skull size. */
+export const AJUSTES_ELMOS_CORPO: Record<string, { escala: [number,number,number]; posicao: [number,number,number]; limiteX?: [number,number] }> = {
+  noxariel: { escala:[1.37,1.15,1.37], posicao:[-0.027,-0.04,-0.04], limiteX:[-0.10,0.12] },
+  salvador: { escala:[1.60,1.12,1.50], posicao:[0,0.04,0.09], limiteX:[-0.10,0.10] },
+  vagabundo: { escala:[1,1,1], posicao:[0,0,0.02] },
+};

@@ -5,7 +5,7 @@
  * (cor + variante); quando houver GLB otimizado, use { tipo: 'glb', caminho }.
  */
 import { cfg } from '../config/balanceamento';
-import { ACABAMENTOS, DESCRICOES_CAVALO, FORMAS, ITENS_POR_CATEGORIA, modeloDaForma, PELAGENS_LOJA, primeiraForma } from './catalogo';
+import { ACABAMENTOS, FORMAS, ITENS_POR_CATEGORIA, modeloDaForma, PELAGENS_LOJA, primeiraForma } from './catalogo';
 import { CATEGORIAS, LIGAS_POR_CATEGORIA } from './ligas';
 import type { Heraldica } from './oponentes';
 export type Slot = 'cavalo' | 'lanca' | 'armadura' | 'elmo' | 'escudo';
@@ -20,7 +20,13 @@ export const NOME_SLOT: Record<Slot, string> = {
   escudo: 'Escudo',
 };
 
-export type Stats = { ataque: number; defesa: number; velocidade: number };
+/**
+ * ataque (lança), defesa (armadura/elmo/escudo), velocidade (máxima do cavalo)
+ * e arrancada (quanto o cavalo sai e acelera; o peso demais tira arrancada).
+ */
+export type Stats = { ataque: number; defesa: number; velocidade: number; arrancada: number };
+
+export const STATS_ZERO: Stats = { ataque: 0, defesa: 0, velocidade: 0, arrancada: 0 };
 
 export type ModeloRef =
   | { tipo: 'placeholder'; cor: string; detalhe: string; variante: number; formaEscudo?: number; formaArmadura?: number }
@@ -52,7 +58,22 @@ export type Item = {
   ligaMinima: number;
   /** Categoria de liga (0 a 15) do catálogo; itens iniciais não têm. */
   categoria?: number;
+  /** Armadura, elmo, escudo e lança: peso (1 a 10). Lança pesada = mira lenta; corpo pesado = menos arrancada. */
+  peso?: number;
+  /** Cavalo: quanto peso (armadura + elmo + escudo) ele leva sem perder arrancada. */
+  carga?: number;
+  /** Cavalo: perfil (Corredor, Corcel, Destrier). */
+  perfil?: PerfilCavalo;
 };
+
+export type PerfilCavalo = 'corredor' | 'corcel' | 'destrier';
+/** Os 3 cavalos de cada categoria, nesta ordem. vel/arr multiplicam o atributo do degrau. */
+export const PERFIS_CAVALO: Record<PerfilCavalo, { nome: string; descricao: string; vel: number; arr: number; defesa: number }> = {
+  corredor: { nome: 'Corredor', descricao: 'Arranca muito rápido, mas leva pouco peso.', vel: 0.85, arr: 1.4, defesa: 0 },
+  corcel: { nome: 'Corcel', descricao: 'Equilibrado na largada e na carga.', vel: 1, arr: 1, defesa: 0 },
+  destrier: { nome: 'Destrier', descricao: 'Lento para sair, mas leva armadura pesada e bate forte.', vel: 1.15, arr: 0.65, defesa: 0.1 },
+};
+export const ORDEM_PERFIS: PerfilCavalo[] = ['corredor', 'corcel', 'destrier'];
 
 const ph = (cor: string, detalhe: string, variante: number): ModeloRef => ({ tipo: 'placeholder', cor, detalhe, variante });
 
@@ -71,44 +92,80 @@ export const ESCALA_ELMO_BLOCOS_TALOS = 0.74;
 
 /** Itens iniciais (grátis, já vêm com todo cavaleiro). O resto vem do catálogo. */
 const INICIAIS: Item[] = [
-  { id: 'cavalo-baio', slot: 'cavalo', nome: 'Baio de Estábulo', descricao: 'Firme, mas sem pressa.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 0, velocidade: 10 }, modelo: cavaloGlb('#a8703f') },
-  { id: 'lanca-freixo', slot: 'lanca', nome: 'Lança de Freixo', descricao: 'Madeira simples de treino.', preco: 0, ligaMinima: 0, stats: { ataque: 10, defesa: 0, velocidade: 0 }, modelo: ph('#c9a46a', '#6b4a2b', 0) },
-  { id: 'armadura-gibao', slot: 'armadura', nome: 'Armadura de Origem', descricao: 'Aço negro com cruzes douradas.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 6, velocidade: 0 }, modelo: ph('#8d8576', '#5c5346', 0) },
+  { id: 'cavalo-baio', slot: 'cavalo', nome: 'Baio de Estábulo', descricao: 'Firme, mas sem pressa.', preco: 0, ligaMinima: 0, carga: 15, perfil: 'corcel', stats: { ataque: 0, defesa: 0, velocidade: 10, arrancada: 10 }, modelo: cavaloGlb('#a8703f') },
+  { id: 'lanca-freixo', slot: 'lanca', nome: 'Lança de Freixo', descricao: 'Madeira simples de treino.', preco: 0, ligaMinima: 0, peso: 4, stats: { ataque: 10, defesa: 0, velocidade: 0, arrancada: 0 }, modelo: ph('#c9a46a', '#6b4a2b', 0) },
+  { id: 'armadura-gibao', slot: 'armadura', nome: 'Armadura de Origem', descricao: 'Aço negro com cruzes douradas.', preco: 0, ligaMinima: 0, peso: 6, stats: { ataque: 0, defesa: 6, velocidade: 0, arrancada: 0 }, modelo: ph('#8d8576', '#5c5346', 0) },
   // Os 3 elmos iniciais: escolhe-se um na criação.
-  { id: 'elmo-capelo', slot: 'elmo', nome: 'Elmo de Origem', descricao: 'Negro e dourado, viseira fechada.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#3a3530', '#c9a227', 0) },
-  { id: 'elmo-cruzado', slot: 'elmo', elmoDeCorpo: 'salvador', nome: 'Elmo de Cruzado', descricao: 'Fechado e de topo reto.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#9aa0a6', '#7c2f2f', 0) },
-  { id: 'elmo-escudeiro', slot: 'elmo', elmoDeCorpo: 'vagabundo', nome: 'Elmo de Escudeiro', descricao: 'Simples, leve e honesto.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#7d7466', '#4a3b2a', 0) },
-  { id: 'escudo-tabua', slot: 'escudo', nome: 'Escudo de Tábua', descricao: 'Madeira com reforço de couro.', preco: 0, ligaMinima: 0, stats: { ataque: 0, defesa: 2, velocidade: 0 }, modelo: ph('#8a6a45', '#e8e1d0', 0) },
+  { id: 'elmo-capelo', slot: 'elmo', nome: 'Elmo de Origem', descricao: 'Negro e dourado, máscara recortada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#3a3530', '#c9a227', 0) },
+  { id: 'elmo-cruzado', slot: 'elmo', elmoDeCorpo: 'salvador', nome: 'Elmo de Cruzado', descricao: 'Fechado, com crista e proteção facial.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#9aa0a6', '#7c2f2f', 0) },
+  { id: 'elmo-escudeiro', slot: 'elmo', elmoDeCorpo: 'vagabundo', nome: 'Elmo de Escudeiro', descricao: 'Simples, leve e honesto.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#7d7466', '#4a3b2a', 0) },
+  { id: 'escudo-tabua', slot: 'escudo', nome: 'Escudo de Tábua', descricao: 'Madeira com reforço de couro.', preco: 0, ligaMinima: 0, peso: 4, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#8a6a45', '#e8e1d0', 0) },
 ];
 
 /** Atributo principal de cada slot e a chave do preço no balanceamento. */
 const ATRIBUTO: Record<Slot, keyof Stats> = { cavalo: 'velocidade', lanca: 'ataque', armadura: 'defesa', elmo: 'defesa', escudo: 'defesa' };
 const CHAVE_PRECO = { cavalo: 'precoCavalo', lanca: 'precoLanca', armadura: 'precoArmadura', elmo: 'precoElmo', escudo: 'precoEscudo' } as const;
+const CHAVE_PESO = { lanca: 'pesoBaseLanca', armadura: 'pesoBaseArmadura', elmo: 'pesoBaseElmo', escudo: 'pesoBaseEscudo' } as const;
+const CHAVE_CARGA = { corredor: 'cargaCorredor', corcel: 'cargaCorcel', destrier: 'cargaDestrier' } as const;
 
 /**
- * Item do catálogo: atributos e preço são calculados na hora a partir do
+ * Peso de uma peça: a base do slot menos a "leveza" da forma (o `extra.velocidade`
+ * da forma: +1 = leve, −2 = bem pesada). Mínimo 1.
+ */
+export function pesoDaForma(slot: Exclude<Slot, 'cavalo'>, leveza: number): number {
+  const e = cfg().equipamentos;
+  return Math.max(1, Math.round(e[CHAVE_PESO[slot]] - leveza * e.pesoPorPontoDeLeveza));
+}
+
+/**
+ * Item do catálogo: atributos, peso e preço são calculados na hora a partir do
  * balanceamento (assim mudar o JSON muda a loja inteira).
  * `ordem` = posição do item na escada do slot (0 = o mais fraco de todos).
  */
-function itemDoCatalogo(base: Omit<Item, 'stats' | 'preco'>, ordem: number, total: number, extra: Partial<Stats> = {}): Item {
-  return {
+function itemDoCatalogo(base: Omit<Item, 'stats' | 'preco' | 'peso' | 'carga'>, ordem: number, total: number, extra: Partial<Stats> = {}): Item {
+  const slot = base.slot;
+  const porCat = ITENS_POR_CATEGORIA[slot];
+  const k = ordem % porCat;
+  const leveza = extra.velocidade ?? 0;
+  const it: Item = {
     ...base,
     get stats(): Stats {
       const e = cfg().equipamentos;
       const t = Math.pow(total > 1 ? ordem / (total - 1) : 1, e.curvaStats);
-      const ini = e[`${base.slot}Inicial`];
-      const fim = e[`${base.slot}Final`];
-      const s: Stats = { ataque: 0, defesa: 0, velocidade: 0 };
-      s[ATRIBUTO[base.slot]] = Math.round(ini + (fim - ini) * t);
-      for (const k of ['ataque', 'defesa', 'velocidade'] as const) s[k] += extra[k] ?? 0;
+      const ini = e[`${slot}Inicial`];
+      const fim = e[`${slot}Final`];
+      const degrau = ini + (fim - ini) * t;
+      const s: Stats = { ...STATS_ZERO };
+      if (slot === 'cavalo') {
+        const p = PERFIS_CAVALO[base.perfil ?? 'corcel'];
+        s.velocidade = Math.round(degrau * p.vel);
+        s.arrancada = Math.round(degrau * p.arr);
+        s.defesa = Math.round(degrau * p.defesa);
+        return s;
+      }
+      // Pesado = atributo principal maior (bonusPorPeso por ponto acima da base do slot).
+      const peso = pesoDaForma(slot, leveza);
+      s[ATRIBUTO[slot]] = Math.round(degrau * (1 + (peso - e[CHAVE_PESO[slot]]) * e.bonusPorPeso));
+      // A "velocidade" da forma virou peso; ataque/defesa extras continuam somando.
+      s.ataque += extra.ataque ?? 0;
+      s.defesa += extra.defesa ?? 0;
       return s;
     },
     get preco(): number {
       const c = cfg();
       const vitoria = c.economia.moedasVitoria * (1 + c.economia.multiplicadorPorLiga * base.ligaMinima);
-      return Math.max(10, Math.round((c.equipamentos[CHAVE_PRECO[base.slot]] * vitoria) / 10) * 10);
+      // Dentro da categoria, o 1º item custa precoItemMaisBarato do preço cheio; o último, 100%.
+      const fracao = porCat > 1 ? k / (porCat - 1) : 1;
+      const escala = c.equipamentos.precoItemMaisBarato + (1 - c.equipamentos.precoItemMaisBarato) * fracao;
+      return Math.max(10, Math.round((c.equipamentos[CHAVE_PRECO[slot]] * vitoria * escala) / 10) * 10);
     },
   };
+  if (slot === 'cavalo') {
+    Object.defineProperty(it, 'carga', { enumerable: true, get: () => cfg().equipamentos[CHAVE_CARGA[base.perfil ?? 'corcel']] });
+  } else {
+    Object.defineProperty(it, 'peso', { enumerable: true, get: () => pesoDaForma(slot, leveza) });
+  }
+  return it;
 }
 
 function gerarCatalogo(): Item[] {
@@ -129,7 +186,8 @@ function gerarCatalogo(): Item[] {
         let extra: Partial<Stats> | undefined;
         if (slot === 'cavalo') {
           const pelagem = PELAGENS_LOJA[ordem % PELAGENS_LOJA.length];
-          base = { id, slot, nome: `${pelagem.nome} ${sufixo}`, descricao: DESCRICOES_CAVALO[k % DESCRICOES_CAVALO.length], ligaMinima, categoria: c, modelo: cavaloGlb(pelagem.cor) };
+          const perfil = ORDEM_PERFIS[k % ORDEM_PERFIS.length];
+          base = { id, slot, nome: `${PERFIS_CAVALO[perfil].nome} ${pelagem.nome} ${sufixo}`, descricao: PERFIS_CAVALO[perfil].descricao, ligaMinima, categoria: c, perfil, modelo: cavaloGlb(pelagem.cor) };
         } else {
           const formas = FORMAS[slot];
           const forma = formas[Math.min(formas.length - 1, primeiraForma(c, formas.length, nCat, porCat) + k)];
@@ -188,12 +246,38 @@ export function item(id: string): Item {
 }
 
 export function somarStats(ids: Iterable<string>): Stats {
-  const total: Stats = { ataque: 0, defesa: 0, velocidade: 0 };
+  const total: Stats = { ...STATS_ZERO };
   for (const id of ids) {
     const s = item(id).stats;
     total.ataque += s.ataque;
     total.defesa += s.defesa;
     total.velocidade += s.velocidade;
+    total.arrancada += s.arrancada;
   }
   return total;
+}
+
+/** O que o equipamento completo dá: atributos (arrancada já com a perda por peso), peso e carga. */
+export type Ficha = {
+  stats: Stats;
+  /** Peso de armadura + elmo + escudo. */
+  pesoCorpo: number;
+  /** Carga do cavalo. */
+  carga: number;
+  /** Peso da lança (deixa a mira lenta). */
+  pesoLanca: number;
+  /** Arrancada do cavalo antes da perda por peso. */
+  arrancadaCavalo: number;
+};
+
+export function fichaDoEquipamento(equipado: Record<Slot, string>): Ficha {
+  const c = cfg();
+  const stats = somarStats(SLOTS.map((s) => equipado[s]));
+  const pesoCorpo = (['armadura', 'elmo', 'escudo'] as const).reduce((soma, s) => soma + (item(equipado[s]).peso ?? 0), 0);
+  const carga = item(equipado.cavalo).carga ?? c.equipamentos.cargaCorcel;
+  const arrancadaCavalo = stats.arrancada;
+  const excesso = Math.max(0, pesoCorpo - carga);
+  const fator = Math.max(c.cavalo.arrancadaMinima, 1 - excesso * c.cavalo.perdaPorPesoExcedente);
+  stats.arrancada = Math.round(arrancadaCavalo * fator);
+  return { stats, pesoCorpo, carga, pesoLanca: item(equipado.lanca).peso ?? c.equipamentos.pesoBaseLanca, arrancadaCavalo };
 }

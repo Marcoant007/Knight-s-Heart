@@ -1,4 +1,14 @@
-/** Ícones SVG simples e originais, herdam a cor do texto (currentColor). */
+import coin from './design-system/assets/coin.svg';
+import trophy from './design-system/assets/trophy.svg';
+import shield from './design-system/assets/shield.svg';
+import swords from './design-system/assets/swords.svg';
+import lance from './design-system/assets/lance.svg';
+import speed from './design-system/assets/speed.svg';
+import lock from './design-system/assets/lock.svg';
+import check from './design-system/assets/check.svg';
+
+const KIT: Record<string, string> = { moeda: coin, trofeu: trophy, escudo: shield, forca: swords, lanca: lance, cavalo: speed, cadeado: lock, check };
+/** Kit icons first; retain the game's semantic icons where the kit has no equivalent. */
 const ICONES: Record<string, string> = {
   voz: '<path d="m4 9 4 0 5-4v14l-5-4H4V9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   elmo: '<path d="M5 11V9a7 7 0 0 1 14 0v9l-5 4H7l-2-4v-7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 11h14M12 11v10M5 16h7m3-2h2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
@@ -13,8 +23,19 @@ const ICONES: Record<string, string> = {
   trofeu: '<path d="M7 3h10v5a5 5 0 0 1-10 0V3z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 13h2v4h-2z"/><path d="M7 21v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2z"/>',
   coroa: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
   check: '<path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  /** Raio: arrancada. */
+  arrancada: '<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/>',
+  /** Estrela: renome. */
+  renome: '<path d="m12 2 3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8L12 2z"/>',
+  /** Peso de ferro: peso da peça. */
+  peso: '<path d="M9 7a3 3 0 0 1 6 0h3l3 14H3L6 7h3zm2 0h2a1 1 0 0 0-2 0z"/>',
+  /** Sela: carga do cavalo. */
+  carga: '<path d="M3 10c3 0 4-3 9-3s6 3 9 3v3c-3 0-4 2-9 2s-6-2-9-2v-3z"/><path d="M11 15h2v6h-2z"/>',
+  /** Saco de moedas: bolsa de nobre. */
+  bolsa: '<path d="M9 3h6l-2 3h-2L9 3z"/><path d="M8 7h8c3 3 5 6 5 9a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5c0-3 2-6 5-9z"/>',
 };
 
 export function icone(nome: string, classe = 'icone'): string {
+  if (KIT[nome]) return `<img class="${classe}" src="${KIT[nome]}" alt="" aria-hidden="true">`;
   return `<svg class="${classe}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ICONES[nome] ?? ''}</svg>`;
 }

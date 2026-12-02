@@ -1,0 +1,169 @@
+@import './medieval.css';
+
+#game-canvas.somente-ui { visibility:hidden; }
+.kh-ui[hidden], .kh-ui [hidden] { display:none!important; }
+
+/* Official kit tokens and game layouts. Legacy sheets provide layout only when
+   no component below supplies a value; every shared visual lives here. */
+.kh-ui {
+  --papel: var(--kh-ink); --papel-2: var(--kh-muted);
+  --tinta: var(--kh-parchment); --tinta-2: #ac7b3e15;
+  --acento: var(--kh-red); --ouro: #8c6229; --verde: var(--kh-green); --vermelho: #9f352a;
+  --azul: #36596b;
+  scrollbar-color: var(--kh-gold) var(--kh-parchment);
+}
+.kh-ui .kh-heading { color:var(--kh-ink); }
+.kh-ui .kh-caption { color:var(--kh-muted); }
+.kh-ui .kh-btn { text-align:center; }
+.kh-ui .kh-btn .icone { flex:none; }
+.kh-ui .kh-chip .icone { width:21px; height:21px; }
+.kh-ui .kh-chip { color:#f9e2aa; font-style:normal; }
+.kh-ui .kh-flag {
+  min-width:0; min-height:0; border:0; border-radius:0; box-shadow:none;
+  color:var(--kh-ink); text-shadow:none;
+}
+.kh-ui .kh-flag:has(.kh-flag-label) {
+  width:74px; height:65px; padding:0 0 2px;
+  background-size:74px 49px; background-position:center top;
+}
+.kh-ui .kh-flag-label { align-self:end; color:var(--kh-ink); font-size:12px; font-weight:bold; line-height:1; white-space:nowrap; }
+.kh-ui .kh-menu>.kh-flag:has(.kh-flag-label) { width:100%; height:44px; padding:0 8px 0 78px; background-size:64px 44px; background-position:left center; justify-content:start; }
+.kh-ui .kh-menu>.kh-flag .kh-flag-label { align-self:center; font-size:14px; white-space:normal; }
+.kh-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.kh-ui .kh-panel { backdrop-filter:none; }
+.kh-ui .painel-topo { gap:12px; margin-bottom:12px; }
+.kh-ui .painel-topo h2 { font-size:clamp(21px,2vw,28px); }
+.kh-ui .recursos-topo { margin-left:auto; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.kh-ui .renome-chip { font-size:11px; padding:4px 7px; }
+.kh-ui .renome-chip .icone { width:15px; height:15px; }
+.kh-ui .moedas { border-radius:4px; }
+.kh-ui .rodape, .kh-ui .tag, .kh-ui .liga-stats, .kh-ui .seus-stats, .kh-ui .item-stats { color:var(--kh-muted); }
+.kh-ui .tag.ok, .kh-ui .liga-estado.ok { color:var(--kh-green); }
+.kh-ui .alerta { color:var(--kh-red); }
+.kh-ui .painel h3 { color:var(--kh-muted); }
+.kh-ui .ficha-menu { display:grid; grid-template-columns:44px minmax(0,1fr); background:none; border-block:1px solid #a9854c80; border-radius:0; padding:14px 0; }
+.kh-ui .ficha-menu>img { grid-column:1; grid-row:1 / span 2; }
+.kh-ui .ficha-menu>div { grid-column:2; }
+.kh-ui .ficha-menu>.recursos-topo { grid-column:2; justify-content:flex-start; margin:0; }
+.kh-ui .ficha-menu strong { color:var(--kh-ink); }
+.kh-ui .ficha-menu>div>span { color:var(--kh-muted); }
+.kh-ui .menu h1 { max-width:8ch; line-height:1.03; margin-block:10px 20px; }
+.kh-ui .menu .lista-botoes { margin-block:18px 24px; }
+#telas.kh-ui { background:linear-gradient(180deg,#24180c22,#24180c70); }
+#telas.kh-ui:has(.menu) { background:linear-gradient(90deg,#21150d88,transparent 70%); }
+#telas.kh-ui:has(.arena) { background:linear-gradient(90deg,#21150d55,transparent 80%); }
+.kh-ui .painel.arena { width:min(920px,100%); padding:20px 24px; }
+.kh-ui .liga-cabeca { border:0; background:none; margin-block:12px; padding:0; }
+.kh-ui .liga-titulo strong { font-size:clamp(20px,2vw,28px); }
+.kh-ui .liga-titulo span { color:var(--kh-muted); }
+.kh-ui .liga-trofeu img { width:58px; height:58px; object-fit:contain; }
+.kh-ui .liga { gap:5px; }
+.kh-ui .liga .kh-opponent { grid-template-columns:38px minmax(130px,1fr) auto 110px; margin:0; gap:10px; }
+.kh-ui .liga .kh-opponent .tag { justify-content:center; }
+.kh-ui .liga .kh-opponent--current { border-color:var(--kh-gold); }
+.kh-ui .liga li.campeao .liga-nome span { color:#805b2e; }
+.kh-ui .liga-nome span { color:var(--kh-muted); font-size:12px; }
+.kh-ui .liga-stats { display:flex; gap:6px; font-size:12px; }
+.kh-ui .liga-stats .icone { width:16px; height:16px; }
+.kh-ui .liga .kh-btn { width:100%; }
+.kh-ui .liga-progresso { display:flex; justify-content:space-between; color:var(--kh-muted); font-size:12px; margin-block:6px; }
+.kh-ui .arena .kh-progress { margin-bottom:14px; }
+.kh-ui .kh-ribbon { margin:4px -5px 12px; }
+.kh-ui .kh-ribbon .icone { width:24px; height:24px; }
+.kh-ui .comparacao { background:#9c753421; border:1px solid #ab8b5355; color:var(--kh-ink); }
+.kh-ui .comp-barra { background:#80633f24; }
+.kh-ui .comp-barra i { background:#ac9a7b; }
+.kh-ui .comp-barra.vence i { background:#bb7052; }
+.kh-ui .comp-barra.esquerda.vence i { background:#8ba09b; }
+.kh-ui .impulso, .kh-ui .aba, .kh-ui .casa, .kh-ui .rosto-opcao { color:var(--kh-ink); border-color:#ad8a5070; background:#fff3cd66; }
+.kh-ui .impulso.ativo, .kh-ui .aba.ativa, .kh-ui .casa.ativo, .kh-ui .rosto-opcao.ativo { color:var(--kh-ink); border-color:var(--kh-gold); background:#e3c48780; box-shadow:inset 0 0 0 1px #a37136; }
+.kh-ui .impulso:hover:not(:disabled), .kh-ui .aba:hover { background:#f8e7b6; }
+.kh-ui input:not([type=range]):not([type=checkbox]):not([type=radio]), .kh-ui select, .kh-ui textarea { background:#fff4d4; color:var(--kh-ink); border:1px solid #ac864b; border-radius:3px; font-family:var(--kh-body); accent-color:var(--kh-red); }
+.kh-ui input[type=range], .kh-ui input[type=checkbox] { accent-color:var(--kh-red); }
+.kh-ui .abas, .kh-ui .abas-equipamento { background:#71502818; }
+.kh-ui .aba { font-family:var(--kh-body); }
+.kh-ui .item { border:1px solid #9d7c453f; background:#fff6d42e; transition:background .16s,border-color .16s,box-shadow .16s; }
+.kh-ui .item:hover { background:#fff3cc99; border-color:#ae854c; }
+.kh-ui .item.equipado { border-left:3px solid var(--kh-green); background:#66834a18; }
+.kh-ui .item.provando { border-color:#966a29; box-shadow:inset 0 0 0 1px #966a2955; }
+.kh-ui .kh-btn.sem-moedas { background:linear-gradient(#e1c996,#c6aa76); color:#684b2e; text-shadow:none; border-style:dashed; }
+.kh-ui .amostra { background:#71512b20; border:1px solid #9d7c452c; border-radius:4px; }
+.kh-ui .item.bloqueado .item-info strong { color:var(--kh-muted); }
+.kh-ui .item-info>span:first-of-type, .kh-ui .dica-loja, .kh-ui .tag.bloqueio { color:var(--kh-muted); }
+.kh-ui .tag-provando { color:#8c6229; }
+.kh-ui .cat-loja { background:#9b72321a; border:1px solid #a17b4040; border-radius:3px; }
+.kh-ui .cat-loja .kh-flag { width:52px; height:40px; }
+.kh-ui .cat-loja span { color:var(--kh-muted); }
+#telas.kh-ui.loja-cena { display:block; padding:0; background:linear-gradient(180deg,#29140611,transparent 40%,#29140622); }
+#telas.kh-ui.loja-cena .loja-catalogo { position:absolute; padding:20px; border-width:1px; border-radius:5px; }
+.kh-ui .loja-balao { color:var(--kh-ink); border-color:var(--kh-gold); background:var(--kh-parchment) url('./assets/parchment.svg'); }
+.kh-ui .loja-balao-topo { color:var(--kh-muted); background:#b68b4717; }
+.kh-ui .loja-balao-rodape { color:var(--kh-muted); }
+.kh-ui .loja-assinatura { background:linear-gradient(#563522ed,#352114ee); border-color:var(--kh-gold); color:#f4dfb6; }
+#telas.kh-ui.vila { display:block; padding:0; pointer-events:none; background:linear-gradient(180deg,#21140877,transparent 17%); color:#fff0d1; }
+.kh-ui.vila .ficha, .kh-ui.vila .ficha span { color:#fff0d1; }
+.kh-ui.vila .kh-flag-label { color:#fff0d1; text-shadow:0 1px 3px #211308; }
+.kh-ui .seta-vila.kh-flag { width:74px; height:60px; }
+.kh-ui .seta-vila.kh-flag:hover { transform:translateY(-50%); }
+.kh-ui .resultado h1 { color:var(--kh-ink); }
+.kh-ui .resultado.vitoria h1 { color:var(--kh-green); }
+.kh-ui .resultado.derrota h1 { color:var(--kh-red); }
+.kh-ui .resultado { border-top-width:1px; }
+.kh-ui .painel.resultado { max-height:calc(100dvh - 32px); overflow-y:auto; }
+.kh-ui .espolios, .kh-ui .esp-premio, .kh-ui .ficha-peso, .kh-ui .impulso-rival { background:#9b723218; border-color:#a17b4055; color:var(--kh-ink); }
+.kh-ui .esp-moedas, .kh-ui .ganho { color:#835820; }
+.kh-ui .esp-renome, .kh-ui .esp-premio.raro { border-color:#a17b4080; }
+.kh-ui .esp-linha { background:#9b723418; border:1px solid #a17b4038; color:var(--kh-ink); }
+.kh-ui .esp-moedas small, .kh-ui .esp-premio small { color:var(--kh-muted); }
+.kh-ui .sobe { color:var(--kh-green); }
+.kh-ui .desce { color:var(--kh-red); }
+.kh-ui .esp-barra { background:#8b683833; }
+.kh-ui .trofeu-detalhe, .kh-ui .salao-topo { border-color:#a17b4055; background:#9b723214; }
+.kh-ui .salao-trofeu { color:var(--kh-ink); background:#71502813; border-color:#a17b4066; }
+.kh-ui .salao-trofeu.ganho { border-color:#b68b47; background:#eac88c33; }
+.kh-ui .salao-trofeu:hover:not(:disabled) { background:#eac88c88; box-shadow:0 2px 8px #56352220; }
+.kh-ui .salao-categoria h3 { color:var(--kh-muted); }
+.kh-ui .salao-categoria.distante { opacity:.65; }
+.kh-ui .trofeu-palco { background:radial-gradient(ellipse,#fff3c788,transparent 70%); }
+.kh-ui .trofeu-ajuda { color:var(--kh-muted); }
+#telas.kh-ui.residencia { display:block; padding:0; pointer-events:none; background:none; overflow:hidden; }
+.kh-ui .residencia-topo.kh-panel { position:absolute; padding:10px 16px; gap:14px; }
+.kh-ui .residencia-topo>div>span { color:var(--kh-muted); }
+.kh-ui .residencia-topo .recursos-topo { margin-left:auto; }
+#telas.kh-ui .residencia-painel { position:absolute; top:124px; padding:20px; }
+.kh-ui .residencia-painel p { color:var(--kh-muted); }
+.kh-ui .residencia-painel .kh-flag { justify-self:start; }
+#app.com-fundo:has(#fundo.residencia) #game-canvas { pointer-events:auto; }
+.kh-notice { color:#fff0d1; background:linear-gradient(#63412b,#3e291d); border:1px solid var(--kh-gold); border-radius:4px; box-shadow:var(--kh-shadow); font-family:var(--kh-body); }
+#audio-settings.kh-ui { font-family:var(--kh-body); color:var(--kh-ink); }
+#audio-settings.kh-ui summary { color:#fff0d1; background:linear-gradient(#63412b,#3e291d); border:1px solid var(--kh-gold); border-radius:4px; }
+#audio-settings.kh-ui .audio-panel { position:absolute; padding:20px; }
+#audio-settings.kh-ui input[type=range], #audio-settings.kh-ui input[type=checkbox] { accent-color:var(--kh-red); }
+#hud.kh-ui { color:#f5e4bf; --papel:#f5e4bf; --papel-2:#decca8; }
+#hud.kh-ui .placar, #hud.kh-ui .comparacao, #hud.kh-ui .velocimetro, #hud.kh-ui .medidor, #hud.kh-ui .banner, #hud.kh-ui .dica { color:#f5e4bf; background:linear-gradient(#563522ed,#352114ee); border:1px solid var(--kh-gold); border-radius:4px; }
+#hud.kh-ui .placar-meio, #hud.kh-ui .comp-cabecalho span { color:#decca8; }
+#hud.kh-ui .botao-sair.kh-flag { width:56px; height:44px; pointer-events:auto; }
+#hud.kh-ui .medidor-trilho { background:#241a15; }
+#hud.kh-ui .banner.bom { border-color:#9caf65; }
+#hud.kh-ui .banner.ruim { border-color:#cd7764; }
+.kh-ui .creditos a { color:var(--kh-red); }
+#telas.kh-ui > .kh-panel { animation:kh-enter .24s ease-out both; }
+@keyframes kh-enter { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+@media(max-width:1100px) {
+  .kh-ui .painel.arena { width:min(850px,100%); padding:18px; }
+  .kh-ui .liga .kh-opponent { grid-template-columns:34px minmax(110px,1fr) auto 100px; gap:7px; }
+  .kh-ui .liga-stats { font-size:11px; }
+}
+@media(max-width:700px) {
+  .kh-ui .liga .kh-opponent { grid-template-columns:30px minmax(80px,1fr) 90px; }
+  .kh-ui .liga-stats { grid-column:2; grid-row:2; }
+  .kh-ui .liga .kh-opponent>.kh-btn, .kh-ui .liga .kh-opponent>.tag { grid-column:3; grid-row:1 / span 2; }
+  .kh-ui .liga .brasao-img { grid-row:1 / span 2; }
+  .kh-ui .kh-flag { width:56px; }
+  .kh-ui .liga-cabeca { gap:6px; }
+  .kh-ui .liga-trofeu { display:none; }
+  .kh-ui .liga-cabeca { grid-template-columns:auto 1fr auto; }
+  .kh-ui .liga-titulo strong { font-size:19px; }
+  .kh-ui .kh-chip { font-size:12px; padding:4px 6px; }
+}
+@media(prefers-reduced-motion:reduce) { .kh-ui *, .kh-ui *::before, .kh-ui *::after { animation:none!important; transition:none!important; } }

@@ -8,10 +8,12 @@ import type { DefParte, Ragdoll } from '../entities/Ragdoll';
 import { CORPOS } from '../data/corpos';
 import { vestirCorpo } from './CorpoArticulado';
 import { vestirInterior } from './CorpoInterno';
+import { criarGolaArticulada, revestirCorpoHumano } from './ForroArmadura';
 import { criarEscudoMedieval } from './Escudos';
 import { acabamentoArmadura } from './Armaduras';
 import { ARMADURAS } from '../data/armaduras';
 import { CABECAS, CABECA_PADRAO, type CabecaId } from '../data/cabecas';
+import { AJUSTES_ELMOS_CORPO } from '../data/ajustesElmos';
 import {
   CavaloPlaceholder,
   criarElmo,
@@ -35,6 +37,36 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cacheGlb = new Map<string, THREE.Group>();
 const pendentes = new Map<string, Promise<THREE.Group>>();
+const residentes = new Map<string, number>();
+
+/** Leases for scenery-only files; equipment resources remain owned by their existing cache. */
+export async function reterCenario(caminhos: readonly string[]): Promise<() => void> {
+  const unicos = [...new Set(caminhos)];
+  for (const p of unicos) residentes.set(p, (residentes.get(p) ?? 0) + 1);
+  let liberado = false;
+  const liberar = () => {
+    if (liberado) return; liberado = true;
+    for (const p of unicos) {
+      const n = (residentes.get(p) ?? 1) - 1;
+      if (n > 0) { residentes.set(p, n); continue; }
+      residentes.delete(p);
+      if (!p.startsWith('models/arena/') && !p.startsWith('models/cenario/estatua_')) continue;
+      const base = cacheGlb.get(p); cacheGlb.delete(p); pendentes.delete(p);
+      const recursos = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
+      base?.traverse(o => {
+        if (!(o instanceof THREE.Mesh)) return;
+        recursos.add(o.geometry);
+        for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
+          recursos.add(mat);
+          for (const value of Object.values(mat)) if (value instanceof THREE.Texture) recursos.add(value);
+        }
+      });
+      for (const recurso of recursos) recurso.dispose();
+    }
+  };
+  try { await Promise.all(unicos.map(carregarGlb)); return liberar; }
+  catch (error) { liberar(); throw error; }
+}
 
 export function carregarGlb(caminho: string): Promise<THREE.Group> {
   const pronto = cacheGlb.get(caminho);
@@ -51,6 +83,10 @@ export function carregarGlb(caminho: string): Promise<THREE.Group> {
       gltf.scene.userData.animacoes = gltf.animations;
       cacheGlb.set(caminho, gltf.scene);
       return gltf.scene;
+    }).catch((erro: unknown) => {
+      // A transient asset failure must not poison future requests for this GLB.
+      pendentes.delete(caminho);
+      throw erro;
     });
     pendentes.set(caminho, p);
   }
@@ -118,39 +154,9 @@ export const Assets = {
       for (const objeto of vestirCorpo(base, ragdoll, CORPOS.humano, '#ffffff')) {
         const mesh = objeto as THREE.SkinnedMesh;
         mesh.name = 'corpo_humano_completo';
-        const mat = mesh.material as THREE.MeshStandardMaterial;
-        mat.map = mat.normalMap = mat.roughnessMap = mat.metalnessMap = null;
-        mat.color.set('#544b3e'); mat.roughness = 1; mat.metalness = 0;
-        const pos = mesh.geometry.getAttribute('position');
-        const ossos = mesh.geometry.getAttribute('skinIndex'), pesos = mesh.geometry.getAttribute('skinWeight');
-        const partes = [...ragdoll.partes.values()];
-        const diretas = mesh.skeleton.boneInverses.map((m) => m.clone().invert());
-        const ponto = new THREE.Vector3();
-        const extremidadesCobertas = new Set<number>();
-        for (let i = 0; i < pos.count; i++) {
-          let k = 0;
-          for (let j = 1; j < 4; j++) if (pesos.getComponent(i, j) > pesos.getComponent(i, k)) k = j;
-          const osso = ossos.getComponent(i, k), def = partes[osso].def;
-          if ((/^canela/.test(def.id) && pos.getY(i) < -0.86 * ragdoll.proporcao.altura)
-            || (/^antebraco/.test(def.id) && Math.abs(pos.getX(i)) > 0.40 * ragdoll.proporcao.altura)) extremidadesCobertas.add(i);
-          ponto.fromBufferAttribute(pos, i).applyMatrix4(mesh.skeleton.boneInverses[osso]);
-          // A fitted underbody, with the armor's gloves and boots supplying the outer extremities.
-          ponto.x *= 0.7; ponto.z *= 0.7;
-          if (/^(antebraco|canela)/.test(def.id) && def.fim) {
-            const comprimento = new THREE.Vector3(...def.fim).distanceTo(new THREE.Vector3(...def.junta));
-            ponto.y = Math.min(ponto.y, comprimento / 2);
-          }
-          ponto.applyMatrix4(diretas[osso]); pos.setXYZ(i, ponto.x, ponto.y, ponto.z);
-        }
-        const idx = mesh.geometry.index!;
-        const manter: number[] = [];
-        for (let i = 0; i < idx.count; i += 3) {
-          const tri = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
-          if (!tri.some((v) => extremidadesCobertas.has(v))) manter.push(...tri);
-        }
-        mesh.geometry.setIndex(manter);
-        mesh.geometry.computeVertexNormals();
+        revestirCorpoHumano(mesh, ragdoll);
       }
+      criarGolaArticulada(ragdoll);
     }
   },
   cabeca(id: CabecaId): THREE.Object3D {
@@ -193,8 +199,8 @@ export const Assets = {
     const malhas = vestirCorpo(base, ragdoll, def, tinta, def.elmoProprio && !elmoProprio ? 'tirar' : 'manter');
 
     if (forma !== undefined) {
-      acabamentoArmadura(malhas, ragdoll, forma, tinta);
       const perfil = ARMADURAS[forma];
+      acabamentoArmadura(malhas, ragdoll, forma, tinta, 'paletaOriginal' in perfil && perfil.paletaOriginal);
       if ('torso' in perfil) {
         for (const objeto of malhas) {
           const geo = (objeto as THREE.Mesh).geometry;
@@ -230,9 +236,6 @@ export const Assets = {
       return false;
     }
     const pecas = vestirCorpo(base, ragdoll, def, '#ffffff', 'so');
-    // The Crusader has a tall crown and its own calibrated pivot. Its crest
-    // must not be treated as the skull when fitting the Squire's rounded helmet.
-    if (id !== 'vagabundo') return true;
     const elmo = new THREE.Group();
     elmo.name = `elmo_extraido_${id}`;
     const indiceCabeca = [...ragdoll.partes.keys()].indexOf('cabeca');
@@ -254,9 +257,19 @@ export const Assets = {
       fonte.removeFromParent();
     }
     for (const esqueleto of esqueletos) esqueleto.dispose();
+    const ajuste = AJUSTES_ELMOS_CORPO[id];
+    const altura = ragdoll.proporcao.altura;
+    if (ajuste?.limiteX) {
+      for (const filho of elmo.children) {
+        const geo=(filho as THREE.Mesh).geometry, pos=geo.getAttribute('position'), manter:number[]=[];
+        for(let i=0;i<pos.count;i+=3) {
+          if([i,i+1,i+2].every(v=>pos.getX(v)>=ajuste.limiteX![0]*altura&&pos.getX(v)<=ajuste.limiteX![1]*altura)) manter.push(i,i+1,i+2);
+        }
+        geo.setIndex(manter);
+      }
+    }
     const caixa = new THREE.Box3().setFromObject(elmo);
-    if (!caixa.isEmpty()) {
-      const altura = ragdoll.proporcao.altura;
+    if (id === 'vagabundo' && !caixa.isEmpty()) {
       const cranio = new THREE.Box3();
       const ponto = new THREE.Vector3();
       for (const filho of elmo.children) {
@@ -272,6 +285,10 @@ export const Assets = {
       const escala = Math.min(1.15, 0.18 * altura / tamanho.x, 0.225 * altura / tamanho.z);
       elmo.scale.setScalar(escala);
       elmo.position.set(-centro.x * escala, 0.105 * altura - caixa.max.y * escala, -centro.z * escala);
+    }
+    if (ajuste) {
+      elmo.scale.multiply(new THREE.Vector3(...ajuste.escala));
+      elmo.position.add(new THREE.Vector3(...ajuste.posicao).multiplyScalar(altura));
     }
     ragdoll.sockets.get('socket_head')!.add(elmo);
     return true;

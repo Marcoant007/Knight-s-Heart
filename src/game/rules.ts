@@ -9,7 +9,16 @@ export type Zona = 'cabeca' | 'peito' | 'escudo';
 export const ZONAS: Zona[] = ['cabeca', 'peito', 'escudo'];
 export const NOME_ZONA: Record<Zona, string> = { cabeca: 'Elmo', peito: 'Peito', escudo: 'Escudo' };
 
-export type Impulso = 'nenhum' | 'defesa' | 'velocidade' | 'forca';
+export type Impulso = 'nenhum' | 'defesa' | 'velocidade' | 'forca' | 'arrancada';
+export type ImpulsoReal = Exclude<Impulso, 'nenhum'>;
+export const IMPULSOS: ImpulsoReal[] = ['arrancada', 'velocidade', 'forca', 'defesa'];
+/** Nome e efeito de cada impulso (aparecem na bolsa e nos espólios). */
+export const INFO_IMPULSO: Record<ImpulsoReal, { nome: string; efeito: string }> = {
+  arrancada: { nome: 'Aveia de Corrida', efeito: '+arrancada na largada' },
+  velocidade: { nome: 'Ferraduras Novas', efeito: '+velocidade máxima' },
+  forca: { nome: 'Manopla Encerada', efeito: '+força no golpe' },
+  defesa: { nome: 'Bênção do Capelão', efeito: '+defesa' },
+};
 
 export type FaixaMedidor = 'baixa' | 'verde' | 'alta' | 'vermelha';
 
@@ -41,6 +50,15 @@ export function aceleracaoDoMedidor(c: Balanceamento, valor: number): number {
 export function velocidadeMaxima(c: Balanceamento, stats: Stats, impulso: Impulso): number {
   const base = c.cavalo.velocidadeBaseMs + stats.velocidade * c.cavalo.msPorPontoVelocidade;
   return impulso === 'velocidade' ? base * (1 + c.impulsos.velocidade) : base;
+}
+
+/**
+ * Quanto o cavalo sai e acelera (1 = normal). Multiplica o impulso da largada e
+ * a aceleração do medidor. Vem da arrancada (cavalo menos a perda por peso).
+ */
+export function fatorArrancada(c: Balanceamento, stats: Stats, impulso: Impulso): number {
+  const base = Math.max(0.2, c.cavalo.arrancadaBase + stats.arrancada * c.cavalo.arrancadaPorPonto);
+  return impulso === 'arrancada' ? base * (1 + c.impulsos.arrancada) : base;
 }
 
 export function bonusDeArrancada(c: Balanceamento, reacaoSeg: number): number {
@@ -185,6 +203,137 @@ export function moedasDaPartida(c: Balanceamento, r: ResultadoPartida, liga: num
 /** Bônus por vencer o campeão de uma liga pela primeira vez. */
 export function premioDeCampeao(c: Balanceamento, liga: number): number {
   return Math.round(c.economia.premioCampeao * multiplicadorPremio(c, liga, 7));
+}
+
+// ------------------------------------------------------------------ renome e espólios
+
+/** Nomes dos níveis de renome (0 a 4). */
+export const NIVEIS_RENOME = ['Desconhecido', 'Notado na Vila', 'Favorito do Povo', 'Herói do Torneio', 'Lenda Viva'];
+
+export function nivelRenome(c: Balanceamento, renome: number): number {
+  const r = c.renome;
+  return renome >= r.nivel4 ? 4 : renome >= r.nivel3 ? 3 : renome >= r.nivel2 ? 2 : renome >= r.nivel1 ? 1 : 0;
+}
+
+/** Renome mínimo de um nível (para a barra "faltam X para o próximo"). */
+export function limiarNivel(c: Balanceamento, nivel: number): number {
+  const r = c.renome;
+  return [0, r.nivel1, r.nivel2, r.nivel3, r.nivel4][Math.max(0, Math.min(4, nivel))];
+}
+
+/** Moedas extras por luta pelo renome (0,2 = +20%). */
+export function bolsaDoRenome(c: Balanceamento, nivel: number): number {
+  const r = c.renome;
+  return [0, r.bolsaNivel1, r.bolsaNivel2, r.bolsaNivel3, r.bolsaNivel4][Math.max(0, Math.min(4, nivel))];
+}
+
+/** Desconto nas lojas pelo renome (0,1 = 10%). */
+export function descontoDoRenome(c: Balanceamento, nivel: number): number {
+  const r = c.renome;
+  return [0, 0, r.descontoNivel2, r.descontoNivel3, r.descontoNivel4][Math.max(0, Math.min(4, nivel))];
+}
+
+export type EntradaEspolios = ResultadoPartida & {
+  liga: number;
+  posicao: number;
+  /** Golpes do jogador que acertaram o elmo / que acertaram algo. */
+  golpesNoElmo: number;
+  acertos: number;
+  /** Este oponente já tinha sido vencido antes (revanche). */
+  revanche: boolean;
+  /** Venceu o campeão da liga pela primeira vez. */
+  campeaoPrimeiraVez: boolean;
+  renome: number;
+};
+
+export type Premio =
+  | { tipo: 'impulso'; impulso: ImpulsoReal }
+  | { tipo: 'nobre'; moedas: number }
+  /** Um item da loja; o Save escolhe qual (ou troca por moedas se não houver). */
+  | { tipo: 'item' };
+
+export type Espolios = {
+  /** Prêmio da luta antes do renome. */
+  moedasBase: number;
+  /** Bônus do renome (bolsa). */
+  moedasRenome: number;
+  renomeAntes: number;
+  renomeDepois: number;
+  /** Por que o renome mudou: [texto, pontos]. */
+  motivos: Array<[string, number]>;
+  nivelAntes: number;
+  nivelDepois: number;
+  /** O que caiu além das moedas (vazio = nada desta vez). */
+  premios: Premio[];
+  revanche: boolean;
+};
+
+/**
+ * Tudo o que a luta rende: moedas (com bônus de renome), mudança de renome e,
+ * às vezes, um prêmio sorteado. Determinístico dado o rng.
+ */
+export function calcularEspolios(c: Balanceamento, e: EntradaEspolios, rng: () => number): Espolios {
+  const r = c.renome;
+  const esp = c.espolios;
+  const nivelAntes = nivelRenome(c, e.renome);
+  let moedasBase = moedasDaPartida(c, e, e.liga, e.posicao);
+  if (e.revanche) moedasBase = Math.round(moedasBase * esp.revancheMoedas);
+  const moedasRenome = Math.round(moedasBase * bolsaDoRenome(c, nivelAntes));
+
+  const motivos: Array<[string, number]> = [];
+  if (e.vitoria) {
+    if (e.revanche) motivos.push(['Revanche vencida', r.revancheVencida]);
+    else {
+      motivos.push(['Vitória', r.vitoria]);
+      if (e.derrubouOponente) motivos.push(['Derrubou o rival', r.porDerrubada]);
+      if (e.golpesNoElmo > 0) motivos.push([`Golpe${e.golpesNoElmo > 1 ? 's' : ''} no elmo`, r.porGolpeNoElmo * e.golpesNoElmo]);
+      if (e.campeaoPrimeiraVez) motivos.push(['Campeão da liga', r.campeao]);
+    }
+  } else if (!e.empate) {
+    if (e.revanche) motivos.push(['Perdeu para quem já tinha vencido', r.derrotaParaQuemJaVenceu]);
+    else if (e.foiDerrubado) motivos.push(['Derrota no chão', r.derrotaDerrubado]);
+    else motivos.push(['Derrota', r.derrota]);
+  }
+  if (!e.vitoria && e.acertos === 0) motivos.push(['Nenhum golpe acertado', r.semNenhumAcerto]);
+  // Saturação: quanto mais famoso, menos cada feito soma (as perdas não diminuem).
+  // Assim o renome reflete a fase do jogador: para ficar no topo é preciso seguir vencendo.
+  const fatorGanho = Math.max(0.05, 1 - r.saturacao * (e.renome / Math.max(1, r.maximo)));
+  for (const m of motivos) if (m[1] > 0) m[1] = Math.max(1, Math.round(m[1] * fatorGanho));
+  const delta = motivos.reduce((soma, [, v]) => soma + v, 0);
+  const renomeDepois = Math.max(0, Math.min(r.maximo, Math.round(e.renome + delta)));
+
+  // Sorteio do espólio (sempre consome 2 números do rng, para ficar estável).
+  const sorte = rng();
+  const escolha = rng();
+  const premios: Premio[] = [];
+  const impulsoSorteado = IMPULSOS[Math.min(IMPULSOS.length - 1, Math.floor(escolha * IMPULSOS.length))];
+  if (e.vitoria) {
+    const fatorRevanche = e.revanche ? esp.revancheEspolios : 1;
+    const totalBase = esp.chanceImpulso + esp.chanceBolsaNobre + esp.chanceItem;
+    const fatorRenome = totalBase > 0 ? (totalBase + r.espolioPorNivel * nivelAntes) / totalBase : 1;
+    const f = fatorRevanche * fatorRenome;
+    const pItem = esp.chanceItem * f;
+    const pNobre = esp.chanceBolsaNobre * f;
+    const pImpulso = esp.chanceImpulso * f;
+    if (sorte < pItem) premios.push({ tipo: 'item' });
+    else if (sorte < pItem + pNobre) premios.push({ tipo: 'nobre', moedas: Math.max(10, Math.round(moedasBase * esp.bolsaNobre)) });
+    else if (sorte < pItem + pNobre + pImpulso) premios.push({ tipo: 'impulso', impulso: impulsoSorteado });
+    if (e.campeaoPrimeiraVez && !premios.some((p) => p.tipo === 'item')) premios.unshift({ tipo: 'item' });
+  } else if (!e.empate && sorte < esp.chanceConsolacao) {
+    premios.push({ tipo: 'impulso', impulso: impulsoSorteado });
+  }
+
+  return {
+    moedasBase,
+    moedasRenome,
+    renomeAntes: e.renome,
+    renomeDepois,
+    motivos,
+    nivelAntes,
+    nivelDepois: nivelRenome(c, renomeDepois),
+    premios,
+    revanche: e.revanche,
+  };
 }
 
 export function clamp01(v: number): number {

@@ -56,18 +56,14 @@ export function retrato(it: Item): Promise<string> {
  * Foto de um objeto qualquer (ex.: troféu), com o mesmo palco e a mesma fila.
  * `criar` monta o objeto; `descartar` libera depois da foto.
  */
-export function fotoObjeto(chave: string, criar: () => { objeto: THREE.Object3D; descartar: () => void }, direcao: THREE.Vector3, tamanho = TAMANHO): Promise<string> {
+export function fotoObjeto(chave: string, criar: () => { objeto: THREE.Object3D; descartar: () => void } | Promise<{ objeto: THREE.Object3D; descartar: () => void }>, direcao: THREE.Vector3, tamanho = TAMANHO, perfil: 'padrao' | 'trofeu' = 'padrao'): Promise<string> {
   let p = cache.get(chave);
   if (!p) {
-    p = fila.then(
-      () =>
-        new Promise<string>((ok) =>
-          requestAnimationFrame(() => {
-            const { objeto, descartar } = criar();
-            ok(fotografarObjeto({ objeto, foco: null, descartar }, direcao, tamanho));
-          }),
-        ),
-    );
+    p = fila.then(async () => {
+      const { objeto, descartar } = await criar();
+      await new Promise<void>(ok => requestAnimationFrame(() => ok()));
+      return fotografarObjeto({ objeto, foco: null, descartar }, direcao, tamanho, perfil);
+    }).catch(error => { cache.delete(chave); throw error; });
     fila = p.catch(() => undefined);
     cache.set(chave, p);
   }
@@ -102,7 +98,7 @@ function fotografar(it: Item): string {
   return fotografarObjeto(montar(it), DIRECAO[it.slot], TAMANHO);
 }
 
-function fotografarObjeto({ objeto, foco, descartar }: Montagem, direcao: THREE.Vector3, tamanho: number): string {
+function fotografarObjeto({ objeto, foco, descartar }: Montagem, direcao: THREE.Vector3, tamanho: number, perfil: 'padrao' | 'trofeu' = 'padrao'): string {
   const { renderer, cena, camera } = montarPalco();
   renderer.setSize(tamanho, tamanho, false);
   cena.add(objeto);
@@ -115,11 +111,16 @@ function fotografarObjeto({ objeto, foco, descartar }: Montagem, direcao: THREE.
   camera.far = dist * 4;
   camera.updateProjectionMatrix();
   camera.lookAt(_esfera.center);
-  renderer.render(cena, camera);
-  const url = renderer.domElement.toDataURL('image/png');
-  cena.remove(objeto);
-  descartar();
-  return url;
+  const exposicao = renderer.toneMappingExposure, ambiente = cena.environmentIntensity;
+  try {
+    // The pack's PBR colors need softer reflections than the large armored characters.
+    if (perfil === 'trofeu') { renderer.toneMappingExposure = 0.75; cena.environmentIntensity = 0.15; }
+    renderer.render(cena, camera);
+    return renderer.domElement.toDataURL('image/png');
+  } finally {
+    renderer.toneMappingExposure = exposicao; cena.environmentIntensity = ambiente;
+    cena.remove(objeto); descartar();
+  }
 }
 
 type Montagem = { objeto: THREE.Object3D; foco: THREE.Sphere | null; descartar: () => void };

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { material } from '../assets/Placeholders';
-import { ESTATUAS, GALERIA } from '../data/cenario';
 import { createSeededRandom } from '../utils/random';
 import { CenarioTorneio } from './CenarioTorneio';
+import { ArenaEnvironment } from './environments/ArenaEnvironment';
+import { ARENA_PROFILES, ARENA_LIGHTS, type ArenaProfile } from '../data/ambientes';
 
 export type Ambiente = 'dia' | 'tarde' | 'entardecer';
 
@@ -35,18 +36,22 @@ export class Arena {
   readonly raiz = new THREE.Group();
   readonly sol = new THREE.DirectionalLight('#ffffff', 2.5);
   readonly hemi = new THREE.HemisphereLight('#ffffff', '#444444', 1.2);
-  /** Topo de cada pedestal da galeria (mesma ordem de ESTATUAS). */
-  readonly pedestais: THREE.Object3D[] = [];
-  /** Centro da galeria (alvo da câmera do menu). */
-  readonly centroGaleria = new THREE.Vector3(0, GALERIA.alturaPedestal + 1.4, GALERIA.z);
   private readonly ceu: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly solDirecao = new THREE.Vector3();
   exposicao = 1;
-  readonly cenario: CenarioTorneio;
+  private environment: ArenaEnvironment;
+  private transition = 0;
+  private horario: Ambiente = 'dia';
+  private suspensa = false;
+  get cenario(): CenarioTorneio { return this.environment.crowd; }
+  get perfil(): ArenaProfile { return this.environment.profile; }
+  get estatisticas(): { espectadores: number; setores: number } { return this.environment.stats; }
 
   constructor(
     private readonly cena: THREE.Scene,
     readonly comprimentoPista: number,
+    profile: ArenaProfile = ARENA_PROFILES.ROYAL,
+    release: () => void = () => {},
   ) {
     cena.add(this.raiz);
     this.ceu = this.criarCeu();
@@ -67,28 +72,47 @@ export class Arena {
 
     this.criarChao();
     this.criarBarreira();
-    this.cenario = new CenarioTorneio(comprimentoPista);
-    this.raiz.add(this.cenario.raiz);
-    this.criarGaleria();
+    this.environment = new ArenaEnvironment(profile, comprimentoPista, release);
+    this.raiz.add(this.environment.root);
     this.aplicarAmbiente('dia');
   }
 
   aplicarAmbiente(nome: Ambiente): void {
+    this.horario = nome;
     const p = PRESETS[nome];
+    const luz = ARENA_LIGHTS[this.perfil.id];
     const u = this.ceu.material.uniforms;
-    (u.topo.value as THREE.Color).set(p.ceuTopo);
-    (u.horizonte.value as THREE.Color).set(p.ceuHorizonte);
-    this.cena.fog = new THREE.Fog(p.ceuHorizonte, p.neblina[0], p.neblina[1]);
-    this.cena.background = new THREE.Color(p.ceuHorizonte);
-    this.sol.color.set(p.sol);
-    this.sol.intensity = p.solIntensidade;
+    const topo = nome === 'entardecer' ? p.ceuTopo : this.perfil.ceu;
+    const horizonte = nome === 'entardecer' ? p.ceuHorizonte : this.perfil.horizonte;
+    (u.topo.value as THREE.Color).set(topo);
+    (u.horizonte.value as THREE.Color).set(horizonte);
+    this.cena.fog = new THREE.Fog(horizonte, ...this.perfil.neblina);
+    this.cena.background = new THREE.Color(horizonte);
+    this.sol.color.set(nome === 'dia' ? luz.sol : p.sol);
+    this.sol.intensity = p.solIntensidade * luz.intensidade / 2.6;
     this.solDirecao.set(...p.solDirecao).normalize();
     (u.direcaoSol.value as THREE.Vector3).copy(this.solDirecao);
     (u.corSol.value as THREE.Color).set(p.sol);
     this.hemi.color.set(p.hemiCeu);
     this.hemi.groundColor.set(p.hemiChao);
-    this.hemi.intensity = p.hemiIntensidade;
-    this.exposicao = p.exposicao;
+    this.hemi.intensity = p.hemiIntensidade * luz.hemisferio;
+    this.exposicao = p.exposicao * luz.exposicao;
+  }
+
+  async definirTema(profile: ArenaProfile): Promise<void> {
+    const token = ++this.transition;
+    if (this.perfil.id === profile.id && !this.suspensa) return;
+    const next = await ArenaEnvironment.load(profile, this.comprimentoPista);
+    if (token !== this.transition) { next.dispose(); return; }
+    if (!this.suspensa) this.environment.dispose();
+    this.suspensa = false; this.environment = next; this.raiz.add(next.root);
+    this.aplicarAmbiente(this.horario);
+  }
+  atualizarCenario(seconds: number): void { this.environment.update(seconds); }
+  suspender(): void {
+    this.transition++;
+    if (!this.suspensa) this.environment.dispose();
+    this.suspensa = true; this.raiz.visible = false;
   }
 
   /** A sombra acompanha a ação (área de sombra pequena = sombra nítida). */
@@ -99,7 +123,7 @@ export class Arena {
   }
 
   dispose(): void {
-    this.cenario.dispose();
+    this.transition++; if (!this.suspensa) this.environment.dispose();
     const geometrias = new Set<THREE.BufferGeometry>();
     const materiais = new Set<THREE.Material>();
     this.raiz.traverse((o) => {
@@ -164,7 +188,7 @@ export class Arena {
   private criarChao(): void {
     const grama = new THREE.Mesh(
       new THREE.PlaneGeometry(400, 400),
-      new THREE.MeshStandardMaterial({ map: texturaRuido('#77755a', '#565b42', 8), roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({ map: texturaRuido('#829658', '#607c42', 8), roughness: 0.95 }),
     );
     (grama.material.map as THREE.Texture).repeat.set(40, 40);
     grama.material.userData.arena = true;
@@ -174,7 +198,7 @@ export class Arena {
 
     const areia = new THREE.Mesh(
       new THREE.PlaneGeometry(12, this.comprimentoPista + 16),
-      new THREE.MeshStandardMaterial({ map: texturaRuido('#a58b66', '#9c7f55', 12), roughness: 1 }),
+      new THREE.MeshStandardMaterial({ map: texturaRuido('#c7ac78', '#b79863', 12), roughness: 1 }),
     );
     (areia.material.map as THREE.Texture).repeat.set(1, 8);
     areia.material.userData.arena = true;
@@ -226,100 +250,6 @@ export class Arena {
     this.raiz.add(postes);
   }
 
-  /**
-   * Pedestais de pedra da galeria dos campeões. As estátuas (GLB) chegam
-   * depois, carregadas em segundo plano: `colocarEstatua`.
-   */
-  private criarGaleria(): void {
-    const pedra = material('#a39d92', 0.85);
-    const pedraEscura = material('#7d776d', 0.9);
-    const h = GALERIA.alturaPedestal;
-    // calçada de pedra sob a fileira
-    const piso = new THREE.Mesh(new THREE.BoxGeometry(16.5, 0.12, 6), pedraEscura);
-    piso.position.set(0, 0.06, GALERIA.z);
-    piso.receiveShadow = true;
-    this.raiz.add(piso);
-    for (const e of ESTATUAS) {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.3, 3.2), pedraEscura);
-      base.position.y = 0.15;
-      const corpo = new THREE.Mesh(new THREE.BoxGeometry(2.7, h - 0.5, 2.7), pedra);
-      corpo.position.y = 0.3 + (h - 0.5) / 2;
-      const tampo = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.2, 3.0), pedraEscura);
-      tampo.position.y = h - 0.1;
-      const pedestal = new THREE.Group();
-      pedestal.add(base, corpo, tampo);
-      pedestal.traverse((o) => {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      });
-      // placa de bronze com o nome, na face voltada para a pista
-      const placa = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.42), new THREE.MeshStandardMaterial({ map: texturaPlaca(e.nome), roughness: 0.45, metalness: 0.6 }));
-      placa.position.set(0, 0.3 + (h - 0.5) / 2, 1.351);
-      placa.material.userData.arena = true;
-      pedestal.add(placa);
-      pedestal.position.set(e.x, 0, GALERIA.z);
-      const topo = new THREE.Object3D();
-      topo.position.y = h;
-      pedestal.add(topo);
-      this.raiz.add(pedestal);
-      this.pedestais.push(topo);
-    }
-    // estandartes nas pontas da galeria
-    for (const x of [-7.6, 7.6]) {
-      const mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 7, 8), material('#4a3524', 0.8));
-      mastro.position.set(x, 3.5, GALERIA.z);
-      const flamula = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 3), new THREE.MeshStandardMaterial({ color: '#c9a227', side: THREE.DoubleSide, roughness: 0.8 }));
-      flamula.position.set(x, 5.2, GALERIA.z + 0.58);
-      flamula.rotation.y = Math.PI / 2;
-      mastro.castShadow = true;
-      this.raiz.add(mastro, flamula);
-    }
-  }
-
-  /** Põe a estátua no pedestal, com a base apoiada no tampo. */
-  colocarEstatua(indice: number, modelo: THREE.Object3D): void {
-    const def = ESTATUAS[indice];
-    const topo = this.pedestais[indice];
-    if (!def || !topo) return;
-    modelo.scale.setScalar(def.escala);
-    modelo.rotation.y = THREE.MathUtils.degToRad(def.rotY);
-    modelo.position.set(0, 0, 0);
-    modelo.updateMatrixWorld(true);
-    const caixa = new THREE.Box3().setFromObject(modelo);
-    modelo.position.set(-(caixa.min.x + caixa.max.x) / 2, -caixa.min.y, -(caixa.min.z + caixa.max.z) / 2);
-    modelo.traverse((o) => {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    });
-    topo.add(modelo);
-  }
-}
-
-/** Placa de bronze com texto gravado (canvas → textura). */
-function texturaPlaca(texto: string): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 102;
-  const g = c.getContext('2d')!;
-  const grad = g.createLinearGradient(0, 0, 0, c.height);
-  grad.addColorStop(0, '#8a6a32');
-  grad.addColorStop(1, '#5c4320');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = '#c9a24e';
-  g.lineWidth = 6;
-  g.strokeRect(6, 6, c.width - 12, c.height - 12);
-  g.font = 'bold 44px Georgia, serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = '#2e2010';
-  g.fillText(texto.toUpperCase(), c.width / 2 + 2, c.height / 2 + 3, c.width - 40);
-  g.fillStyle = '#f0d48a';
-  g.fillText(texto.toUpperCase(), c.width / 2, c.height / 2, c.width - 40);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
 }
 
 function texturaRuido(a: string, b: string, escala: number): THREE.CanvasTexture {
@@ -335,7 +265,7 @@ function texturaRuido(a: string, b: string, escala: number): THREE.CanvasTexture
     g.fillStyle = i % 2 ? b : '#e3d1ac'; g.globalAlpha = 0.12 + rng() * 0.25;
     g.fillRect(rng() * 1024, rng() * 1024, 0.5 + rng() * 2, 0.5 + rng() * 2);
   }
-  if (a === '#a58b66') {
+  if (a === '#c7ac78') {
     for (const faixa of [0.385, 0.615]) for (let i = 0; i < 350; i++) {
       const x = faixa * 1024 + (rng() - 0.5) * 75, y = rng() * 1024;
       g.globalAlpha = 0.08 + rng() * 0.15; g.strokeStyle = '#5d442d'; g.lineWidth = 1 + rng();

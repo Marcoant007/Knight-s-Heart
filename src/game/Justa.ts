@@ -13,8 +13,8 @@ import {
   bonusDeArrancada,
   clamp01,
   faixaDoMedidor,
+  fatorArrancada,
   golpeDaIA,
-  moedasDaPartida,
   progressoMira,
   raioAlvoM,
   resolverGolpe,
@@ -30,7 +30,13 @@ import {
 
 export type ModoJusta = { tipo: 'liga'; oponente: Oponente; liga: number; posicao: number } | { tipo: 'treino' };
 
-export type ConfigCavaleiro = { stats: Stats; impulso: Impulso; visual: VisualCavaleiro };
+export type ConfigCavaleiro = {
+  stats: Stats;
+  impulso: Impulso;
+  visual: VisualCavaleiro;
+  /** Peso da lança do jogador: mira com atraso e mais balanço. */
+  pesoLanca?: number;
+};
 
 export type EstadoJusta = 'intro' | 'preparar' | 'carga' | 'mira' | 'apos' | 'resultadoPassada' | 'fim';
 
@@ -81,7 +87,10 @@ export class Justa {
   reacaoJogador: number | null = null;
   queimou = false;
   derrubado: Record<Lado, boolean> = { jogador: false, oponente: false };
-  resultado: { vitoria: boolean; empate: boolean; moedas: number; texto: string } | null = null;
+  resultado: { vitoria: boolean; empate: boolean; texto: string } | null = null;
+  /** Golpes do jogador nesta partida: no elmo / que acertaram algo (renome). */
+  golpesNoElmo = 0;
+  acertos = 0;
 
   private tempoEstado = 0;
   private tempoReal = 0;
@@ -98,6 +107,11 @@ export class Justa {
   /** Quadros da mira desenhados recentemente (compensação de atraso do clique). */
   private readonly historicoMira: { t: number; bx: number; by: number; cx: number; cy: number; alvos: AlvoTela[] }[] = [];
   private readonly balancoAtual = { x: 0, y: 0 };
+  /** Mira que segue o mouse com atraso (lança pesada). */
+  private readonly miraSuave = { x: 0, y: 0, ok: false };
+  private readonly impulsoOponente: Impulso;
+  private readonly fatorArrancadaJogador: number;
+  private fatorArrancadaOponente = 1;
   private impactou = false;
   private readonly vMaxJogador: number;
   private readonly vMaxOponente: number;
@@ -118,6 +132,9 @@ export class Justa {
     const passada = () => cfg().cavalo.passadaMetros;
     this.jogador = new Cavaleiro(physics, cena, cfgJogador.visual, 'jogador', x, passada, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
     this.vMaxJogador = velocidadeMax(cfgJogador);
+    this.fatorArrancadaJogador = fatorArrancada(c, cfgJogador.stats, cfgJogador.impulso);
+    this.impulsoOponente = cfgOponente?.impulso ?? 'nenhum';
+    if (cfgOponente) this.fatorArrancadaOponente = fatorArrancada(c, cfgOponente.stats, cfgOponente.impulso);
 
     if (modo.tipo === 'liga' && cfgOponente) {
       this.oponente = new Cavaleiro(physics, cena, cfgOponente.visual, 'oponente', -x, passada, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
@@ -192,7 +209,7 @@ export class Justa {
         this.atualizarCarga(dtJogo, toques.length);
         break;
       case 'mira':
-        this.atualizarMira(dtJogo, toques);
+        this.atualizarMira(dtJogo, toques, dtReal);
         break;
       case 'apos':
         this.atualizarApos(dtJogo);
@@ -252,6 +269,7 @@ export class Justa {
     this.historicoMira.length = 0;
     this.mira.progresso = 0;
     this.mira.cursor.visivel = false;
+    this.miraSuave.ok = false;
     this.ultimoGolpeJogador = null;
     this.ultimoGolpeOponente = null;
     this.derrubado = { jogador: false, oponente: false };
@@ -290,7 +308,7 @@ export class Justa {
     const podeLargar = !this.queimou || this.tempoDesdeSinal >= c.largada.penalidadeQueimarSeg;
     if (!this.jogadorLargou && podeLargar && (toques > 0 || this.tempoDesdeSinal > AUTO_LARGADA_SEG)) {
       const reacao = this.tempoDesdeSinal;
-      const bonus = toques > 0 ? bonusDeArrancada(c, reacao) : 0;
+      const bonus = toques > 0 ? bonusDeArrancada(c, reacao) * this.fatorArrancadaJogador : 0;
       this.jogadorLargou = true;
       this.reacaoJogador = reacao;
       this.jogador.velocidade = Math.max(VELOCIDADE_MINIMA, bonus);
@@ -307,7 +325,9 @@ export class Justa {
         this.faixa = faixa;
         this.bus.emit('faixa_medidor', { faixa });
       }
-      const a = aceleracaoDoMedidor(c, this.medidor);
+      const a0 = aceleracaoDoMedidor(c, this.medidor);
+      // A arrancada do cavalo multiplica só a aceleração (o freio da faixa vermelha é igual para todos).
+      const a = a0 > 0 ? a0 * this.fatorArrancadaJogador : a0;
       this.jogador.velocidade = THREE.MathUtils.clamp(this.jogador.velocidade + a * dt, VELOCIDADE_MINIMA, this.vMaxJogador);
     }
 
@@ -316,11 +336,11 @@ export class Justa {
       const op = this.modo.oponente;
       if (!this.oponenteLargou && this.tempoDesdeSinal >= this.iaReacao) {
         this.oponenteLargou = true;
-        this.oponente.velocidade = Math.max(VELOCIDADE_MINIMA, bonusDeArrancada(c, this.iaReacao));
+        this.oponente.velocidade = Math.max(VELOCIDADE_MINIMA, bonusDeArrancada(c, this.iaReacao) * this.fatorArrancadaOponente);
         this.bus.emit('charge_start', { lado: 'oponente', reacao: this.iaReacao, bonus: 0 });
       }
       if (this.oponenteLargou) {
-        const aceleracao = c.aceleracao.aceleracaoNaVerde * (0.5 + 0.5 * op.ritmo);
+        const aceleracao = c.aceleracao.aceleracaoNaVerde * (0.5 + 0.5 * op.ritmo) * this.fatorArrancadaOponente;
         this.oponente.velocidade = Math.min(this.vMaxOponente, this.oponente.velocidade + aceleracao * dt);
       }
     }
@@ -338,7 +358,7 @@ export class Justa {
     }
   }
 
-  private atualizarMira(dt: number, toques: Toque[]): void {
+  private atualizarMira(dt: number, toques: Toque[], dtReal: number): void {
     const c = cfg();
     const centro = this.pontoAlvoPrincipal(_v);
     this.jogador.pivoLanca(_v2);
@@ -353,8 +373,11 @@ export class Justa {
     // DEPOIS de mover a câmera — assim o círculo desenhado bate com o quadro renderizado.
 
     // Cursor = ponteiro + balanço do galope (ou centro do peito sem mouse)
+    // Lança pesada balança mais (e lança leve, menos) que a lança de peso médio.
+    const pesoLanca = this.cfgJogador.pesoLanca ?? c.equipamentos.pesoBaseLanca;
+    const fatorPeso = Math.max(0.5, 1 + (pesoLanca - c.equipamentos.pesoBaseLanca) * c.mira.balancoPorPesoLanca);
     const balanco =
-      c.mira.balancoMaxM * this.projetor.pixelsPorMetro(centro) * clamp01(this.jogador.velocidade / Math.max(1, this.vMaxJogador));
+      fatorPeso * c.mira.balancoMaxM * this.projetor.pixelsPorMetro(centro) * clamp01(this.jogador.velocidade / Math.max(1, this.vMaxJogador));
     const t = this.tempoJogo;
     const bx = balanco * (Math.sin(t * 7.1) * 0.7 + Math.sin(t * 12.3 + 1) * 0.3);
     const by = balanco * (Math.cos(t * 5.3) * 0.6 + Math.sin(t * 9.7 + 2) * 0.4);
@@ -362,8 +385,20 @@ export class Justa {
     let baseX: number;
     let baseY: number;
     if (ptr.ativo && !ptr.toqueTela) {
-      baseX = ptr.x;
-      baseY = ptr.y;
+      // Lança pesada: a mira vai atrás do mouse com atraso (inércia em tempo real).
+      const tau = Math.max(0, pesoLanca - 1) * c.mira.inerciaPorPesoLanca;
+      const s = this.miraSuave;
+      if (!s.ok || tau <= 0.001) {
+        s.x = ptr.x;
+        s.y = ptr.y;
+        s.ok = true;
+      } else {
+        const k = 1 - Math.exp(-dtReal / tau);
+        s.x += (ptr.x - s.x) * k;
+        s.y += (ptr.y - s.y) * k;
+      }
+      baseX = s.x;
+      baseY = s.y;
     } else {
       const peito = this.mira.alvos.find((a) => a.zona === (this.oponente ? 'peito' : 'escudo'));
       baseX = peito?.x ?? window.innerWidth / 2;
@@ -372,8 +407,10 @@ export class Justa {
     this.mira.cursor.x = baseX + bx;
     this.mira.cursor.y = baseY + by;
     this.mira.cursor.visivel = !this.mira.travamento && !ptr.toqueTela;
-    this.balancoAtual.x = bx;
-    this.balancoAtual.y = by;
+    // Deslocamento da mira em relação ao ponteiro (atraso da lança + balanço): é o que o clique usa.
+    const comMouse = ptr.ativo && !ptr.toqueTela;
+    this.balancoAtual.x = comMouse ? this.mira.cursor.x - ptr.x : bx;
+    this.balancoAtual.y = comMouse ? this.mira.cursor.y - ptr.y : by;
 
     // Travar o golpe
     // Carência: toques logo que a mira abre são o resto da carga (Espaço
@@ -382,6 +419,8 @@ export class Justa {
       const toque = toques[0];
       // No toque na tela não há mira visível, então não aplica o balanço.
       const semBalanco = toque.origem === 'ponteiro' && ptr.toqueTela;
+      // No toque, só a lança mais pesada que a média ainda puxa o golpe um pouco.
+      const tremorToque = semBalanco ? clamp01((pesoLanca - c.equipamentos.pesoBaseLanca) / 6) : 1;
       // Compensação de atraso: o jogador clica no que VIU (quadros anteriores),
       // e o alvo anda rápido na tela perto do impacto. Avalia o clique contra
       // cada quadro desenhado nos últimos ~150 ms e fica com o melhor.
@@ -390,8 +429,8 @@ export class Justa {
       let my = 0;
       const quadros = this.historicoMira.length > 0 ? this.historicoMira : [{ t: 0, bx, by, cx: baseX + bx, cy: baseY + by, alvos: this.mira.alvos }];
       for (const q of quadros) {
-        const x = toque.x === null ? q.cx : toque.x + (semBalanco ? 0 : q.bx);
-        const y = toque.y === null ? q.cy : toque.y + (semBalanco ? 0 : q.by);
+        const x = toque.x === null ? q.cx : toque.x + q.bx * tremorToque;
+        const y = toque.y === null ? q.cy : toque.y + q.by * tremorToque;
         const r = avaliarTravamento(c, x, y, q.alvos, progresso);
         if (!melhor || (r.zona && (!melhor.zona || r.qualidade > melhor.qualidade))) {
           melhor = r;
@@ -453,7 +492,7 @@ export class Justa {
       velocidadeMs: this.jogador.velocidade,
       impulsoAtacante: this.cfgJogador.impulso,
       defesaAlvo: statsOp.defesa,
-      impulsoAlvo: 'nenhum',
+      impulsoAlvo: this.impulsoOponente,
       alvoErrou: !this.golpeIA.zona,
       atacanteCaiu: false,
       sorteio: this.rng(),
@@ -464,7 +503,7 @@ export class Justa {
       bonusTarde: this.golpeIA.bonusTarde,
       ataque: statsOp.ataque,
       velocidadeMs: this.oponente.velocidade,
-      impulsoAtacante: 'nenhum',
+      impulsoAtacante: this.impulsoOponente,
       defesaAlvo: statsJog.defesa,
       impulsoAlvo: this.cfgJogador.impulso,
       alvoErrou: !golpeJ.acertou,
@@ -477,6 +516,8 @@ export class Justa {
     this.aplicarGolpe('oponente', this.oponente, this.jogador, golpeO);
     this.pontosJogador += golpeJ.pontos;
     this.pontosOponente += golpeO.pontos;
+    if (golpeJ.acertou) this.acertos += 1;
+    if (golpeJ.zona === 'cabeca') this.golpesNoElmo += 1;
     this.irPara('apos');
   }
 
@@ -597,7 +638,6 @@ export class Justa {
   }
 
   private finalizar(): void {
-    const c = cfg();
     let vitoria: boolean;
     let empate = false;
     if (this.derrubado.oponente && !this.derrubado.jogador) vitoria = true;
@@ -606,7 +646,6 @@ export class Justa {
       vitoria = this.pontosJogador > this.pontosOponente;
       empate = this.pontosJogador === this.pontosOponente;
     }
-    let moedas = 0;
     let texto: string;
     if (this.modo.tipo === 'treino') {
       const g = this.ultimoGolpeJogador;
@@ -617,24 +656,12 @@ export class Justa {
           : 'Errou o escudo. Trave o golpe com o círculo bem em cima do alvo.';
       vitoria = !this.derrubado.jogador && Boolean(g?.acertou);
     } else {
-      moedas = moedasDaPartida(
-        c,
-        {
-          vitoria,
-          empate,
-          pontosJogador: this.pontosJogador,
-          pontosOponente: this.pontosOponente,
-          derrubouOponente: this.derrubado.oponente,
-          foiDerrubado: this.derrubado.jogador,
-        },
-        this.modo.liga,
-        this.modo.posicao,
-      );
+      // Moedas, renome e espólios são calculados pelo Save (calcularEspolios), não aqui.
       texto = empate ? 'Empate' : vitoria ? 'Vitória!' : 'Derrota';
     }
-    this.resultado = { vitoria, empate, moedas, texto };
+    this.resultado = { vitoria, empate, texto };
     this.irPara('fim');
-    this.bus.emit('partida_fim', { vitoria, empate, moedas, texto });
+    this.bus.emit('partida_fim', { vitoria, empate, texto });
   }
 
   // ------------------------------------------------------------------ util

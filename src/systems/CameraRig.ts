@@ -12,7 +12,7 @@ export type ModoCamera = 'menu' | 'loja' | 'palco' | 'carga' | 'mira' | 'queda' 
  */
 export type Enquadramento = 'rua' | 'lado' | 'cabeca' | 'oficina';
 const PALCO: Record<Enquadramento, { dist: number; ang: number; balanco: number; altura: number; olhar: number; fov: number; painel: boolean; larguraMin: number; deslocamento?: number }> = {
-  rua: { dist: 9.4, ang: 0.75, balanco: 0.08, altura: -0.1, olhar: 0.35, fov: 30, painel: false, larguraMin: 3.0 },
+  rua: { dist: 9.4, ang: 0.75, balanco: 0.04, altura: -0.1, olhar: -0.05, fov: 30, painel: false, larguraMin: 3.0 },
   lado: { dist: 7.2, ang: 0.6, balanco: 0.25, altura: 0.2, olhar: -0.4, fov: 32, painel: true, larguraMin: 3.2 },
   cabeca: { dist: 2.5, ang: 0.45, balanco: 0.12, altura: 0.06, olhar: 0.0, fov: 30, painel: true, larguraMin: 0.6 },
   oficina: { dist: 8.8, ang: 0.6, balanco: 0.12, altura: 0.2, olhar: -0.4, fov: 32, painel: true, larguraMin: 3.2, deslocamento: 0 },
@@ -41,6 +41,7 @@ const _o = new THREE.Vector3();
  * REAL (não sofre câmera lenta nem hitstop), então o feedback continua vivo.
  */
 export class CameraRig {
+  alturaMenu = 13;
   modo: ModoCamera = 'menu';
   private readonly offset = OFFSET_CARGA.clone();
   private readonly olhar = new THREE.Vector3();
@@ -121,17 +122,15 @@ export class CameraRig {
       this.posSuave.lerp(_p, k(3));
       this.olharSuave.lerp(_l, k(3));
     } else if (this.modo === 'menu' || !conjunto) {
-      // Menu: passeio lento diante da galeria de estátuas (foco = centro dela).
-      // Em tela larga o painel fica à esquerda, então as estátuas vão para a direita.
-      // Em tela em pé o painel fica embaixo: olha mais para baixo, estátua no alto.
+      // Establishing shot of the inhabited arena, with a clear view down the lists.
       const largo = this.camera.aspect > 1.2;
       const balanco = Math.sin(this.tempo * 0.13);
       if (largo) {
-        _l.set(foco.x - 4.3, foco.y - 0.5, foco.z);
-        _p.set(foco.x - 1.4 + balanco * 1.2, foco.y + 1.0 + Math.sin(this.tempo * 0.09) * 0.25, foco.z + 15.5);
+        _l.set(foco.x - 5, foco.y, foco.z - 18);
+        _p.set(foco.x + 21 + balanco * 2, foco.y + this.alturaMenu, foco.z + 49);
       } else {
-        _l.set(foco.x + balanco * 0.4, foco.y - 2.4, foco.z);
-        _p.set(foco.x + balanco * 2.2, foco.y + 0.6, foco.z + 11);
+        _l.set(foco.x, foco.y, foco.z - 10);
+        _p.set(foco.x + 12, foco.y + 14, foco.z + 44);
       }
       this.posSuave.lerp(_p, k(2));
       this.olharSuave.lerp(_l, k(2));

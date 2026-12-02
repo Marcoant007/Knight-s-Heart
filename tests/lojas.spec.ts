@@ -22,15 +22,15 @@ test('lojista comenta o item, percebe o saldo e reage à tentativa sem permitir 
   const card = page.locator('[data-acao="provar"][data-id="cavalo-01-1"]');
   await card.locator('.item-info').click();
   await expect(page.locator('.loja-balao')).toContainText('Baio do Escudeiro');
-  await expect(page.locator('.loja-balao')).toContainText('more speed');
-  await expect(page.locator('.loja-balao')).toContainText('need 470 more coins');
+  await expect(page.locator('.loja-balao')).toContainText('bolts off the line');
+  await expect(page.locator('.loja-balao')).toContainText('need 1750 more coins');
   const fala = await page.locator('.loja-balao').innerText();
   await card.locator('.item-info').click();
   await expect(page.locator('.loja-balao')).not.toHaveText(fala);
   const comprar = page.locator('[data-acao="comprar"][data-id="cavalo-01-1"]');
   await expect(comprar).toBeEnabled();
   await comprar.click();
-  await expect(page.locator('.loja-balao')).toContainText('You need 470 more coins.');
+  await expect(page.locator('.loja-balao')).toContainText('You need 1750 more coins.');
   const piada = await page.locator('.loja-balao').innerText();
   expect(piada).toMatch(/Empty purse|emptier|No coin/);
   await comprar.click();
@@ -40,16 +40,17 @@ test('lojista comenta o item, percebe o saldo e reage à tentativa sem permitir 
 });
 
 test('compra e equipamento recebem falas próprias e mantêm o débito correto', async ({ page }) => {
-  await abrirLoja(page, 1000);
+  // Corredor do Escudeiro custa 1760 (economia de dezembro/2026)
+  await abrirLoja(page, 2000);
   await page.locator('[data-acao="comprar"][data-id="cavalo-01-1"]').click();
-  await expect.poll(() => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!.moedas)).toBe(520);
+  await expect.poll(() => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!.moedas)).toBe(240);
   await expect(page.locator('.loja-balao')).toContainText('Baio do Escudeiro');
   await expect(page.locator('.loja-balao')).toContainText(/Deal done|Sold|He is yours/);
   await expect(page.locator('.item.equipado')).toContainText('Baio do Escudeiro');
   await page.locator('[data-acao="equipar"][data-id="cavalo-baio"]').click();
   await expect(page.locator('.loja-balao')).toContainText('Baio de Estábulo');
   await expect(page.locator('.item.equipado')).toContainText('Baio de Estábulo');
-  expect(await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!.moedas)).toBe(520);
+  expect(await page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!.moedas)).toBe(240);
 });
 
 test('itens bloqueados continuam só para experimentar; categorias e abas têm comentários', async ({ page }) => {
@@ -100,7 +101,7 @@ test('saudação abre a boca com a voz, compra termina em sorriso e sair interro
   test.setTimeout(40_000);
   await mkdir('artifacts/captures/lojas-vozes', { recursive: true });
   await page.setViewportSize({ width: 1872, height: 864 });
-  await abrirLoja(page, 1000);
+  await abrirLoja(page, 2000);
   await expect(page.locator('.loja-balao-texto')).toContainText('Morning, rider!');
   await expect.poll(() => page.locator('.loja-rosto img').evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBe(1024);
   await expect.poll(() => page.evaluate(() => window.__THREE_GAME_DIAGNOSTICS__!.audio.merchantVoice?.active)).toBe(true);

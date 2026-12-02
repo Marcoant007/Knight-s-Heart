@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Camera, type Object3D } from 'three';
 import type { GameBus, Lado, Vec3 } from '../core/Events';
 import { AudioBank } from '../audio/AudioBank';
-import { AMBIENCE, AUDIO_CATALOG, type AudioChannel, type AudioScene, type CueId } from '../audio/catalog';
+import { AMBIENCE, AUDIO_CATALOG, isArenaScene, type AudioChannel, type AudioScene, type CueId } from '../audio/catalog';
 import { readAudioSettings, sanitizeAudioSettings, writeAudioSettings, type AudioSettings } from '../audio/settings';
 import { temporaryFoley } from '../audio/TemporaryFallback';
 import { AUDIO_CHANNELS, createAudioMixer } from '../audio/AudioMixer';
@@ -77,11 +77,11 @@ export class AudioSystem {
       on('lance_break', (e) => this.play('break', { position: e.ponto })),
       on('lance_miss', (e) => {
         this.play('miss', { side: e.atacante });
-        if (this.scene === 'arena') this.crowd('boo');
+        if (isArenaScene(this.scene)) this.crowd('boo');
       }),
       on('unhorse', (e) => {
         this.play('fall', { position: e.ponto });
-        if (this.scene === 'arena') this.crowd('cheer');
+        if (isArenaScene(this.scene)) this.crowd('cheer');
       }),
       on('quintain_hit', () => {
         this.play('wood', { position: { x: -2, y: 1.5, z: 0 } });
@@ -175,8 +175,10 @@ export class AudioSystem {
     if (this.disposed || generation !== this.generation || this.ctx?.state !== 'running') return;
     if ([...this.voices].some((voice) => voice.loop && !voice.stopping)) return;
     const id = AMBIENCE[this.scene];
-    if (this.scene === 'arena') {
-      for (const [i, x] of [-12, 12].entries()) this.play(id, { loop: true, fade: 1.2, gain: 0.65, variant: i, position: { x, y: 3, z: 0 } });
+    if (isArenaScene(this.scene)) {
+      const crowdGain: Partial<Record<AudioScene, number>> = { arena_rural: 0.18, arena_village: 0.3, arena_fair: 0.4, arena_city: 0.6, arena_mountain: 0.35, arena_royal: 0.65, arena_imperial: 0.75, arena_colosseum: 0.9 };
+      if (id !== 'crowd') this.play(id, { loop: true, fade: 1.2, gain: 0.8 });
+      for (const [i, x] of [-12, 12].entries()) this.play('crowd', { loop: true, fade: 1.2, gain: crowdGain[this.scene] ?? 0.65, variant: i, position: { x, y: 3, z: 0 } });
     } else this.play(id, { loop: true, fade: 1.2 });
     if (this.scene === 'solar') this.play('trophy');
   }

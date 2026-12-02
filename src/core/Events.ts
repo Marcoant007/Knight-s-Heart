@@ -29,7 +29,7 @@ export type GameEvents = {
   lance_miss: { atacante: Lado };
   unhorse: { lado: Lado; ponto: Vec3; direcao: Vec3; impulso: number; zona: Zona | null };
   passada_fim: { pontosJogador: number; pontosOponente: number; texto: string };
-  partida_fim: { vitoria: boolean; empate: boolean; moedas: number; texto: string };
+  partida_fim: { vitoria: boolean; empate: boolean; texto: string };
   quintain_hit: { forca: number };
   quintain_golpe: Record<string, never>;
   purchase: { itemId: string; preco: number };
