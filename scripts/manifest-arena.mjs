@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 
 const arquivos = {
-  plebeus: ['plateia_plebeu.glb'], 'plebeus-lod': ['plateia_plebeu.glb'],
-  camponesa: ['plateia_camponesa.glb'], 'camponesa-lod': ['plateia_camponesa.glb'],
-  'corte-real': ['plateia_rei.glb'], vila: ['vila.glb'], 'vila-lod': ['vila.glb'],
+  plebeus: ['plateia_plebeu.glb'],
+  camponesa: ['plateia_camponesa.glb'],
+  'corte-real': ['../armaduras/plateia_rainha.glb'], rei: ['../armaduras/plateia_rei2.glb'], vila: ['vila.glb'], 'vila-lod': ['vila.glb'],
   tenda: ['medieval_fayre_-_free_game_assets.glb'], carroca: ['medieval_fayre_-_free_game_assets.glb'], barril: ['medieval_fayre_-_free_game_assets.glb'],
   guarda: ['../armaduras/crimson_death_knight_-_dual_falchions.glb', 'models/cavaleiros/crimson.glb'],
 };
@@ -30,7 +30,10 @@ const assets = Object.entries(arquivos).map(([id, [raw, destino]]) => {
     source, attribution: original.extras?.author ?? 'Gerado com Tripo AI e fornecido pelo autor do jogo',
     license: original.extras?.license ?? 'Termos do plano Tripo da conta de origem; licença não especificada no GLB',
     sourceUrl: original.extras?.source ?? 'https://www.tripo3d.ai',
-    modifications: 'Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena',
+    modifications: j.extras?.crowdPreparation
+      ? 'Preparação com erro de normais e UV; texturas sem perda na resolução original; malha detalhada mantida em todas as distâncias; variações de cor apenas nas roupas'
+      : 'Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena',
+    preparation: j.extras?.crowdPreparation,
     role: id === 'corte-real' ? 'Rainha identificada por inspeção visual do arquivo fornecido' : id,
   };
 });
@@ -42,6 +45,6 @@ assets.push({
 });
 fs.writeFileSync('public/models/arena/manifest.json', JSON.stringify({
   assets,
-  notes: ['Torcida com instanciação, movimento sutil de tronco e LOD por setor.', 'Não foi localizado um arquivo separado do rei; plateia_rei.glb contém a rainha.'],
+  notes: ['Torcida 3D instanciada, geometria e materiais compartilhados entre setores. Sem troca de malhas por distância; todos os espectadores são carregados antes do início.', 'Dois modelos civis de origem com oito acabamentos de roupa; rei e rainha em modelos distintos. Não são dez corpos diferentes.', 'O pack_plateia_medieval foi avaliado e não foi incorporado, conforme escolha do autor do jogo.'],
 }, null, 2) + '\n');
 console.log(`${assets.length} assets registrados`);

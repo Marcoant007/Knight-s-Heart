@@ -42,12 +42,17 @@ for (const mesh of root.listMeshes()) for (const primitive of mesh.listPrimitive
   index.setArray(indices); compactPrimitive(primitive);
   measuredError = Math.max(measuredError, actualError);
 }
-await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', lossless: true }), prune(), dedup());
+const geometryOnly = process.argv.includes('--geometry-only');
+if (geometryOnly) {
+  for (const texture of root.listTextures()) texture.dispose();
+} else await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', lossless: true }));
+// LODs share maps at runtime, so their UVs and tangent data are still required.
+await doc.transform(prune({ keepAttributes: true }), dedup());
 doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 root.setExtras({ ...root.getExtras(), crowdPreparation: {
   source: source.replaceAll('\\', '/'), sourceTriangles: before, triangles: count(),
   algorithm: 'simplifyWithAttributes', flags: mode === 'attributes' ? ['Permissive', 'LockBorder'] : ['LockBorder'], attributeWeights: { normal: 0.5, uv: 2 },
-  errorLimit: Number(error), measuredError, textures: 'lossless, original resolution',
+  errorLimit: Number(error), measuredError, textures: geometryOnly ? 'shared with detailed model at runtime' : 'lossless, original resolution',
 } });
 fs.mkdirSync(path.dirname(output), { recursive: true });
 await io.write(output, doc);

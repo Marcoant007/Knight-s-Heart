@@ -2,6 +2,8 @@
 // Uso: npm run imagens
 //
 // Coloque os PNG/JPG em assets-raw/ com estes nomes:
+//   assets-raw/ambiente_final.png          → vila final (cópia fiel, sem conversão)
+//   assets-raw/ui/residencia_nova.png      → residência (cópia fiel, sem conversão)
 //   assets-raw/ui/vila.png                 → pintura da vila (3:2, ex. 1536×1024)
 //   assets-raw/ui/tenda.png                → fundo da criação do cavaleiro (3:2)
 //   assets-raw/ui/lojas/<id>.png           → interior: estabulo, ferraria, armaria, escudaria
@@ -25,6 +27,13 @@ const regras = [
 ];
 
 let total = 0;
+const vilaFinal = path.join(RAIZ, 'ambiente_final.png');
+if (fs.existsSync(vilaFinal)) {
+  fs.mkdirSync('public/ui', { recursive: true });
+  fs.copyFileSync(vilaFinal, 'public/ui/ambiente_final.png');
+  console.log(`${vilaFinal} → public/ui/ambiente_final.png (original)`);
+  total += 1;
+}
 for (const r of regras) {
   const origem = path.join(RAIZ, r.pasta);
   if (!fs.existsSync(origem)) continue;
@@ -32,6 +41,12 @@ for (const r of regras) {
   for (const nome of fs.readdirSync(origem)) {
     const arquivo = path.join(origem, nome);
     if (!EXT.test(nome) || fs.statSync(arquivo).isDirectory()) continue;
+    if (r.pasta === 'ui' && nome === 'residencia_nova.png') {
+      fs.copyFileSync(arquivo, path.join(r.saida, nome));
+      console.log(`${arquivo} → ${path.join(r.saida, nome)} (original)`);
+      total += 1;
+      continue;
+    }
     const destino = path.join(r.saida, nome.replace(EXT, '.webp').toLowerCase());
     let img = sharp(arquivo).rotate();
     if (r.quadrado) img = img.resize(r.largura, r.largura, { fit: 'cover', position: 'attention' });

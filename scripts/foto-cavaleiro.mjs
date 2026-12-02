@@ -16,6 +16,7 @@ const modo = argOponente ? `liga:${argOponente.split(':')[1]}` : 'treino';
 fs.mkdirSync(pasta, { recursive: true });
 const browser = await chromium.launch({ channel: 'chromium' });
 const page = await browser.newPage({ viewport: { width: 960, height: 720 } });
+await page.routeWebSocket('**', ws => ws.close());
 const erros = [];
 page.on('pageerror', (e) => erros.push(e.message));
 page.on('console', (m) => m.type() === 'error' && erros.push(m.text()));
