@@ -2,7 +2,7 @@ import { AudioSystem } from '../src/systems/AudioSystem';
 import { AudioBank } from '../src/audio/AudioBank';
 import { createAudioMixer } from '../src/audio/AudioMixer';
 import { prepareBuffer } from '../src/audio/prepareBuffer';
-import { AUDIO_CATALOG, type AudioScene } from '../src/audio/catalog';
+import { AUDIO_CATALOG, audioFiles, type AudioScene } from '../src/audio/catalog';
 import { DEFAULT_AUDIO_SETTINGS } from '../src/audio/settings';
 import { EventBus, type GameEvents } from '../src/core/Events';
 import { AudioControls } from '../src/ui/AudioControls';
@@ -45,12 +45,13 @@ const camera = new PerspectiveCamera();
 const player = new Group();
 const opponent = new Group();
 const harness = {
-  audio, bus, contexts, camera, player, opponent, AudioBank, createAudioMixer, prepareBuffer, AUDIO_CATALOG, DEFAULT_AUDIO_SETTINGS,
+  audio, bus, contexts, camera, player, opponent, AudioBank, createAudioMixer, prepareBuffer, AUDIO_CATALOG, audioFiles, DEFAULT_AUDIO_SETTINGS,
   denyResume() { denyNextResume = true; },
   async scene(scene: AudioScene) { await audio.definirCena(scene); },
   frame(speed: number, contacts: number[] = []) {
     audio.atualizar(1 / 60, speed, true, { camera, jogador: { object: player, speed, contacts, mounted: true }, oponente: { object: opponent, speed: 0, contacts: [], mounted: true } });
   },
+  idle() { audio.atualizar(1 / 60, 0, false, { camera }); },
   async horse() {
     const base = await carregarGlb('models/cavalos/cavalo_referencia.glb');
     return new CavaloGLB(base, '#886644', HERALDICA_JOGADOR);

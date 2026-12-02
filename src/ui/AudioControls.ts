@@ -9,7 +9,7 @@ export class AudioControls {
 
   constructor(container: HTMLElement, audio: AudioSystem) {
     this.root.id = 'audio-settings';
-    const labels = { master: 'Geral', music: 'Música', sfx: 'Efeitos', ambience: 'Ambientes', ui: 'Interface', voice: 'Vozes' };
+    const labels = { master: 'Geral', music: 'Música', sfx: 'Efeitos', ambience: 'Torcida e ambiente', ui: 'Interface', voice: 'Vozes' };
     const settings = audio.configuracao;
     this.root.innerHTML = `<summary aria-label="Configurações de áudio">Áudio</summary>
       <div class="audio-panel"><strong>Áudio</strong>

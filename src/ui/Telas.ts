@@ -2,7 +2,7 @@ import '@fontsource/unifrakturmaguntia/latin-400.css';
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/im-fell-english/latin-400-italic.css';
 import { cronicaDoTrofeu } from './cronicaTrofeu';
-import { CREDITOS_ASSETS, CREDITOS_TECNOLOGIA } from '../data/creditos';
+import { CREDITOS_ASSETS, CREDITOS_TECNOLOGIA, CRIADOR, IAS_COCRIADORAS } from '../data/creditos';
 import { fotoObjeto, retrato } from '../assets/Retratos';
 import { Assets } from '../assets/Assets';
 import { CABECAS, type CabecaId } from '../data/cabecas';
@@ -862,8 +862,13 @@ export class Telas {
         ${fimDeCategoria ? `<p class="cerimonia-titulo">Novo título: <strong>${esc(info.categoria.titulo)}</strong></p>` : ''}
         <p class="placar-final">${r.pontos[0]} × ${r.pontos[1]}</p>
         ${r.espolios ? this.espoliosHtml(r.espolios, r.moedas, r.itemGanho, r.premio) : ''}
+        ${acabou ? `<section class="epilogo">
+          <p class="epilogo-titulo">A lenda está completa</p>
+          <p>Nenhum cavaleiro resta a desafiar. Seu nome será cantado nos salões de todo o reino.</p>
+          ${this.criadoresHtml()}
+        </section>` : ''}
         <nav class="lista-botoes">
-          ${acabou ? '' : `<button class="botao principal" data-acao="liga">Próxima liga: ${esc(infoLiga(r.liga + 1).nome)}</button>`}
+          ${acabou ? '<button class="botao principal" data-acao="creditos">Ver os créditos</button>' : `<button class="botao principal" data-acao="liga">Próxima liga: ${esc(infoLiga(r.liga + 1).nome)}</button>`}
           <button class="botao" data-acao="ver-salao" data-i="${r.liga}">Ver no Salão de Troféus</button>
           <button class="botao" data-acao="vila">Voltar à vila</button>
         </nav>
@@ -872,12 +877,24 @@ export class Telas {
     if (palco) void mostrarTrofeuGirando(palco, r.liga);
   }
 
+  /** Autor e IAs cocriadoras: topo dos Créditos e epílogo da campanha. */
+  private criadoresHtml(): string {
+    return `<div class="criadores">
+      <p class="criadores-sobre">Um jogo criado por</p>
+      <p class="criadores-nome">${esc(CRIADOR)}</p>
+      <p class="criadores-com">em parceria com as inteligências artificiais</p>
+      <ul class="creditos">${IAS_COCRIADORAS.map((ia) => `<li><strong>${esc(ia.nome)}</strong> — ${esc(ia.papel)}</li>`).join('')}</ul>
+    </div>`;
+  }
+
   creditos(): void {
     this.render(`
       <div class="painel">
         <header class="painel-topo"><button class="botao voltar" data-acao="menu">Voltar</button><h2>Créditos</h2></header>
+        ${this.criadoresHtml()}
         <h3>Áudio</h3>
         <p>Efeitos originais gerados com ElevenLabs Sound Effects, sob direção sonora por prompts para Knight's Heart. <a href="${base}audio/manifest.json" target="_blank" rel="noopener">Arquivos, origem e licenças</a> · <a href="https://elevenlabs.io/creative-terms" target="_blank" rel="noopener">Termos ElevenLabs</a></p>
+        <p>Trilhas originais <em>Banner of the Last Kingdom</em>, <em>Lancefall Arena</em>, <em>Tournament of Steel</em>, <em>Victory At The Lists</em> e <em>Crown of Victory</em> geradas com ElevenLabs Music para Knight's Heart.</p>
         <p>Vozes sintéticas dos lojistas geradas com ElevenLabs, com roteiro próprio em inglês. <a href="${base}audio/voices/manifest.json" target="_blank" rel="noopener">Roteiro, vozes e procedência</a></p>
         <h3>Ilustrações das lojas</h3>
         <p>Interiores e retratos de Gonçalo, Tadeu, Brites e Leonel criados com geração de imagens por IA para Knight's Heart. <a href="${base}ui/manifest-lojas.json" target="_blank" rel="noopener">Arquivos e procedência</a></p>

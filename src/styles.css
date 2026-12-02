@@ -1071,3 +1071,12 @@ body.mirando #game-canvas {
 .impulso-rival .icone { width: 16px; height: 16px; vertical-align: -3px; }
 .impulso { align-content: center; }
 .impulso em { white-space: nowrap; }
+
+/* ------------------------------------------------------------ criadores e epílogo */
+.criadores { text-align: center; margin: 6px 0 18px; }
+.criadores-sobre, .criadores-com { margin: 0; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; opacity: .75; }
+.criadores-nome { margin: 4px 0 6px; font-family: 'UnifrakturMaguntia', var(--kh-heading, Georgia, serif); font-size: clamp(1.5rem, 3.6vw, 2.1rem); line-height: 1.1; color: #8c3828; }
+.criadores .creditos { text-align: left; display: inline-block; margin-top: 8px; }
+.epilogo { margin: 14px 0 6px; padding: 14px 16px 6px; border-top: 1px solid #b68b4780; border-bottom: 1px solid #b68b4780; }
+.epilogo-titulo { margin: 0 0 4px; font-family: 'UnifrakturMaguntia', var(--kh-heading, Georgia, serif); font-size: 1.6rem; text-align: center; color: #8c3828; }
+.epilogo > p:not(.epilogo-titulo) { text-align: center; font-style: italic; margin: 0 0 10px; }

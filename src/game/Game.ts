@@ -26,6 +26,7 @@ import { iniciarRapier, Physics } from '../systems/Physics';
 import { Save, SEM_RESULTADO, type ResultadoLiga } from '../systems/Save';
 import { Hud } from '../ui/Hud';
 import { AudioControls } from '../ui/AudioControls';
+import { Abertura, deveMostrarAbertura } from '../ui/Abertura';
 import { Telas, type PedidoPalco } from '../ui/Telas';
 import { createSeededRandom } from '../utils/random';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -56,6 +57,7 @@ export class Game {
   private readonly detritos: Detritos;
   private readonly audio: AudioSystem;
   private readonly audioControls: AudioControls;
+  private abertura: Abertura | null = null;
   private readonly cameraRig: CameraRig;
   private readonly input: Input;
   private readonly telas: Telas;
@@ -176,6 +178,8 @@ export class Game {
     this.ligarFeedback();
     resizeRenderer(this.renderer, this.camera, 2);
     this.telas.menu();
+    // Cinematic opening: only on the first visit of the browser session.
+    if (deveMostrarAbertura()) this.abertura = new Abertura(this.audio);
     this.instalarGanchosDeTeste();
   }
 
@@ -193,6 +197,7 @@ export class Game {
     this.detritos.dispose();
     this.audio.dispose();
     this.audioControls.dispose();
+    this.abertura?.dispose();
     this.telas.dispose();
     this.input.dispose();
     this.hud.dispose();

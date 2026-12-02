@@ -181,6 +181,29 @@ node scripts/capturas-readme.mjs residencia
 node scripts/capturas-readme.mjs justa
 ```
 
+## Criadores
+
+**Knight's Heart** é um jogo de **Marco Antônio De Araujo Junior**, criado em parceria com as inteligências artificiais:
+
+| IA | O que fez |
+|---|---|
+| Claude (Anthropic) | código, sistemas de jogo, física, áudio e testes |
+| Codex e ChatGPT (OpenAI) | identidade visual, ilustrações e imagens de referência |
+| Tripo AI | modelos 3D de armaduras, elmos, troféus e plateia |
+| ElevenLabs | trilhas, efeitos sonoros e vozes dos lojistas |
+
+O autor e as IAs também aparecem na tela **Créditos** e no epílogo, depois de vencer a última liga.
+
+### Trilha sonora
+
+- *Banner of the Last Kingdom*: tema principal (abertura e menus).
+- *Lancefall Arena* e *Tournament of Steel*: músicas da arena.
+- *Victory At The Lists* e *Crown of Victory*: vinhetas de vitória.
+
+Todas foram geradas com ElevenLabs Music.
+
+> O grito da abertura (`public/audio/intro_battle_cry.mp3`) é material de terceiros, sem licença. Deve ser trocado por um grito original antes de publicar o jogo.
+
 ## Créditos e assets
 
 Os créditos são exibidos dentro do jogo e registrados em [`src/data/creditos.ts`](src/data/creditos.ts). A procedência e as condições de uso dos assets estão nos respectivos manifestos:

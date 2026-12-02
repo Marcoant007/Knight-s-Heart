@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { AUDIO_CATALOG, CUE_IDS, audioFiles } from '../src/audio/catalog.ts';
+import { AUDIO_CATALOG, CUE_IDS, audioFiles, fileSeconds } from '../src/audio/catalog.ts';
 import { audioApiKey, audioCreditLimit } from './audio-env.mjs';
 
 // This script alone uses the secret. Neither Vite nor the game calls ElevenLabs.
@@ -18,7 +18,7 @@ let old = { assets: [] };
 try { old = JSON.parse(await readFile(manifestPath, 'utf8')); } catch { /* First run. */ }
 const assets = CUE_IDS.flatMap((id) => audioFiles(id).map((file) => ({
   ...old.assets.find((entry) => entry.file === file), file, cue: id,
-  recommendedSeconds: AUDIO_CATALOG[id].seconds,
+  recommendedSeconds: fileSeconds(id, file),
   purpose: AUDIO_CATALOG[id].purpose, prompt: AUDIO_CATALOG[id].prompt,
   channel: AUDIO_CATALOG[id].channel, loop: AUDIO_CATALOG[id].loop,
   status: old.assets.find((entry) => entry.file === file)?.status ?? 'planned',
@@ -30,6 +30,30 @@ for (const asset of assets) {
     const data = await readFile(`${root}/${asset.file}`);
     if (data.length < 512 || data.length !== asset.bytes || createHash('sha256').update(data).digest('hex') !== asset.sha256) asset.status = 'planned';
   } catch { asset.status = 'planned'; }
+}
+// Imported cues (made by hand in ElevenLabs, see `arquivos` in the catalog) are never
+// generated here: a file on disk is hashed and registered with its provenance.
+for (const asset of assets) {
+  const cue = AUDIO_CATALOG[asset.cue];
+  if (!cue.arquivos || asset.status === 'ready') continue;
+  try {
+    const data = await readFile(`${root}/${asset.file}`);
+    if (cue.terceiros) {
+      Object.assign(asset, {
+        status: 'ready', bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'), generatedAt: new Date().toISOString(),
+        author: cue.terceiros.autor, source: cue.terceiros.fonte, license: cue.terceiros.licenca, terceiros: true, requestId: null, creditCost: null,
+      });
+      console.warn(`ATENÇÃO: ${asset.file} é material de terceiros sem licença. Substitua antes de publicar.`);
+      continue;
+    }
+    Object.assign(asset, {
+      status: 'ready', bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'),
+      generatedAt: new Date().toISOString(), author: "Knight's Heart — gerado pelo autor no ElevenLabs e importado",
+      source: cue.channel === 'music' ? 'https://elevenlabs.io/music' : 'https://elevenlabs.io/sound-effects',
+      license: 'ElevenLabs; sujeito ao contrato e ao plano de geração. https://elevenlabs.io/creative-terms',
+      requestId: null, creditCost: null,
+    });
+  } catch { /* still missing on disk */ }
 }
 async function save() {
   await writeFile(manifestPath, `${JSON.stringify({ version: 1, assets }, null, 2)}\n`);
@@ -51,6 +75,7 @@ for (const asset of assets) {
   if (only && asset.cue !== only) continue;
   if (asset.status === 'ready') continue;
   const cue = AUDIO_CATALOG[asset.cue];
+  if (cue.arquivos) { console.log(`${asset.file} é importado: coloque o arquivo em public/audio/.`); continue; }
   // Conservative upper bound of 100 credits/second; never enable usage overages.
   const reserve = Math.ceil(cue.seconds * 100);
   if (reserve > remaining || spent + reserve > maxCredits) throw new Error(`Limite de créditos antes de ${asset.file}; manifesto parcial salvo.`);

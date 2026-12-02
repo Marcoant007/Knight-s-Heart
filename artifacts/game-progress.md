@@ -108,3 +108,31 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
   - O visualizador pequeno do painel saiu da residência; ele continua na coleção e na cerimônia de campeão.
   - Placa do troféu em foco: pergaminho com a crônica da conquista (data "Ano da Graça", torneio, campeão vencido, placar, derrubada, golpes no elmo e os 7 que caíram antes). Texto em `src/ui/cronicaTrofeu.ts`, letras UnifrakturMaguntia + IM Fell English (@fontsource, offline). O troféu agora guarda `placar`, `derrubou` e `elmo` (saves antigos ficam sem e a placa usa texto genérico). CSS em `styles.css` (`.placa-trofeu`), pronto para o Codex ajustar.
 - Cavaleiro: o corpo interno (boneco humano sob a armadura) era marrom-acinzentado liso e aparecia no pescoço, ombros e braços. Agora usa cota de malha de ferro (textura de anéis gerada em canvas, `materialCotaDeMalha` em `src/assets/CorpoInterno.ts`), e a gola do pescoço também.
+
+### 2026-12-02 — Áudio reformulado + abertura cinematográfica
+- O `AudioManager` passou a ser o motor central de áudio:
+  - Canais: Master, Música, Torcida e ambiente, Efeitos, Interface e Vozes. O ducking usa um ganho separado do volume do jogador.
+  - Músicas e torcida longa tocam em streaming, com crossfade.
+  - Cada som tem limite de vozes simultâneas e anti-duplicação.
+  - Loops têm chave, e o que for igual entre cenas não reinicia.
+  - Ao sair da arena, galope, torcida e buffers são liberados.
+- Sons novos do ElevenLabs:
+  - Duas faixas de batalha que se alternam.
+  - Tema "Banner of the Last Kingdom" nos menus, vila e lojas.
+  - Vitória (2), derrota e troféu.
+  - Torcida empolgada, que sobe com a carga dos cavalos.
+  - Rugido da torcida na queda.
+  - Impacto de lança e queda novos.
+  - Galope contínuo, com volume e ritmo seguindo a velocidade.
+- Coreografia do ducking:
+  - A trompa abafa a música.
+  - O impacto derruba a música e a torcida por um instante.
+  - A queda abafa a música por mais tempo.
+  - A vinheta substitui a música no fim da partida.
+  - A fala do lojista abafa o ambiente.
+- Abertura:
+  - Tela escura, depois o grito, enquanto a silhueta do cavaleiro 3D surge contra um contraluz dourado.
+  - O tema começa na última amostra do grito: os dois são buffers agendados no relógio do Web Audio.
+  - Logo, clarão, faíscas, brasas, poeira e tremor; depois o menu.
+  - Roda uma vez por sessão e pode ser pulada (botão, Esc, Enter ou Espaço).
+- Pendência: `intro_battle_cry.mp3` é um trecho de Attack on Titan, sem licença. Trocar por um grito original antes de publicar.

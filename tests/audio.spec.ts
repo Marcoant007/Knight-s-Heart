@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { AUDIO_CATALOG, CUE_IDS, audioFiles, sceneCues, type AudioManifest } from '../src/audio/catalog';
+import { AUDIO_CATALOG, CUE_IDS, audioFiles, sceneCues, type AudioCue, type AudioManifest } from '../src/audio/catalog';
 import { crossedContacts, markersFromHeights } from '../src/audio/hoofContacts';
 import { sanitizeAudioSettings, DEFAULT_AUDIO_SETTINGS } from '../src/audio/settings';
 import type {} from './audio-harness';
@@ -20,12 +20,19 @@ test('manifesto identifica arquivos reais, variações e procedência sem arquiv
   expect(manifest.assets).toHaveLength(CUE_IDS.flatMap(audioFiles).length);
   expect(new Set(manifest.assets.map((asset) => asset.file)).size).toBe(manifest.assets.length);
   expect(readdirSync('public/audio').filter((file) => file.endsWith('.mp3')).sort()).toEqual(manifest.assets.map((asset) => asset.file).sort());
-  for (const id of CUE_IDS) expect(AUDIO_CATALOG[id].variants).toBeGreaterThanOrEqual(2);
+  // Generated cues need takes to rotate; imported tracks are the author's chosen files.
+  for (const id of CUE_IDS) expect(AUDIO_CATALOG[id].variants).toBeGreaterThanOrEqual((AUDIO_CATALOG[id] as AudioCue).arquivos ? 1 : 2);
   for (const asset of manifest.assets) {
     expect(asset.status).toBe('ready');
     expect(asset.author).toBeTruthy();
-    expect(asset.source).toMatch(/^https:\/\/elevenlabs.io\//);
-    expect(asset.license).toContain('https://elevenlabs.io/creative-terms');
+    if (asset.terceiros) {
+      // Third-party material must say so plainly; it is never presented as ElevenLabs output.
+      expect((AUDIO_CATALOG[asset.cue] as AudioCue).terceiros, asset.file).toBeTruthy();
+      expect(asset.license).toContain('Substituir');
+    } else {
+      expect(asset.source).toMatch(/^https:\/\/elevenlabs.io\//);
+      expect(asset.license).toContain('https://elevenlabs.io/creative-terms');
+    }
     const data = readFileSync(`public/audio/${asset.file}`);
     expect(data.length).toBe(asset.bytes);
     expect(createHash('sha256').update(data).digest('hex')).toBe(asset.sha256);
@@ -35,6 +42,10 @@ test('manifesto identifica arquivos reais, variações e procedência sem arquiv
   expect(sceneCues('arena')).toContain('crowd');
   expect(sceneCues('armaria')).toContain('smithy');
   expect(sceneCues('ferraria')).toContain('woodshop');
+  // Long tracks are streamed, never decoded whole into the scene cache.
+  expect(sceneCues('arena_royal')).not.toContain('musicBattle');
+  expect(sceneCues('arena_royal')).not.toContain('crowdBed');
+  expect(sceneCues('arena_royal')).toContain('roar');
 });
 
 test('contatos acompanham o relógio da animação, inclusive volta do loop e câmera lenta', () => {
@@ -120,7 +131,7 @@ test('troca rápida de cena cancela respostas antigas e não ressuscita loops', 
   expect(diag.buffers).toBe(sceneCues('armaria').flatMap(audioFiles).length);
 });
 
-test('impacto usa madeira, metal e grave no mesmo instante e posição', async ({ page }) => {
+test('impacto usa choque, madeira, metal e grave no mesmo instante e posição', async ({ page }) => {
   await harness(page);
   await unlock(page);
   await page.evaluate(() => window.audioHarness.scene('arena'));
@@ -130,13 +141,15 @@ test('impacto usa madeira, metal e grave no mesmo instante e posição', async (
     const before = context.starts.length;
     h.bus.emit('lance_hit', { atacante: 'jogador', golpe: { razao: 1 } as never, ponto: { x: 8, y: 2, z: -4 }, direcao: { x: 0, y: 0, z: 1 } });
     const starts = context.starts.slice(before);
-    return { times: starts.map((start) => start.time), offsets: starts.map((start) => start.offset), buffers: starts.map((start) => start.buffer?.duration), panners: context.panners.slice(-3).map((panner) => panner.panningModel) };
+    return { times: starts.map((start) => start.time), offsets: starts.map((start) => start.offset), buffers: starts.map((start) => start.buffer?.duration), panners: context.panners.slice(-4).map((panner) => panner.panningModel) };
   });
-  expect(result.times).toHaveLength(3);
-  expect(new Set(result.times).size).toBe(1);
-  expect(result.offsets).toEqual([0, 0, 0]);
+  // Four layers at the same instant; in the arena the crowd cheers a beat later.
+  expect(result.times).toHaveLength(5);
+  expect(new Set(result.times.slice(0, 4)).size).toBe(1);
+  expect(result.times[4]).toBeGreaterThan(result.times[0] + 0.2);
+  expect(result.offsets).toEqual([0, 0, 0, 0, 0]);
   expect(result.buffers.every((duration) => duration! > 0.2)).toBe(true);
-  expect(result.panners).toEqual(['HRTF', 'HRTF', 'HRTF']);
+  expect(result.panners).toEqual(['HRTF', 'HRTF', 'HRTF', 'HRTF']);
 });
 
 test('cascos só tocam nos contatos; velocidade controla intensidade; variações não repetem', async ({ page }) => {
@@ -147,10 +160,12 @@ test('cascos só tocam nos contatos; velocidade controla intensidade; variaçõe
     const h = window.audioHarness;
     const context = h.contexts[0];
     const start = context.starts.length;
+    // The 15 s gallop bed is continuous; only short hoof takes count as contacts.
+    const curtos = () => context.starts.slice(start).filter((s) => (s.buffer?.duration ?? 0) < 5).length;
     for (let i = 0; i < 10; i += 1) h.frame(16, []);
-    const withoutContact = context.starts.length - start;
+    const withoutContact = curtos();
     h.frame(0, [1]);
-    const idle = context.starts.length - start;
+    const idle = curtos();
     const buffers: AudioBuffer[] = [];
     const levels: number[] = [];
     const rates: number[] = [];
@@ -211,7 +226,7 @@ test('arquivo ausente não derruba o jogo e fallback fica restrito aos efeitos',
     const before = h.contexts[0].starts.length;
     h.frame(12, [1]);
     const start = h.contexts[0].starts.at(-1)!;
-    return { added: h.contexts[0].starts.length - before, duration: start.buffer?.duration, diagnostics: h.audio.diagnostico() };
+    return { added: h.contexts[0].starts.slice(before).filter((s) => (s.buffer?.duration ?? 0) < 5).length, duration: start.buffer?.duration, diagnostics: h.audio.diagnostico() };
   });
   expect(result.added).toBe(1);
   expect(result.duration).toBeCloseTo(0.16, 2);
@@ -231,15 +246,15 @@ test('manifesto planejado não faz requisições para arquivos inexistentes', as
   expect(await page.evaluate(() => window.audioHarness.audio.diagnostico().loops)).toBe(0);
 });
 
-test('compressor contém um impacto em três camadas sem clipping no render offline', async ({ page }) => {
+test('compressor contém um impacto em quatro camadas sem clipping no render offline', async ({ page }) => {
   await harness(page);
   const result = await page.evaluate(async () => {
     const h = window.audioHarness;
     const context = new OfflineAudioContext(2, 44100 * 2, 44100);
     const mixer = h.createAudioMixer(context, h.DEFAULT_AUDIO_SETTINGS);
-    for (const [id, level] of [['wood', 0.63], ['metal', 0.585], ['thud', 0.765]] as const) {
+    for (const [id, level] of [['impact', 0.95], ['wood', 0.45], ['metal', 0.45], ['thud', 0.63]] as const) {
       const cue = h.AUDIO_CATALOG[id];
-      const bytes = await (await fetch(`/audio/${cue.id}_01.mp3`)).arrayBuffer();
+      const bytes = await (await fetch(`/audio/${h.audioFiles(id)[0]}`)).arrayBuffer();
       const source = context.createBufferSource();
       source.buffer = h.prepareBuffer(context, await context.decodeAudioData(bytes), cue);
       const gain = context.createGain(); gain.gain.value = cue.gain * level;
@@ -282,4 +297,108 @@ test('dispose interrompe fontes, limpa cache, fecha contexto e remove eventos', 
   const result = await page.evaluate(() => ({ contexts: window.audioHarness.contexts.length, diag: window.audioHarness.audio.diagnostico() }));
   expect(result.contexts).toBe(1);
   expect(result.diag).toMatchObject({ voices: 0, buffers: 0, pending: 0 });
+});
+
+test('gatilhos duplicados viram um só e vinhetas não se empilham', async ({ page }) => {
+  await harness(page);
+  await unlock(page);
+  await page.evaluate(() => window.audioHarness.scene('arena_royal'));
+  const result = await page.evaluate(() => {
+    const h = window.audioHarness;
+    const context = h.contexts[0];
+    const conta = (dur: number) => context.starts.filter((s) => Math.abs((s.buffer?.duration ?? 0) - dur) < 0.3).length;
+    const compras = context.starts.length;
+    h.bus.emit('purchase', { itemId: 'a', preco: 1 });
+    h.bus.emit('purchase', { itemId: 'a', preco: 1 });
+    const purchase = context.starts.length - compras;
+    const vitoriasAntes = conta(8.05) + conta(9.04);
+    for (let i = 0; i < 3; i += 1) h.bus.emit('partida_fim', { vitoria: true, empate: false, texto: '' });
+    return { purchase, vitorias: conta(8.05) + conta(9.04) - vitoriasAntes };
+  });
+  expect(result.purchase).toBe(1);
+  expect(result.vitorias).toBe(1);
+});
+
+test('impacto abafa música e torcida por um instante e depois devolve o volume', async ({ page }) => {
+  await harness(page);
+  await unlock(page);
+  await page.evaluate(() => window.audioHarness.scene('arena_royal'));
+  await page.evaluate(() => window.audioHarness.bus.emit('lance_hit', { atacante: 'jogador', golpe: { razao: 1 } as never, ponto: { x: 0, y: 2, z: 0 }, direcao: { x: 0, y: 0, z: 1 } }));
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().abafos.music!)).toBeLessThan(0.4);
+  expect(await page.evaluate(() => window.audioHarness.audio.diagnostico().abafos.ambience!)).toBeLessThan(0.7);
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().abafos.music!), { timeout: 6000 }).toBeGreaterThan(0.9);
+});
+
+test('voz do lojista abafa o ambiente enquanto fala', async ({ page }) => {
+  await harness(page);
+  await unlock(page);
+  await page.evaluate(() => window.audioHarness.bus.emit('merchant_voice', { loja: 'armaria', sequence: 1, state: 'playing', mouthOpen: true }));
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().abafos.ambience!)).toBeLessThan(0.5);
+  await page.evaluate(() => window.audioHarness.bus.emit('merchant_voice', { loja: 'armaria', sequence: 1, state: 'ended', mouthOpen: false }));
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().abafos.ambience!)).toBeGreaterThan(0.9);
+});
+
+test('tema nos menus e batalha na arena, em streaming, sem reiniciar entre telas da arena', async ({ page }) => {
+  await harness(page);
+  await unlock(page);
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().musica?.playlist)).toBe('tema');
+  await page.evaluate(async () => { await window.audioHarness.scene('arena'); });
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().musica?.playlist)).toBe('torneio');
+  const faixa = await page.evaluate(() => window.audioHarness.audio.diagnostico().musica?.faixa);
+  const starts = await page.evaluate(async () => {
+    const h = window.audioHarness;
+    const antes = h.contexts[0].starts.length;
+    await h.scene('arena_royal');
+    // Same stand loops: going from the pre-joust screen into the arena restarts nothing.
+    return h.contexts[0].starts.slice(antes).filter((s) => s.buffer && s.buffer.duration > 5 && s.buffer.duration < 14).length;
+  });
+  expect(starts).toBe(0);
+  const arena = await page.evaluate(() => window.audioHarness.audio.diagnostico());
+  expect(arena.musica?.faixa).toBe(faixa);
+  expect(arena.torcida?.playlist).toBe('arena');
+  expect(arena.chavesLoop).toEqual(expect.arrayContaining(['arquibancada:0', 'arquibancada:1']));
+  await page.evaluate(() => window.audioHarness.scene('vila'));
+  const vila = await page.evaluate(() => window.audioHarness.audio.diagnostico());
+  await expect.poll(() => page.evaluate(() => window.audioHarness.audio.diagnostico().musica?.playlist)).toBe('tema');
+  expect(vila.torcida?.playlist).toBeNull();
+});
+
+test('galope acompanha o cavalo e é liberado quando a partida acaba', async ({ page }) => {
+  await harness(page);
+  await unlock(page);
+  await page.evaluate(() => window.audioHarness.scene('arena_royal'));
+  const durante = await page.evaluate(() => { const h = window.audioHarness; for (let i = 0; i < 5; i += 1) h.frame(14); return h.audio.diagnostico().chavesLoop; });
+  expect(durante).toContain('galope:jogador');
+  expect(durante).not.toContain('galope:oponente');
+  const depois = await page.evaluate(() => { const h = window.audioHarness; h.idle(); return h.audio.diagnostico().chavesLoop; });
+  expect(depois).not.toContain('galope:jogador');
+  await page.evaluate(() => window.audioHarness.bus.emit('partida_fim', { vitoria: false, empate: false, texto: '' }));
+  expect(await page.evaluate(() => window.audioHarness.audio.diagnostico().musica?.playlist)).toBeNull();
+});
+
+test('abertura: música começa na última amostra do grito, sem silêncio, e pular antecipa a música', async ({ page }) => {
+  await harness(page);
+  await page.evaluate(() => window.audioHarness.audio.reservarAbertura());
+  await page.locator('#gesture').click();
+  const r = await page.evaluate(async () => {
+    const h = window.audioHarness;
+    const explosao = (await h.audio.iniciarAbertura())!;
+    const starts = h.contexts[0].starts;
+    const grito = starts.find((s) => Math.abs((s.buffer?.duration ?? 0) - 2.645) < 0.1)!;
+    const tema = starts.find((s) => (s.buffer?.duration ?? 0) > 100)!;
+    const diag = h.audio.diagnostico();
+    return { explosao, grito: grito.time, tema: tema.time, fimGrito: diag.abertura!.fimGrito, lane: diag.musica?.playlist };
+  });
+  // The theme is scheduled on the audio clock exactly where the cry stops being audible.
+  expect(r.tema).toBeCloseTo(r.explosao, 6);
+  expect(r.tema - r.grito).toBeCloseTo(r.fimGrito, 3);
+  expect(r.fimGrito).toBeGreaterThan(2.5);
+  expect(r.lane).toBeNull();
+  const pulo = await page.evaluate(() => {
+    const h = window.audioHarness;
+    const antes = h.audio.relogio;
+    const explosao = h.audio.pularAbertura()!;
+    return { antes, explosao };
+  });
+  expect(pulo.explosao - pulo.antes).toBeLessThan(0.1);
 });

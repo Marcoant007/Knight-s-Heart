@@ -18,7 +18,7 @@ interface ThreeGameDiagnostics {
   vitrine: boolean;
   arena: { espectadores: number; setores: number; tema: import('./data/ambientes').ArenaTheme };
   residencia: { nivel: number; capacidade: number; expostos: number } | null;
-  audio: { scene: string; state: string; voices: number; loops: number; buffers?: number; bytes?: number; pending?: number; missingCues: string[]; missing?: string[]; merchantVoice?: { active: boolean; buffers: number; pending: number } };
+  audio: ReturnType<import('./systems/AudioSystem').AudioSystem['diagnostico']>;
   renderer: {
     calls: number;
     triangles: number;

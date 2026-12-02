@@ -43,7 +43,13 @@ O som do ambiente anterior perde volume durante 1,2 s; o novo cresce durante
 1,2 s. Cada fonte desconecta todos os nós ao terminar. dispose também remove
 listeners, fecha AudioContext e libera todo o cache.
 
-Canais: Music, SFX, Ambience, UI e Vozes -> Master -> DynamicsCompressor -> saída.
+Canais: Music, SFX, Ambience (rótulo "Torcida e ambiente"), UI e Vozes.
+Cada canal passa por um ganho de ducking e depois por Master -> DynamicsCompressor -> saída.
+Motor: src/audio/AudioManager.ts. Faixas longas (músicas, torcida) usam streaming por
+elemento de mídia (src/audio/StreamLane.ts), com crossfade no ponto "fim" de cada arquivo.
+Arquivos importados à mão ficam em "arquivos" no catálogo. Depois de trocar um
+deles, rode "npm run audio:manifest", que registra o hash e a procedência.
+intro_battle_cry.mp3 é material de terceiros, sem licença. Substitua antes de publicar.
 Controles "Áudio" estão disponíveis em todas as telas. Volumes e mute são
 persistidos em localStorage na chave knights-heart.audio.v1.
 

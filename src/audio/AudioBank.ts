@@ -67,6 +67,12 @@ export class AudioBank {
     return job;
   }
 
+  /** Files of a streamed cue that the manifest marks ready (streams bypass the buffer cache). */
+  async ready(files: string[]): Promise<Set<string>> {
+    await this.readManifest();
+    return new Set(files.filter((file) => this.available.has(file)));
+  }
+
   variants(id: CueId): Array<{ file: string; buffer: AudioBuffer }> {
     return audioFiles(id).flatMap((file) => {
       const buffer = this.buffers.get(file);

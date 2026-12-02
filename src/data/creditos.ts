@@ -132,3 +132,13 @@ export const CREDITOS_ASSETS: Credito[] = [
 ];
 
 export const CREDITOS_TECNOLOGIA = ['Three.js (MIT)', 'Rapier — física (Apache-2.0)', 'Vite (MIT)', 'lil-gui (MIT)'];
+
+/** Quem fez o jogo: aparece no topo dos Créditos, no fim da campanha e no README. */
+export const CRIADOR = 'Marco Antônio De Araujo Junior';
+/** As IAs que criaram o jogo junto com o autor, e o que cada uma fez. */
+export const IAS_COCRIADORAS: Array<{ nome: string; papel: string }> = [
+  { nome: 'Claude (Anthropic)', papel: 'código, sistemas de jogo, física, áudio e testes' },
+  { nome: 'Codex e ChatGPT (OpenAI)', papel: 'identidade visual, ilustrações e imagens de referência' },
+  { nome: 'Tripo AI', papel: 'modelos 3D de armaduras, elmos, troféus e plateia' },
+  { nome: 'ElevenLabs', papel: 'trilhas, efeitos sonoros e vozes dos lojistas' },
+];

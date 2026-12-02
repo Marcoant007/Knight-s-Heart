@@ -18,6 +18,8 @@ The game is called **Knight's Heart** (the localStorage key is still `justa-de-f
   - `tests/balanceamento.spec.ts` plays simulated campaigns (`src/game/simulacao.ts`, `src/game/campanha.ts`) and fails if the medium/good model player leaves the agreed win-rate bands. Run it after changing the JSON economy (it is part of `npm run test:regras`).
 - Test hook `setState('liga:L:P')` starts league L, position P. `liga:N` is the N-th opponent counting across all leagues.
 - The user may run Codex in parallel (sound/ElevenLabs). Do not touch audio code unless asked.
+- Audio architecture: `src/audio/AudioManager.ts` is the engine (AudioContext, unlock on first gesture, mixer Master → Music / Torcida e ambiente (`ambience`) / SFX / UI / Voz, each with a separate duck gain, buffer cache, per-cue voice limits and dedupe, keyed loops, ducking, the opening). `src/audio/StreamLane.ts` streams long tracks (music, crowd beds) through media elements and crossfades between them. `src/systems/AudioSystem.ts` maps game events to sound (which music plays where is in `musicaDaCena` in `catalog.ts`). Imported files are listed in `arquivos` in the catalog; after adding one, run `npm run audio:manifest`.
+- Cinematic opening (`src/ui/Abertura.ts`): it runs once per browser session (`sessionStorage`). Automated tests skip it (`navigator.webdriver`). `?abertura` forces it and `?semAbertura` disables it. `public/audio/intro_battle_cry.mp3` is third-party material with no licence (marked `terceiros` in the catalog): replace it before publishing.
 
 Commands:
 - `npm run dev` serves at http://127.0.0.1:5188 (`?debug` opens the lil-gui balance panel with "Derrubar jogador/oponente" buttons).
