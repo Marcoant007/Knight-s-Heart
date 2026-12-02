@@ -25,6 +25,8 @@ export type DefCorpo = {
   articulacoes: Record<ParteId, Articulacao>;
   /** 'material': braços/pernas separados por material (arms/legs/chest). 'geral': cápsula mais próxima. */
   candidatas: 'material' | 'geral';
+  /** Garments can exclude anatomy they do not cover, e.g. a shirt never follows the head. */
+  partes?: readonly ParteId[];
   pesosOriginais?: boolean;
   corteCabeca?: number;
   remover?: Array<[V3, V3]>;
@@ -150,19 +152,20 @@ export const CORPOS: Record<string, DefCorpo> = {
     clarear: 1,
     reflexo: 1,
     // a lâmina da espada (mão direita) sai para fora do corpo
-    remover: [[[-0.8, -0.1, -0.6], [-0.35, 0.45, 0.6]]],
+    remover: [[[-0.8, -0.02, -0.6], [-0.36, 0.35, 0.6]]],
     corte: 0.3,
     articulacoes: {
-      tronco: { junta: [0.02, -0.03, -0.1], fim: [0.0, 0.6, -0.05] },
-      cabeca: { junta: [0.0, 0.62, -0.05], fim: [0.0, 0.88, 0.0] },
-      bracoE: { junta: [0.24, 0.47, -0.05], fim: [0.47, 0.22, 0.05] },
-      antebracoE: { junta: [0.47, 0.22, 0.05], fim: [0.48, -0.02, 0.3] },
-      bracoD: { junta: [-0.19, 0.47, -0.08], fim: [-0.24, 0.25, -0.18] },
-      antebracoD: { junta: [-0.24, 0.25, -0.18], fim: [-0.31, 0.0, -0.27] },
-      coxaE: { junta: [0.12, -0.05, -0.1], fim: [0.3, -0.47, -0.02] },
-      canelaE: { junta: [0.3, -0.47, -0.02], fim: [0.45, -0.84, -0.05] },
-      coxaD: { junta: [-0.1, -0.05, -0.1], fim: [-0.2, -0.47, -0.1] },
-      canelaD: { junta: [-0.2, -0.47, -0.1], fim: [-0.3, -0.84, -0.15] },
+      // The source's anatomical axis is at x≈0.11, not at the file origin.
+      tronco: { junta: [0.12, -0.03, -0.1], fim: [0.12, 0.6, -0.05] },
+      cabeca: { junta: [0.10, 0.62, -0.05], fim: [0.10, 0.91, 0.0] },
+      bracoE: { junta: [0.38, 0.50, -0.07], fim: [0.48, 0.27, 0.03] },
+      antebracoE: { junta: [0.48, 0.27, 0.03], fim: [0.50, 0.02, 0.30] },
+      bracoD: { junta: [-0.11, 0.51, -0.12], fim: [-0.20, 0.27, -0.19] },
+      antebracoD: { junta: [-0.20, 0.27, -0.19], fim: [-0.29, 0.04, -0.25] },
+      coxaE: { junta: [0.23, -0.06, -0.1], fim: [0.43, -0.45, -0.06] },
+      canelaE: { junta: [0.43, -0.45, -0.06], fim: [0.53, -0.88, -0.06] },
+      coxaD: { junta: [0.015, -0.06, -0.1], fim: [-0.15, -0.45, -0.06] },
+      canelaD: { junta: [-0.15, -0.45, -0.06], fim: [-0.24, -0.88, -0.06] },
     },
   },
 

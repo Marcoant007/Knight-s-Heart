@@ -114,8 +114,8 @@ test.describe('regras da justa (sem navegador)', () => {
   });
 
   test('IA é determinística com a mesma semente', () => {
-    const a = golpeDaIA(0.6, createSeededRandom(42));
-    const b = golpeDaIA(0.6, createSeededRandom(42));
+    const a = golpeDaIA(c, 0.6, createSeededRandom(42));
+    const b = golpeDaIA(c, 0.6, createSeededRandom(42));
     expect(a).toEqual(b);
   });
 

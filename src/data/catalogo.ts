@@ -56,7 +56,7 @@ export type Forma = {
    */
   extra?: Partial<Stats>;
   /** Modelo 3D de verdade (opcional). */
-  glb?: { caminho: string; escala?: number; posicao?: [number, number, number]; rotY?: number; aberto?: boolean };
+  glb?: { caminho: string; escala?: number; escalaXYZ?: [number, number, number]; posicao?: [number, number, number]; rotY?: number; aberto?: boolean };
 };
 
 const ACO = '#a7adb3';
@@ -68,7 +68,7 @@ const TAMANHO_ELMO = { comum: 0.28, grande: 0.26, aberto: 0.27, aba: 0.32, penac
 
 export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
   elmo: [
-    { nome: 'Capacete Nasal', descricao: 'Cúpula simples com proteção no nariz.', extra: { velocidade: 1 }, variante: 0, tom: '#8a8f94', glb: { caminho: 'models/elmos/capacete-nasal.glb', escala: TAMANHO_ELMO.aberto, rotY: -Math.PI / 2, posicao: [0, 0.035, 0], aberto: true } },
+    { nome: 'Capacete Nasal', descricao: 'Cúpula simples com proteção no nariz.', extra: { velocidade: 1 }, variante: 0, tom: '#8a8f94', glb: { caminho: 'models/elmos/capacete-nasal.glb', escala: TAMANHO_ELMO.aberto, escalaXYZ: [1,.85,1], rotY: -Math.PI / 2, posicao: [0, 0.055, 0], aberto: true } },
     { nome: 'Chapéu de Ferro', descricao: 'Aba larga contra golpes de cima.', variante: 0, tom: '#6f7378', glb: { caminho: 'models/elmos/chapeu-de-ferro.glb', escala: TAMANHO_ELMO.aba, rotY: -Math.PI / 2, posicao: [0, 0.04, 0], aberto: true } },
     {
       nome: 'Bacinete',
@@ -76,7 +76,7 @@ export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
       extra: { velocidade: 1 },
       variante: 1,
       tom: ACO,
-      glb: { caminho: 'models/elmos/bacinete.glb', escala: 0.30, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] },
+      glb: { caminho: 'models/elmos/bacinete.glb', escala: 0.30, escalaXYZ:[1.08,1.08,1], rotY: -Math.PI / 2, posicao: [0, 0, 0.018] },
     },
     {
       nome: 'Elmo de Crista',
@@ -84,13 +84,13 @@ export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
       variante: 2,
       extra: { ataque: 1 },
       tom: '#8a7a55',
-      glb: { caminho: 'models/elmos/talos_elmo.glb', escala: 0.93, posicao: [0, 0.039, -0.025], aberto: true },
+      glb: { caminho: 'models/elmos/talos_elmo.glb', escala: 0.93, posicao: [0, 0.074, -0.025], aberto: true },
     },
     { nome: 'Elmo Fechado', descricao: 'Fechado por inteiro, fenda estreita.', extra: { defesa: 1, velocidade: -1 }, variante: 2, tom: '#9aa0a6', glb: { caminho: 'models/elmos/elmo-fechado.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
-    { nome: 'Bacinete de Focinho', descricao: 'A viseira desvia a ponta da lança.', variante: 1, tom: '#b8bec4', glb: { caminho: 'models/elmos/bacinete-de-focinho.glb', escala: TAMANHO_ELMO.comum, rotY: 0, posicao: [0, 0.02, 0] } },
+    { nome: 'Bacinete de Focinho', descricao: 'A viseira desvia a ponta da lança.', variante: 1, tom: '#b8bec4', glb: { caminho: 'models/elmos/bacinete-de-focinho.glb', escala: TAMANHO_ELMO.comum, escalaXYZ:[1.18,1.08,1.15], rotY: 0, posicao: [0, 0, 0.045] } },
     { nome: 'Grande Elmo', descricao: 'Topo reto e paredes grossas.', extra: { defesa: 2, velocidade: -1 }, variante: 2, tom: '#8f9499', glb: { caminho: 'models/elmos/grande-elmo.glb', escala: TAMANHO_ELMO.grande, rotY: -Math.PI / 2, posicao: [0, 0.015, 0] } },
     { nome: 'Elmo de Justa', descricao: 'Boca de sapo, crânio reforçado.', extra: { defesa: 1 }, variante: 2, tom: '#c3c8cd', glb: { caminho: 'models/elmos/elmo-de-justa.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
-    { nome: 'Armete', descricao: 'Justo à cabeça, viseira articulada.', extra: { velocidade: 1 }, variante: 1, tom: '#cfd4d9', glb: { caminho: 'models/elmos/armete.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
+    { nome: 'Armete', descricao: 'Justo à cabeça, viseira articulada.', extra: { velocidade: 1 }, variante: 1, tom: '#cfd4d9', glb: { caminho: 'models/elmos/armete.glb', escala: TAMANHO_ELMO.comum, escalaXYZ:[1.08,1.08,1], rotY: -Math.PI / 2, posicao: [0, 0.005, 0.018] } },
     { nome: 'Elmo de Penacho', descricao: 'Pluma alta para ser visto de longe.', extra: { ataque: 1 }, variante: 2, tom: '#b0b6bc', glb: { caminho: 'models/elmos/elmo-de-penacho.glb', escala: TAMANHO_ELMO.penacho, rotY: -Math.PI / 2, posicao: [0, 0.10, 0] } },
     { nome: 'Elmo de Torneio', descricao: 'Feito sob medida para a liça.', extra: { defesa: 1 }, variante: 2, tom: '#d0d4d8', glb: { caminho: 'models/elmos/elmo-de-torneio.glb', escala: TAMANHO_ELMO.torneio, rotY: -Math.PI / 2, posicao: [0, 0.005, 0] } },
     { nome: 'Elmo Coroado', descricao: 'Aro de coroa em volta do topo.', extra: { ataque: 1 }, variante: 3, tom: '#d9d2bd', glb: { caminho: 'models/elmos/elmo-coroado.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },

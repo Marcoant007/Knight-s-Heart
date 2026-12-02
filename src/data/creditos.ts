@@ -5,6 +5,9 @@
 export type Credito = { obra: string; autor: string; licenca: string; link: string; uso: string };
 
 export const CREDITOS_ASSETS: Credito[] = [
+  { obra:'Hauberk', autor:'askei', licenca:'CC-BY-4.0', link:'https://sketchfab.com/3d-models/hauberk-8881e32f0595469fa12b18e28155cc78', uso:'Camisa sob as placas e mapas ORM da camalha. Topologia original de 798 triângulos, sem simplificação; ajuste de volume, recorte da cintura coberta e skinning para o ragdoll.' },
+  { obra:'Mughal late medieval helmet', autor:'D3xix', licenca:'CC-BY-4.0', link:'https://sketchfab.com/3d-models/mughal-late-medieval-helmet-6c666a2ba10040d88a78993a44091447', uso:'Elmo adicional e contorno da camalha articulada; dois componentes extraídos. Um anel original de 200 triângulos foi usado para bake repetível de normal e cor/alpha (512px), compartilhado pela camisa e camalha. Sem milhares de anéis geométricos no jogo.' },
+  { obra:'Medieval Great Helm | Dark Fantasy Armor', autor:'UNREAL JOELAB', licenca:'CC-BY-4.0', link:'https://sketchfab.com/3d-models/medieval-great-helm-dark-fantasy-armor-df23f3646ef84dcabe1e6fb0141c6ad1', uso:'Grande Elmo de Ferro adicional; materiais, canais UV e geometria originais preservados, sem decimação; compressão meshopt e texturas WebP sem perdas.' },
   {
     obra: 'Armadura Milanesa',
     autor: 'Gerada com Tripo Studio na conta conectada do autor do jogo',

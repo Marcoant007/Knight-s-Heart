@@ -352,7 +352,7 @@ export class Justa {
     this.oponente?.apontarLanca(dt, baixar, null, 4);
 
     if (distancia <= c.pista.distanciaInicioMira) {
-      if (this.modo.tipo === 'liga') this.golpeIA = golpeDaIA(this.modo.oponente.precisao, this.rng);
+      if (this.modo.tipo === 'liga') this.golpeIA = golpeDaIA(cfg(), this.modo.oponente.precisao, this.rng);
       this.irPara('mira');
       this.bus.emit('aim_start', {});
     }

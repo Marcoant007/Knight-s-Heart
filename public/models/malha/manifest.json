@@ -1,0 +1,74 @@
+{
+  "assets": [
+    {
+      "file": "models/malha/hauberk.glb",
+      "bytes": 2685568,
+      "sha256": "6febf2eaffd54434b93eab593fbc91bd38d2da93b0b7d40d00d0cc79f8201f2a",
+      "triangles": 798,
+      "source": {
+        "file": "src/malha/hauberk.glb",
+        "author": "askei (https://sketchfab.com/askei)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/hauberk-8881e32f0595469fa12b18e28155cc78",
+        "title": "Hauberk"
+      },
+      "processing": "Selected components only; world transforms baked; original UV channels and PBR maps retained at original resolution; lossless WebP and meshopt compression; no mesh simplification."
+    },
+    {
+      "file": "models/malha/mughal-partes.glb",
+      "bytes": 1881872,
+      "sha256": "bad37b14160574b0e0c74787ea12d2885b6bfd60b953b755a14817769bc1c9ee",
+      "triangles": 4688,
+      "source": {
+        "file": "src/malha/mughal_late_medieval_helmet.glb",
+        "author": "D3xix (https://sketchfab.com/rayanjummand3x)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/mughal-late-medieval-helmet-6c666a2ba10040d88a78993a44091447",
+        "title": "Mughal late medieval helmet"
+      },
+      "processing": "Selected components only; world transforms baked; original UV channels and PBR maps retained at original resolution; lossless WebP and meshopt compression; no mesh simplification."
+    },
+    {
+      "file": "models/malha/grande-elmo.glb",
+      "bytes": 9205096,
+      "sha256": "dc2dc922e406e27c74b3c093fa82bf5bc76ad12a0a2b58eaf9514f28b49c30b0",
+      "triangles": 196464,
+      "source": {
+        "file": "src/malha/medieval_great_helm__dark_fantasy_armor.glb",
+        "author": "UNREAL JOELAB (https://sketchfab.com/Unreal_Joelab)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/medieval-great-helm-dark-fantasy-armor-df23f3646ef84dcabe1e6fb0141c6ad1",
+        "title": "Medieval Great Helm | Dark Fantasy Armor"
+      },
+      "processing": "Selected components only; world transforms baked; original UV channels and PBR maps retained at original resolution; lossless WebP and meshopt compression; no mesh simplification."
+    }
+  ],
+  "detailBake": {
+    "source": {
+      "file": "src/malha/mughal_late_medieval_helmet.glb",
+      "author": "D3xix",
+      "license": "CC-BY-4.0",
+      "url": "https://sketchfab.com/3d-models/mughal-late-medieval-helmet-6c666a2ba10040d88a78993a44091447"
+    },
+    "component": "chainmail|Torus|Dupli|_Final_0",
+    "sourceTriangles": 200,
+    "resolution": [
+      512,
+      512
+    ],
+    "processing": "Orthographic normal and color/alpha bake of repeated original rings. No ring geometry at runtime.",
+    "files": [
+      {
+        "file": "textures/malha/color.png",
+        "bytes": 28436,
+        "sha256": "fe72bda603d5d1fcebc48b2d0895b92b51e3fbc5e72f968a4404f89680606fb6"
+      },
+      {
+        "file": "textures/malha/normal.png",
+        "bytes": 88011,
+        "sha256": "3fb066eacde85d799840c91f617315fd5f7578f8346237396d2eaaf42692e443"
+      }
+    ]
+  },
+  "runtime": "Player only: shirt fitted beneath plates, waist trimmed, sleeves bound to torso/arms; coif contour fitted and skinned between torso/head. UV0 keeps source ORM, UV1 carries repeated baked ring detail. Opponents retain their original shell, with dark reverse faces and no added human anatomy."
+}

@@ -136,3 +136,11 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
   - Logo, clarão, faíscas, brasas, poeira e tremor; depois o menu.
   - Roda uma vez por sessão e pode ser pulada (botão, Esc, Enter ou Espaço).
 - Pendência: `intro_battle_cry.mp3` é um trecho de Attack on Titan, sem licença. Trocar por um grito original antes de publicar.
+
+## 2026-12-02 — IA passa a mirar como o jogador
+
+- Problema relatado: o rival quase nunca derrubava o jogador, e o campeão "mais forte" perdia fácil.
+- Causa: `golpeDaIA` dava qualidade de mira de ~0,5 e bônus de travar tarde quase zero. O jogador de verdade chega a ~0,9–1,0 e até +30%. Na prática o rival batia com metade dos próprios stats.
+- Correção: `miraDeHabilidade(c, habilidade, rng)` em rules.ts usa a mesma regra do clique (distância ao centro do alvo → `qualidadeNaBorda`, mais o bônus de travar tarde). A IA usa com habilidade = precisão, e o jogador modelo do simulador usa a mesma função.
+- Efeito no campeão da Aldeia II: a chance de derrubar o jogador por passada foi de 2% para 14% com defesas iguais, e de 7% para 34% quando o jogador erra o golpe. Com defesa 30% maior, cai para ~5%: agora os stats pesam.
+- `test:regras` 28/28. Campanha do jogador médio: vence ~65% e leva 50–85 lutas por categoria.

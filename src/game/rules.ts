@@ -165,16 +165,31 @@ export function resolverGolpe(c: Balanceamento, e: EntradaGolpe): Golpe {
   };
 }
 
+/**
+ * Qualidade e bônus de travar tarde de quem mira com esta habilidade (0 a 1).
+ * Usa a MESMA regra do clique do jogador (avaliarTravamento): o quão longe do
+ * centro do alvo o golpe pegou. Vale para a IA (habilidade = precisão) e para o
+ * jogador modelo do simulador, então um rival de precisão 0,5 bate tão bem
+ * quanto um jogador médio — e os stats dele passam a pesar de verdade.
+ */
+export function miraDeHabilidade(c: Balanceamento, habilidade: number, rng: () => number): { qualidade: number; bonusTarde: number } {
+  const h = clamp01(habilidade);
+  // Distância relativa ao centro do alvo: 0 = no meio, 1 = na borda.
+  const rel = clamp01((1 - h) * (0.25 + 0.75 * rng()));
+  const qualidade = 1 - (1 - c.mira.qualidadeNaBorda) * rel;
+  const bonusTarde = c.mira.bonusTravarTardeMax * clamp01(0.25 + 0.6 * h * rng());
+  return { qualidade, bonusTarde };
+}
+
 /** Golpe da IA: chance de acerto, zona e qualidade a partir da precisão. */
-export function golpeDaIA(precisao: number, rng: () => number): { zona: Zona | null; qualidade: number; bonusTarde: number } {
+export function golpeDaIA(c: Balanceamento, precisao: number, rng: () => number): { zona: Zona | null; qualidade: number; bonusTarde: number } {
   const chance = 0.45 + 0.5 * precisao;
   if (rng() > chance) return { zona: null, qualidade: 0, bonusTarde: 0 };
   const r = rng();
   const pCabeca = 0.1 + 0.35 * precisao;
   const pPeito = 0.35;
   const zona: Zona = r < pCabeca ? 'cabeca' : r < pCabeca + pPeito ? 'peito' : 'escudo';
-  const qualidade = 0.35 + 0.6 * precisao * (0.6 + 0.4 * rng());
-  return { zona, qualidade: Math.min(1, qualidade), bonusTarde: 0.15 * precisao * rng() };
+  return { zona, ...miraDeHabilidade(c, precisao, rng) };
 }
 
 export type ResultadoPartida = {

@@ -13,6 +13,8 @@ import { precarregar, reterCenario } from '../assets/Assets';
 import { CORPOS } from '../data/corpos';
 import { CABECAS } from '../data/cabecas';
 import { ARMADURAS } from '../data/armaduras';
+import { MALHA } from '../data/malha';
+import { precarregarDetalhesMalha } from '../assets/MalhaArmadura';
 import { ambienteDaLiga, ARENA_PROFILES, type ArenaProfile } from '../data/ambientes';
 import { assetsDoAmbiente } from '../data/arena';
 import { ResidenceEnvironment } from '../world/environments/ResidenceEnvironment';
@@ -94,9 +96,10 @@ export class Game {
     const corposDeElmo = ITENS.flatMap((i) => (i.elmoDeCorpo ? [refCorpo(i.elmoDeCorpo)] : []));
     corposDeElmo.push(...[...new Set(ARMADURAS.map((a) => a.corpo))].map(refCorpo));
     corposDeElmo.push(refCorpo('humano'));
+    corposDeElmo.push(...[MALHA.camisa,MALHA.partes].map(caminho=>({tipo:'glb' as const,caminho})));
     corposDeElmo.push({ tipo: 'glb', caminho: 'models/cavaleiros/sentinel.glb' });
     const cabecas: ModeloRef[] = Object.values(CABECAS).map(({ caminho }) => ({ tipo: 'glb', caminho }));
-    const [release] = await Promise.all([reterCenario(assetsDoAmbiente(profile)), precarregar([...ITENS.map((i) => i.modelo), refCorpo(CORPO_JOGADOR), ...corposDeElmo]), precarregar(cabecas).catch((e) => console.warn('[cabecas]', e)), carregarFiguras()]);
+    const [release] = await Promise.all([reterCenario(assetsDoAmbiente(profile)), precarregar([...ITENS.map((i) => i.modelo), refCorpo(CORPO_JOGADOR), ...corposDeElmo]), precarregar(cabecas).catch((e) => console.warn('[cabecas]', e)), carregarFiguras(),precarregarDetalhesMalha().catch(e=>console.warn('[malha]',e))]);
     void precarregar(Object.keys(CORPOS).map(refCorpo));
     return new Game(canvas, ui, save, profile, release);
   }
@@ -254,7 +257,9 @@ export class Game {
         cavalo: cavaloGlb(op.corCavalo),
         lanca: ph(op.heraldica.secundaria, op.heraldica.primaria),
         armadura: ph(v >= 2 ? '#b8bec4' : '#8f9499', op.heraldica.primaria),
-        elmo: ph(v >= 2 ? '#c3c8cd' : '#8f9499', op.heraldica.secundaria),
+        elmo: op.corpo && CORPOS[op.corpo]?.elmoProprio
+          ? ph(v >= 2 ? '#c3c8cd' : '#8f9499', op.heraldica.secundaria)
+          : item('elmo-01-5').modelo,
         escudo: ph(op.heraldica.primaria, op.heraldica.secundaria),
         heraldica: op.heraldica,
       };

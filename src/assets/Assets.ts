@@ -9,6 +9,8 @@ import { CORPOS } from '../data/corpos';
 import { vestirCorpo } from './CorpoArticulado';
 import { vestirInterior } from './CorpoInterno';
 import { criarGolaArticulada, revestirCorpoHumano } from './ForroArmadura';
+import { vestirMalha } from './MalhaArmadura';
+import { MALHA } from '../data/malha';
 import { criarEscudoMedieval } from './Escudos';
 import { acabamentoArmadura } from './Armaduras';
 import { ARMADURAS } from '../data/armaduras';
@@ -140,6 +142,7 @@ function ajustado(modelo: THREE.Object3D, ref: Extract<ModeloRef, { tipo: 'glb' 
   if (ref.tinta) tingir(modelo, ref.tinta);
   const g = new THREE.Group();
   modelo.scale.setScalar(ref.escala ?? 1);
+  if (ref.escalaXYZ) modelo.scale.multiply(new THREE.Vector3(...ref.escalaXYZ));
   if (ref.posicao) modelo.position.fromArray(ref.posicao);
   modelo.rotation.y = ref.rotY ?? 0;
   g.add(modelo);
@@ -157,6 +160,8 @@ export const Assets = {
         revestirCorpoHumano(mesh, ragdoll);
       }
       criarGolaArticulada(ragdoll);
+      const camisa=cacheGlb.get(MALHA.camisa),partes=cacheGlb.get(MALHA.partes);
+      if(camisa&&partes)vestirMalha(ragdoll,camisa,partes);
     }
   },
   cabeca(id: CabecaId): THREE.Object3D {
@@ -173,7 +178,12 @@ export const Assets = {
   },
 
   elmo(ref: ModeloRef, escalaBlocos = 1): THREE.Object3D {
-    if (ref.tipo === 'glb') return ajustado(instanciaGlb(ref.caminho), ref);
+    if (ref.tipo === 'glb') {
+      const base=instanciaGlb(ref.caminho);
+      const modelo=ref.parte ? base.getObjectByName(ref.parte) : base;
+      if(!modelo)throw new Error(`Componente de elmo inexistente: ${ref.parte}`);
+      return ajustado(modelo,ref);
+    }
     const elmo = criarElmo(ref.variante, ref.cor, ref.detalhe);
     elmo.scale.setScalar(escalaBlocos);
     return elmo;

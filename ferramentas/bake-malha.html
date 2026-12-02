@@ -1,0 +1,25 @@
+<!doctype html><html><body><script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});renderer.setSize(512,512);
+renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;
+document.body.appendChild(renderer.domElement);
+const source=await new GLTFLoader().loadAsync('/artifacts/captures/malha-fontes/anel.glb');
+let template;source.scene.traverse(o=>{if(o.isMesh&&!template)template=o;});source.scene.updateMatrixWorld(true);
+const geo=template.geometry.clone();geo.applyMatrix4(template.matrixWorld);geo.center();
+geo.rotateY(Math.PI/2);geo.computeBoundingBox();const size=geo.boundingBox.getSize(new THREE.Vector3());
+geo.scale(.014/size.x,.012/size.y,.0035/size.z);geo.computeVertexNormals();
+const scene=new THREE.Scene(),rings=[];
+for(let row=-3;row<7;row++)for(let col=-3;col<7;col++){
+  const ring=new THREE.Mesh(geo,new THREE.MeshNormalMaterial());
+  ring.position.set(col*.012+(row%2? .006:0),row*.0075,0);
+  ring.rotation.x=(row%2?1:-1)*.40;scene.add(ring);rings.push(ring);
+}
+const cam=new THREE.OrthographicCamera(0,.048,.03,0,.001,1);cam.position.z=.1;cam.lookAt(0,0,0);
+// Normal data are linear; the alpha channel carries the holes between links.
+renderer.setClearColor(0x000000,0);renderer.render(scene,cam);
+const normal=renderer.domElement.toDataURL('image/png');
+for(const ring of rings)ring.material=new THREE.MeshBasicMaterial({color:0xffffff});
+renderer.render(scene,cam);const color=renderer.domElement.toDataURL('image/png');
+window.__maps={normal,color};
+</script></body></html>

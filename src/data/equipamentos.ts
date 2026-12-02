@@ -36,6 +36,9 @@ export type ModeloRef =
       cor?: string;
       /** Ajuste do modelo ao socket (o pivô do GLB fica no centro da caixa). */
       escala?: number;
+      escalaXYZ?: [number, number, number];
+      /** Componente já separado dentro de um GLB compartilhado. */
+      parte?: string;
       posicao?: [number, number, number];
       rotY?: number;
       /** Tinge o metal do modelo com esta cor (acabamento da categoria: bronze, prata, ouro…). */
@@ -99,6 +102,8 @@ const INICIAIS: Item[] = [
   { id: 'elmo-capelo', slot: 'elmo', nome: 'Elmo de Origem', descricao: 'Negro e dourado, máscara recortada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#3a3530', '#c9a227', 0) },
   { id: 'elmo-cruzado', slot: 'elmo', elmoDeCorpo: 'salvador', nome: 'Elmo de Cruzado', descricao: 'Fechado, com crista e proteção facial.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#9aa0a6', '#7c2f2f', 0) },
   { id: 'elmo-escudeiro', slot: 'elmo', elmoDeCorpo: 'vagabundo', nome: 'Elmo de Escudeiro', descricao: 'Simples, leve e honesto.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#7d7466', '#4a3b2a', 0) },
+  { id: 'elmo-mughal', slot: 'elmo', nome: 'Elmo Mughal', descricao: 'Cúpula de aço, rosto aberto e camalha articulada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: { tipo:'glb', caminho:'models/malha/mughal-partes.glb', parte:'helmet_Final_0', escala:1, escalaXYZ:[1,.75,1.12], posicao:[0,.083,0], aberto:true } },
+  { id: 'elmo-grande-ferro', slot: 'elmo', nome: 'Grande Elmo de Ferro', descricao: 'Aço escurecido, viseira estreita e proteção fechada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: { tipo:'glb', caminho:'models/malha/grande-elmo.glb', escala:.14, escalaXYZ:[.85,1,1.4], posicao:[0,0,.015] } },
   { id: 'escudo-tabua', slot: 'escudo', nome: 'Escudo de Tábua', descricao: 'Madeira com reforço de couro.', preco: 0, ligaMinima: 0, peso: 4, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#8a6a45', '#e8e1d0', 0) },
 ];
 
@@ -227,7 +232,7 @@ export const REEMBOLSO_ITENS_ANTIGOS: Record<string, number> = {
 };
 
 /** Elmos que todo cavaleiro já tem; escolhe-se um na criação. */
-export const ELMOS_INICIAIS = ['elmo-capelo', 'elmo-cruzado', 'elmo-escudeiro'];
+export const ELMOS_INICIAIS = ['elmo-capelo', 'elmo-cruzado', 'elmo-escudeiro', 'elmo-mughal', 'elmo-grande-ferro'];
 
 export const ITEM_POR_ID = new Map(ITENS.map((item) => [item.id, item]));
 

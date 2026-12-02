@@ -19,6 +19,7 @@ const TODAS = PARTES.map((p) => p.id);
 
 /** Que cápsulas um vértice pode seguir. */
 function candidatas(def: DefCorpo, material: string, x: number): readonly ParteId[] {
+  if (def.partes) return def.partes;
   if (def.candidatas === 'geral') return TODAS;
   const lado = x >= 0 ? 'E' : 'D';
   if (/arms/i.test(material)) return ['tronco', `braco${lado}`, `antebraco${lado}`] as ParteId[];

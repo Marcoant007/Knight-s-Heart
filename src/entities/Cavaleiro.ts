@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Assets } from '../assets/Assets';
 import { montarEscudo } from '../assets/Escudos';
+import { forrarArmaduraOponente } from '../assets/ForroArmaduraOponente';
 import type { CabecaId } from '../data/cabecas';
 import type { LancaVisual, ModeloCavalo } from '../assets/Placeholders';
 import type { Lado } from '../core/Events';
@@ -98,7 +99,7 @@ export class Cavaleiro {
     const trocaElmo = visual.semElmo || visual.elmoDaLoja || !!visual.elmoDeCorpo;
     const aberto = !!visual.semElmo || (!temCorpo && !visual.elmoDeCorpo && visual.elmo.tipo === 'placeholder' && visual.elmo.variante === 0)
       || (visual.elmo.tipo === 'glb' && visual.elmo.aberto === true);
-    Assets.vestirInterior(this.ragdoll, aberto, visual.cabeca);
+    if (lado === 'jogador') Assets.vestirInterior(this.ragdoll, aberto, visual.cabeca);
     const corpo = temCorpo ? Assets.vestirCorpo(visual.corpo!, this.ragdoll, visual.armadura, trocaElmo ? 'loja' : 'propria') : null;
 
     if (!visual.semElmo && visual.elmoDeCorpo && Assets.vestirElmoDeCorpo(visual.elmoDeCorpo, this.ragdoll)) {
@@ -108,6 +109,7 @@ export class Cavaleiro {
       elmo.scale.multiplyScalar(this.ragdoll.proporcao.altura);
       this.ragdoll.sockets.get('socket_head')!.add(elmo);
     }
+    if (lado === 'oponente') forrarArmaduraOponente(this.ragdoll);
     if (!corpo) this.ragdoll.sockets.get('socket_torso')!.add(Assets.tabardo(visual.heraldica));
     montarEscudo(this.ragdoll, Assets.escudo(visual.escudo, visual.heraldica));
 

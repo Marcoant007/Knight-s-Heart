@@ -12,6 +12,7 @@ artifacts/modelos-revisao-plateia/
 /pack_plateia_medieval/
 /knights_heart_trofeus.zip
 /pack_plateia_medieval.zip
+/src/malha/
 
 # Segredos locais; somente o modelo sem credenciais é versionado.
 .env*

@@ -39,6 +39,14 @@ export async function conferir(id: string, face: CabecaId = 'masculino', altura=
     const skin=ray.intersectObject(anatomy,true)[0],metal=ray.intersectObjects(metals,true)[0];
     return {x,y,skin:skin?.distance??null,metal:metal?.distance??null,covered:!!metal&&(!skin||metal.distance<skin.distance)};
   });
+  const eyeWindows=[-.025,-.015,-.005,.005,.015,.025,.035].map(y=>{
+    const visible=[-.03,.03].map(x=>{
+      const ray=new THREE.Raycaster(socket.localToWorld(new THREE.Vector3(x*altura,y*altura,.5)),new THREE.Vector3(0,0,-1).transformDirection(socket.matrixWorld),0,1);
+      const skin=ray.intersectObject(anatomy,true)[0],metal=ray.intersectObjects(metals,true)[0];
+      return !!skin&&(!metal||metal.distance>skin.distance);
+    });
+    return {y,visible};
+  });
   const image=renderer.domElement.toDataURL('image/png');
   const triangleCount=metals.reduce((sum,o)=>{const g=(o as THREE.Mesh).geometry;return sum+(g.index?.count??g.getAttribute('position').count)/3;},0);
   const headBounds=new THREE.Box3().setFromObject(anatomy).getSize(new THREE.Vector3()).toArray();
@@ -50,5 +58,5 @@ export async function conferir(id: string, face: CabecaId = 'masculino', altura=
     return {lo,hi,min:box.min.toArray(),max:box.max.toArray()};
   });
   knight.dispose();physics.dispose();env.dispose();
-  return {id,face,altura,largura,image,coverage,triangleCount,headBounds,helmetBounds,helmetSections};
+  return {id,face,altura,largura,image,coverage,eyeWindows,triangleCount,headBounds,helmetBounds,helmetSections};
 }

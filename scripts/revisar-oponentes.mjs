@@ -1,0 +1,14 @@
+import {chromium} from '@playwright/test';import fs from 'node:fs';
+const folder=process.argv[2]??'artifacts/captures/oponentes-finais';fs.mkdirSync(folder,{recursive:true});
+const browser=await chromium.launch({channel:'chromium'}),reports=[];
+try{
+  const page=await browser.newPage();await page.routeWebSocket('**',ws=>ws.close());
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:5188/');await page.waitForFunction(()=>(window.__THREE_GAME_DIAGNOSTICS__?.frame??0)>10);
+  for(const corpo of ['vagabundo','salvador','korvaden','varkhen','talos']){
+    const r=await page.evaluate(async corpo=>{const h=await import('/tests/opponent-armor-harness.ts');return h.revisar(corpo,true);},corpo);
+    for(const [view,data]of Object.entries(r.photos))fs.writeFileSync(`${folder}/${corpo}-${view}.png`,Buffer.from(data.split(',')[1],'base64'));
+    delete r.photos;reports.push(r);
+  }
+  fs.writeFileSync(`${folder}/verificacao.json`,JSON.stringify({errors,reports},null,2));console.log(JSON.stringify({errors,reports}));
+}finally{await browser.close();}

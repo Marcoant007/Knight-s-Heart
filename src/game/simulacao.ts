@@ -14,6 +14,7 @@ import {
   clamp01,
   fatorArrancada,
   golpeDaIA,
+  miraDeHabilidade,
   resolverGolpe,
   velocidadeMaxima,
   type Impulso,
@@ -71,9 +72,9 @@ export function golpeDoJogador(c: Balanceamento, j: JogadorModelo, rng: () => nu
   const r = rng();
   const pCabeca = clamp01(0.15 + 0.45 * h - penalidade);
   const zona: Zona = r < pCabeca ? 'cabeca' : r < pCabeca + 0.45 ? 'peito' : 'escudo';
-  const qualidade = clamp01(0.45 + 0.45 * h * (0.6 + 0.4 * rng()) - penalidade * 0.5);
-  const bonusTarde = c.mira.bonusTravarTardeMax * clamp01(0.25 + 0.6 * h * rng());
-  return { zona, qualidade, bonusTarde };
+  // Mesma regra de mira da IA (miraDeHabilidade): habilidade igual = golpe igual.
+  const mira = miraDeHabilidade(c, h, rng);
+  return { zona, qualidade: clamp01(mira.qualidade - penalidade * 0.5), bonusTarde: mira.bonusTarde };
 }
 
 /** Uma partida inteira (passadas, desempate, derrubada encerra). */
@@ -88,7 +89,7 @@ export function simularPartida(c: Balanceamento, j: JogadorModelo, op: Oponente,
   for (let passada = 1; ; passada++) {
     const { vJ, vO } = simularCarga(c, j, op, rng);
     const gj = golpeDoJogador(c, j, rng);
-    const gia = golpeDaIA(op.precisao, rng);
+    const gia = golpeDaIA(c, op.precisao, rng);
     const golpeJ = resolverGolpe(c, {
       ...gj,
       ataque: j.stats.ataque,
