@@ -80,3 +80,31 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
 - Falta em 3D: escudos (precisam receber a textura do brasão na frente), lanças (precisam ser cortadas em frente/toco para quebrar) e armaduras (corpo inteiro). Hoje são provisórios tingidos por categoria.
 - Atenção: o jogo pré-carrega todos os GLBs do catálogo na abertura; com mais formas 3D, carregar sob demanda.
 - Tripo: 3 gerações por vez; envio acima do limite vira registro "admitting" que expira em 30 min sem rodar. Esperar vaga antes de enviar.
+
+### 2026-12-01 — Equilíbrio: arrancada, peso, impulsos como espólio e renome
+- Pedido do dono: o jogo estava fácil e barato. Ele queria que o cavalo influenciasse a largada, que a lança pesada pesasse na mira, que o impulso não fosse sempre grátis e que houvesse popularidade.
+- Medido antes:
+  - Uma categoria rendia cerca de 13 mil moedas e a loja inteira dela custava 9 mil.
+  - Num robô de teste, o jogador médio vencia 83% das lutas e o bom 100%.
+- Feito:
+  - 4º atributo `arrancada`, com cavalos Corredor, Corcel e Destrier e carga.
+  - Peso nas peças. A lança pesada deixa a mira com atraso e balanço.
+  - Impulsos viraram uma bolsa ganha nas lutas, e campeões usam impulso.
+  - Renome com 5 níveis (bolsa extra, desconto e chance de espólio).
+  - Bloco "Espólios da Justa" no resultado.
+  - Revanche paga 20%.
+  - Economia e dificuldade recalibradas: o 1º oponente tem 10, derrubar exige mais, itens custam bem mais e o jogador começa com 600 moedas.
+- Teste-robô `tests/balanceamento.spec.ts`:
+  - Resultado: o jogador médio vence cerca de 60% das lutas e o bom cerca de 85%, com 50 a 90 lutas por categoria.
+  - O teste falha se o balanceamento sair dessas faixas.
+- Testes:
+  - test:regras: 28/28 passando.
+  - Os testes visuais da loja (`lojas.spec.ts`) foram ajustados aos preços novos. O dono roda os testes visuais.
+  - A identidade visual (design system `knights-heart-ui`) está com o Codex.
+- Residência:
+  - Clicar num troféu da estante (ou escolher no menu do painel) faz ele voar até o centro da tela, crescer e girar. Dá para arrastar e girar com o mouse; clicar fora ou apertar Esc devolve o troféu à estante.
+  - Efeitos: halo dourado pulsando, fundo escurecido e uma luz que gira em volta do troféu.
+  - Todos os troféus da estante ficaram mais saturados e mais brilhantes (cópia dos materiais em `ResidenceEnvironment`).
+  - O visualizador pequeno do painel saiu da residência; ele continua na coleção e na cerimônia de campeão.
+  - Placa do troféu em foco: pergaminho com a crônica da conquista (data "Ano da Graça", torneio, campeão vencido, placar, derrubada, golpes no elmo e os 7 que caíram antes). Texto em `src/ui/cronicaTrofeu.ts`, letras UnifrakturMaguntia + IM Fell English (@fontsource, offline). O troféu agora guarda `placar`, `derrubou` e `elmo` (saves antigos ficam sem e a placa usa texto genérico). CSS em `styles.css` (`.placa-trofeu`), pronto para o Codex ajustar.
+- Cavaleiro: o corpo interno (boneco humano sob a armadura) era marrom-acinzentado liso e aparecia no pescoço, ombros e braços. Agora usa cota de malha de ferro (textura de anéis gerada em canvas, `materialCotaDeMalha` em `src/assets/CorpoInterno.ts`), e a gola do pescoço também.

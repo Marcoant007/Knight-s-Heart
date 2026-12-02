@@ -174,3 +174,23 @@ A imagem que você mandou (cavaleiro dourado a cavalo, de lança, sobre base red
 Eu tiro a base redonda dele (o jogo põe o próprio pedestal, que muda de madeira até obsidiana conforme a liga), troco o dourado pelo metal de cada categoria (bronze, ferro, prata, ouro, platina…) e coloco em `public/models/trofeus/cavaleiro.glb`. Um modelo só serve para as 80 ligas.
 
 Se quiser variar depois (por exemplo um troféu diferente para as ligas de ouro), gere outra estatueta e me diga em qual categoria entra.
+
+## 7. Corpo do cavaleiro (referência para o Tripo)
+
+Cole no ChatGPT junto com a imagem do cavaleiro de tabardo vermelho que ele já fez. Salve o resultado em `assets-raw/models/cavaleiros/referencia-cruzado.png`.
+
+```
+Using the knight in the attached image as the design reference, create a clean 3D-modeling reference sheet of the SAME knight. This image will be converted into a 3D model, so follow these rules exactly:
+
+- One single character, full body from the top of the helmet to the feet, nothing cropped.
+- Strict front view, camera straight at chest height, no perspective distortion.
+- T-pose: arms straight out to the sides at shoulder height, palms facing down, fingers together. Legs straight and slightly apart, feet pointing forward. Perfectly symmetric, standing still.
+- Plain pure white background, soft even studio lighting, no shadows on the floor, no rim light, no fog, no text, no frame.
+- Same outfit as the reference: closed flat-topped great helm; mail coif and mail collar; red quilted gambeson sleeves; steel plate pauldrons, vambraces and gauntlets; a sleeveless surcoat (tabard) quartered in red and black with a white cross on the chest, split at the front and back for riding and ending just above the knees; brown leather belt; steel plate legs with knee cops; steel sabatons.
+- Broad, strong torso: the surcoat must look full and padded, not thin.
+- NO weapons, NO shield, NO lance, NO cape, NO horse, NO props, NO banners. Hands empty.
+- Realistic materials, but clean and readable: clear separation between cloth, mail, leather and steel.
+- Portrait image, 2:3 aspect ratio, the character filling about 85% of the height.
+```
+
+Se o Tripo misturar o tabardo com as pernas, peça uma variação com "the surcoat ends at mid-thigh" e "legs clearly separated".
