@@ -6,6 +6,20 @@ export type Credito = { obra: string; autor: string; licenca: string; link: stri
 
 export const CREDITOS_ASSETS: Credito[] = [
   {
+    obra: 'Armadura Milanesa',
+    autor: 'Gerada com Tripo Studio na conta conectada do autor do jogo',
+    licenca: 'Termos do plano Tripo da conta de origem',
+    link: 'https://www.tripo3d.ai',
+    uso: 'Armadura completa da Armaria; GLB e texturas originais preservados, sem simplificação. Ajustes de articulação para montaria e elmo independente. Procedência em models/armaduras/manifest.json.',
+  },
+  {
+    obra: 'knights_heart_trofeus — 80 troféus GLB',
+    autor: 'Pack fornecido pelo autor do jogo; modelos procedurais conforme README',
+    licenca: 'Não informada no pack fornecido',
+    link: 'models/trofeus/README.md',
+    uso: '80 troféus da progressão, copiados integralmente com geometrias e materiais originais. Índice 1–80 do manifesto corresponde à liga 0–79 do save.',
+  },
+  {
     obra: 'Medieval Fayre - free game assets',
     autor: 'Andy Woodhead', licenca: 'CC-BY-4.0',
     link: 'https://sketchfab.com/3d-models/medieval-fayre-free-game-assets-595624e5bd7543fe968bd8b2e3280196',
@@ -15,7 +29,7 @@ export const CREDITOS_ASSETS: Credito[] = [
     obra: 'Plateias 3D e vila do torneio',
     autor: 'Modelos Tripo AI fornecidos pelo autor do jogo',
     licenca: 'Termos do plano Tripo da conta de origem', link: 'https://www.tripo3d.ai',
-    uso: 'Plebeus, camponesas, rainha e arquitetura ao fundo; malhas reduzidas, instanciadas e com níveis de detalhe. Procedência em models/arena/manifest.json',
+    uso: 'Plebeus, camponesas, rei e rainha; personagens instanciados, roupas com variações de cor, texturas da plateia sem perda na resolução original e redução com erro de UV/normais. Procedência em models/arena/manifest.json',
   },
   {
     obra: 'Iron Sentinel',

@@ -5,7 +5,14 @@ threejs-game-skills/
 test-results/
 playwright-report/
 artifacts/captures/
-.env
-.env.*
-!.env.example
+artifacts/modelos-revisao-plateia/
+
+# Packs de origem: os arquivos usados pelo jogo estão em public/.
+/knights_heart_trofeus/
+/pack_plateia_medieval/
+/knights_heart_trofeus.zip
+/pack_plateia_medieval.zip
+
+# Segredos locais; somente o modelo sem credenciais é versionado.
 .env*
+!.env.example

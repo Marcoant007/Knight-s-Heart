@@ -3,67 +3,122 @@
     {
       "id": "plebeus",
       "file": "models/arena/plebeus.glb",
-      "bytes": 560980,
-      "sha256": "efaa25a6d1f7777a637a9bbe27257777677eb3e870ac80aa4d0da41abdb955a0",
-      "triangles": 14519,
+      "bytes": 13281216,
+      "sha256": "daf043f983e9e15c6827f39f5f6b6ac93c4ebc8776eef7040b460c903f8cacb0",
+      "triangles": 19066,
       "source": "assets-raw/models/more/plateia_plebeu.glb",
       "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
       "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
       "sourceUrl": "https://www.tripo3d.ai",
-      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "modifications": "Preparação com erro de normais e UV; texturas sem perda na resolução original; malha detalhada mantida em todas as distâncias; variações de cor apenas nas roupas",
+      "preparation": {
+        "source": "assets-raw/models/more/plateia_plebeu.glb",
+        "sourceTriangles": 19066,
+        "triangles": 19066,
+        "algorithm": "simplifyWithAttributes",
+        "flags": [
+          "Permissive",
+          "LockBorder"
+        ],
+        "attributeWeights": {
+          "normal": 0.5,
+          "uv": 2
+        },
+        "errorLimit": 0.001,
+        "measuredError": 0,
+        "textures": "lossless, original resolution"
+      },
       "role": "plebeus"
-    },
-    {
-      "id": "plebeus-lod",
-      "file": "models/arena/plebeus-lod.glb",
-      "bytes": 356428,
-      "sha256": "a26bb41e89ed0cb6bf0686d7c71e32fb5e16496f95658fb99f6349a4dd967ec0",
-      "triangles": 1596,
-      "source": "assets-raw/models/more/plateia_plebeu.glb",
-      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
-      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
-      "sourceUrl": "https://www.tripo3d.ai",
-      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
-      "role": "plebeus-lod"
     },
     {
       "id": "camponesa",
       "file": "models/arena/camponesa.glb",
-      "bytes": 567576,
-      "sha256": "33223a6a697bd300a4aacc7546581985656c0d4f9ff87c56c3656784a313d866",
-      "triangles": 21996,
+      "bytes": 8513240,
+      "sha256": "5ecd8188be747fb68b356947cdaa415cb4644a9724473f240b4b5d6e37cab2ce",
+      "triangles": 137146,
       "source": "assets-raw/models/more/plateia_camponesa.glb",
       "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
       "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
       "sourceUrl": "https://www.tripo3d.ai",
-      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "modifications": "Preparação com erro de normais e UV; texturas sem perda na resolução original; malha detalhada mantida em todas as distâncias; variações de cor apenas nas roupas",
+      "preparation": {
+        "source": "assets-raw/models/more/plateia_camponesa.glb",
+        "sourceTriangles": 4861144,
+        "triangles": 137146,
+        "algorithm": "simplifyWithAttributes",
+        "flags": [
+          "Permissive",
+          "LockBorder"
+        ],
+        "attributeWeights": {
+          "normal": 0.5,
+          "uv": 2
+        },
+        "errorLimit": 0.001,
+        "measuredError": 0.0009945157216861844,
+        "textures": "lossless, original resolution"
+      },
       "role": "camponesa"
-    },
-    {
-      "id": "camponesa-lod",
-      "file": "models/arena/camponesa-lod.glb",
-      "bytes": 222924,
-      "sha256": "f6fc1c2710d09fdbe2162021d5bc9d51b04642e036d8941c10cec1e35c5d4dde",
-      "triangles": 1588,
-      "source": "assets-raw/models/more/plateia_camponesa.glb",
-      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
-      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
-      "sourceUrl": "https://www.tripo3d.ai",
-      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
-      "role": "camponesa-lod"
     },
     {
       "id": "corte-real",
       "file": "models/arena/corte-real.glb",
-      "bytes": 540848,
-      "sha256": "7703c216e86e0079f215cd958a59eed45f651556ffe09a683ae5243eb906a66a",
-      "triangles": 15992,
-      "source": "assets-raw/models/more/plateia_rei.glb",
+      "bytes": 9871312,
+      "sha256": "b8d087c44292585e3e42081c9b930f7ea48ea127dafa1841874ff8a51ad4f2e6",
+      "triangles": 159796,
+      "source": "assets-raw/models/more/../armaduras/plateia_rainha.glb",
       "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
       "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
       "sourceUrl": "https://www.tripo3d.ai",
-      "modifications": "Malha e texturas otimizadas; modelos instanciados e com níveis de detalhe na arena",
+      "modifications": "Preparação com erro de normais e UV; texturas sem perda na resolução original; malha detalhada mantida em todas as distâncias; variações de cor apenas nas roupas",
+      "preparation": {
+        "source": "assets-raw/models/armaduras/plateia_rainha.glb",
+        "sourceTriangles": 4827342,
+        "triangles": 159796,
+        "algorithm": "simplifyWithAttributes",
+        "flags": [
+          "Permissive",
+          "LockBorder"
+        ],
+        "attributeWeights": {
+          "normal": 0.5,
+          "uv": 2
+        },
+        "errorLimit": 0.001,
+        "measuredError": 0.0009991429978981614,
+        "textures": "lossless, original resolution"
+      },
       "role": "Rainha identificada por inspeção visual do arquivo fornecido"
+    },
+    {
+      "id": "rei",
+      "file": "models/arena/rei.glb",
+      "bytes": 10629120,
+      "sha256": "8b47731eb3f099a844d7f26b8e3b6a2623ad0086fbfaed242c765c4c777c28e8",
+      "triangles": 178030,
+      "source": "assets-raw/models/more/../armaduras/plateia_rei2.glb",
+      "attribution": "Gerado com Tripo AI e fornecido pelo autor do jogo",
+      "license": "Termos do plano Tripo da conta de origem; licença não especificada no GLB",
+      "sourceUrl": "https://www.tripo3d.ai",
+      "modifications": "Preparação com erro de normais e UV; texturas sem perda na resolução original; malha detalhada mantida em todas as distâncias; variações de cor apenas nas roupas",
+      "preparation": {
+        "source": "assets-raw/models/armaduras/plateia_rei2.glb",
+        "sourceTriangles": 4803268,
+        "triangles": 178030,
+        "algorithm": "simplifyWithAttributes",
+        "flags": [
+          "Permissive",
+          "LockBorder"
+        ],
+        "attributeWeights": {
+          "normal": 0.5,
+          "uv": 2
+        },
+        "errorLimit": 0.001,
+        "measuredError": 0.0009892575908452272,
+        "textures": "lossless, original resolution"
+      },
+      "role": "rei"
     },
     {
       "id": "vila",
@@ -155,7 +210,8 @@
     }
   ],
   "notes": [
-    "Torcida com instanciação, movimento sutil de tronco e LOD por setor.",
-    "Não foi localizado um arquivo separado do rei; plateia_rei.glb contém a rainha."
+    "Torcida 3D instanciada, geometria e materiais compartilhados entre setores. Sem troca de malhas por distância; todos os espectadores são carregados antes do início.",
+    "Dois modelos civis de origem com oito acabamentos de roupa; rei e rainha em modelos distintos. Não são dez corpos diferentes.",
+    "O pack_plateia_medieval foi avaliado e não foi incorporado, conforme escolha do autor do jogo."
   ]
 }

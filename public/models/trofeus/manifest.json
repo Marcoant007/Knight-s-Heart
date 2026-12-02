@@ -1,0 +1,808 @@
+{
+  "format": "glb",
+  "upAxis": "Y",
+  "frontAxis": "+Z",
+  "height": 1,
+  "trophies": [
+    {
+      "index": 1,
+      "family": 1,
+      "rank": 1,
+      "theme": "escudeiro",
+      "file": "models/01_escudeiro_1.glb",
+      "triangles": 404,
+      "height": 1,
+      "bytes": 23924
+    },
+    {
+      "index": 2,
+      "family": 1,
+      "rank": 2,
+      "theme": "escudeiro",
+      "file": "models/02_escudeiro_2.glb",
+      "triangles": 3308,
+      "height": 1,
+      "bytes": 161620
+    },
+    {
+      "index": 3,
+      "family": 1,
+      "rank": 3,
+      "theme": "escudeiro",
+      "file": "models/03_escudeiro_3.glb",
+      "triangles": 3368,
+      "height": 1,
+      "bytes": 165784
+    },
+    {
+      "index": 4,
+      "family": 1,
+      "rank": 4,
+      "theme": "escudeiro",
+      "file": "models/04_escudeiro_4.glb",
+      "triangles": 3388,
+      "height": 1,
+      "bytes": 168056
+    },
+    {
+      "index": 5,
+      "family": 1,
+      "rank": 5,
+      "theme": "escudeiro",
+      "file": "models/05_escudeiro_5.glb",
+      "triangles": 3660,
+      "height": 1,
+      "bytes": 180228
+    },
+    {
+      "index": 6,
+      "family": 2,
+      "rank": 1,
+      "theme": "aldeia",
+      "file": "models/06_aldeia_1.glb",
+      "triangles": 264,
+      "height": 1,
+      "bytes": 15892
+    },
+    {
+      "index": 7,
+      "family": 2,
+      "rank": 2,
+      "theme": "aldeia",
+      "file": "models/07_aldeia_2.glb",
+      "triangles": 424,
+      "height": 1,
+      "bytes": 23572
+    },
+    {
+      "index": 8,
+      "family": 2,
+      "rank": 3,
+      "theme": "aldeia",
+      "file": "models/08_aldeia_3.glb",
+      "triangles": 2360,
+      "height": 1,
+      "bytes": 119268
+    },
+    {
+      "index": 9,
+      "family": 2,
+      "rank": 4,
+      "theme": "aldeia",
+      "file": "models/09_aldeia_4.glb",
+      "triangles": 2380,
+      "height": 1,
+      "bytes": 120240
+    },
+    {
+      "index": 10,
+      "family": 2,
+      "rank": 5,
+      "theme": "aldeia",
+      "file": "models/10_aldeia_5.glb",
+      "triangles": 2652,
+      "height": 1,
+      "bytes": 132448
+    },
+    {
+      "index": 11,
+      "family": 3,
+      "rank": 1,
+      "theme": "andante",
+      "file": "models/11_andante_1.glb",
+      "triangles": 628,
+      "height": 1,
+      "bytes": 35108
+    },
+    {
+      "index": 12,
+      "family": 3,
+      "rank": 2,
+      "theme": "andante",
+      "file": "models/12_andante_2.glb",
+      "triangles": 788,
+      "height": 1,
+      "bytes": 42788
+    },
+    {
+      "index": 13,
+      "family": 3,
+      "rank": 3,
+      "theme": "andante",
+      "file": "models/13_andante_3.glb",
+      "triangles": 1052,
+      "height": 1,
+      "bytes": 55920
+    },
+    {
+      "index": 14,
+      "family": 3,
+      "rank": 4,
+      "theme": "andante",
+      "file": "models/14_andante_4.glb",
+      "triangles": 1072,
+      "height": 1,
+      "bytes": 57744
+    },
+    {
+      "index": 15,
+      "family": 3,
+      "rank": 5,
+      "theme": "andante",
+      "file": "models/15_andante_5.glb",
+      "triangles": 1344,
+      "height": 1,
+      "bytes": 69916
+    },
+    {
+      "index": 16,
+      "family": 4,
+      "rank": 1,
+      "theme": "feira",
+      "file": "models/16_feira_1.glb",
+      "triangles": 1204,
+      "height": 1,
+      "bytes": 62040
+    },
+    {
+      "index": 17,
+      "family": 4,
+      "rank": 2,
+      "theme": "feira",
+      "file": "models/17_feira_2.glb",
+      "triangles": 1364,
+      "height": 1,
+      "bytes": 69724
+    },
+    {
+      "index": 18,
+      "family": 4,
+      "rank": 3,
+      "theme": "feira",
+      "file": "models/18_feira_3.glb",
+      "triangles": 1404,
+      "height": 1,
+      "bytes": 73348
+    },
+    {
+      "index": 19,
+      "family": 4,
+      "rank": 4,
+      "theme": "feira",
+      "file": "models/19_feira_4.glb",
+      "triangles": 1424,
+      "height": 1,
+      "bytes": 72448
+    },
+    {
+      "index": 20,
+      "family": 4,
+      "rank": 5,
+      "theme": "feira",
+      "file": "models/20_feira_5.glb",
+      "triangles": 1696,
+      "height": 1,
+      "bytes": 86544
+    },
+    {
+      "index": 21,
+      "family": 5,
+      "rank": 1,
+      "theme": "vila",
+      "file": "models/21_vila_1.glb",
+      "triangles": 1304,
+      "height": 1,
+      "bytes": 67564
+    },
+    {
+      "index": 22,
+      "family": 5,
+      "rank": 2,
+      "theme": "vila",
+      "file": "models/22_vila_2.glb",
+      "triangles": 1464,
+      "height": 1,
+      "bytes": 75248
+    },
+    {
+      "index": 23,
+      "family": 5,
+      "rank": 3,
+      "theme": "vila",
+      "file": "models/23_vila_3.glb",
+      "triangles": 1648,
+      "height": 1,
+      "bytes": 84528
+    },
+    {
+      "index": 24,
+      "family": 5,
+      "rank": 4,
+      "theme": "vila",
+      "file": "models/24_vila_4.glb",
+      "triangles": 1668,
+      "height": 1,
+      "bytes": 85484
+    },
+    {
+      "index": 25,
+      "family": 5,
+      "rank": 5,
+      "theme": "vila",
+      "file": "models/25_vila_5.glb",
+      "triangles": 1940,
+      "height": 1,
+      "bytes": 97676
+    },
+    {
+      "index": 26,
+      "family": 6,
+      "rank": 1,
+      "theme": "elmo",
+      "file": "models/26_elmo_1.glb",
+      "triangles": 604,
+      "height": 1,
+      "bytes": 33556
+    },
+    {
+      "index": 27,
+      "family": 6,
+      "rank": 2,
+      "theme": "elmo",
+      "file": "models/27_elmo_2.glb",
+      "triangles": 796,
+      "height": 1,
+      "bytes": 43648
+    },
+    {
+      "index": 28,
+      "family": 6,
+      "rank": 3,
+      "theme": "elmo",
+      "file": "models/28_elmo_3.glb",
+      "triangles": 836,
+      "height": 1,
+      "bytes": 45532
+    },
+    {
+      "index": 29,
+      "family": 6,
+      "rank": 4,
+      "theme": "elmo",
+      "file": "models/29_elmo_4.glb",
+      "triangles": 856,
+      "height": 1,
+      "bytes": 46508
+    },
+    {
+      "index": 30,
+      "family": 6,
+      "rank": 5,
+      "theme": "elmo",
+      "file": "models/30_elmo_5.glb",
+      "triangles": 1128,
+      "height": 1,
+      "bytes": 58688
+    },
+    {
+      "index": 31,
+      "family": 7,
+      "rank": 1,
+      "theme": "campeao",
+      "file": "models/31_campeao_1.glb",
+      "triangles": 4888,
+      "height": 1,
+      "bytes": 237480
+    },
+    {
+      "index": 32,
+      "family": 7,
+      "rank": 2,
+      "theme": "campeao",
+      "file": "models/32_campeao_2.glb",
+      "triangles": 5048,
+      "height": 1,
+      "bytes": 245160
+    },
+    {
+      "index": 33,
+      "family": 7,
+      "rank": 3,
+      "theme": "campeao",
+      "file": "models/33_campeao_3.glb",
+      "triangles": 5108,
+      "height": 1,
+      "bytes": 249768
+    },
+    {
+      "index": 34,
+      "family": 7,
+      "rank": 4,
+      "theme": "campeao",
+      "file": "models/34_campeao_4.glb",
+      "triangles": 5128,
+      "height": 1,
+      "bytes": 250724
+    },
+    {
+      "index": 35,
+      "family": 7,
+      "rank": 5,
+      "theme": "campeao",
+      "file": "models/35_campeao_5.glb",
+      "triangles": 5400,
+      "height": 1,
+      "bytes": 262924
+    },
+    {
+      "index": 36,
+      "family": 8,
+      "rank": 1,
+      "theme": "cavaleiro_montado",
+      "file": "models/36_cavaleiro_montado_1.glb",
+      "triangles": 1034,
+      "height": 1,
+      "bytes": 54236
+    },
+    {
+      "index": 37,
+      "family": 8,
+      "rank": 2,
+      "theme": "cavaleiro_montado",
+      "file": "models/37_cavaleiro_montado_2.glb",
+      "triangles": 1194,
+      "height": 1,
+      "bytes": 61916
+    },
+    {
+      "index": 38,
+      "family": 8,
+      "rank": 3,
+      "theme": "cavaleiro_montado",
+      "file": "models/38_cavaleiro_montado_3.glb",
+      "triangles": 1234,
+      "height": 1,
+      "bytes": 64644
+    },
+    {
+      "index": 39,
+      "family": 8,
+      "rank": 4,
+      "theme": "cavaleiro_montado",
+      "file": "models/39_cavaleiro_montado_4.glb",
+      "triangles": 1254,
+      "height": 1,
+      "bytes": 65620
+    },
+    {
+      "index": 40,
+      "family": 8,
+      "rank": 5,
+      "theme": "cavaleiro_montado",
+      "file": "models/40_cavaleiro_montado_5.glb",
+      "triangles": 1526,
+      "height": 1,
+      "bytes": 77800
+    },
+    {
+      "index": 41,
+      "family": 9,
+      "rank": 1,
+      "theme": "machados",
+      "file": "models/41_machados_1.glb",
+      "triangles": 540,
+      "height": 1,
+      "bytes": 30444
+    },
+    {
+      "index": 42,
+      "family": 9,
+      "rank": 2,
+      "theme": "machados",
+      "file": "models/42_machados_2.glb",
+      "triangles": 700,
+      "height": 1,
+      "bytes": 38128
+    },
+    {
+      "index": 43,
+      "family": 9,
+      "rank": 3,
+      "theme": "machados",
+      "file": "models/43_machados_3.glb",
+      "triangles": 740,
+      "height": 1,
+      "bytes": 40500
+    },
+    {
+      "index": 44,
+      "family": 9,
+      "rank": 4,
+      "theme": "machados",
+      "file": "models/44_machados_4.glb",
+      "triangles": 760,
+      "height": 1,
+      "bytes": 42764
+    },
+    {
+      "index": 45,
+      "family": 9,
+      "rank": 5,
+      "theme": "machados",
+      "file": "models/45_machados_5.glb",
+      "triangles": 1032,
+      "height": 1,
+      "bytes": 54980
+    },
+    {
+      "index": 46,
+      "family": 10,
+      "rank": 1,
+      "theme": "falcao",
+      "file": "models/46_falcao_1.glb",
+      "triangles": 714,
+      "height": 1,
+      "bytes": 38828
+    },
+    {
+      "index": 47,
+      "family": 10,
+      "rank": 2,
+      "theme": "falcao",
+      "file": "models/47_falcao_2.glb",
+      "triangles": 874,
+      "height": 1,
+      "bytes": 46508
+    },
+    {
+      "index": 48,
+      "family": 10,
+      "rank": 3,
+      "theme": "falcao",
+      "file": "models/48_falcao_3.glb",
+      "triangles": 914,
+      "height": 1,
+      "bytes": 48448
+    },
+    {
+      "index": 49,
+      "family": 10,
+      "rank": 4,
+      "theme": "falcao",
+      "file": "models/49_falcao_4.glb",
+      "triangles": 934,
+      "height": 1,
+      "bytes": 49408
+    },
+    {
+      "index": 50,
+      "family": 10,
+      "rank": 5,
+      "theme": "falcao",
+      "file": "models/50_falcao_5.glb",
+      "triangles": 1206,
+      "height": 1,
+      "bytes": 61584
+    },
+    {
+      "index": 51,
+      "family": 11,
+      "rank": 1,
+      "theme": "estandarte",
+      "file": "models/51_estandarte_1.glb",
+      "triangles": 452,
+      "height": 1,
+      "bytes": 25400
+    },
+    {
+      "index": 52,
+      "family": 11,
+      "rank": 2,
+      "theme": "estandarte",
+      "file": "models/52_estandarte_2.glb",
+      "triangles": 612,
+      "height": 1,
+      "bytes": 33084
+    },
+    {
+      "index": 53,
+      "family": 11,
+      "rank": 3,
+      "theme": "estandarte",
+      "file": "models/53_estandarte_3.glb",
+      "triangles": 652,
+      "height": 1,
+      "bytes": 35836
+    },
+    {
+      "index": 54,
+      "family": 11,
+      "rank": 4,
+      "theme": "estandarte",
+      "file": "models/54_estandarte_4.glb",
+      "triangles": 672,
+      "height": 1,
+      "bytes": 36808
+    },
+    {
+      "index": 55,
+      "family": 11,
+      "rank": 5,
+      "theme": "estandarte",
+      "file": "models/55_estandarte_5.glb",
+      "triangles": 944,
+      "height": 1,
+      "bytes": 49036
+    },
+    {
+      "index": 56,
+      "family": 12,
+      "rank": 1,
+      "theme": "fortaleza",
+      "file": "models/56_fortaleza_1.glb",
+      "triangles": 808,
+      "height": 1,
+      "bytes": 43328
+    },
+    {
+      "index": 57,
+      "family": 12,
+      "rank": 2,
+      "theme": "fortaleza",
+      "file": "models/57_fortaleza_2.glb",
+      "triangles": 968,
+      "height": 1,
+      "bytes": 51008
+    },
+    {
+      "index": 58,
+      "family": 12,
+      "rank": 3,
+      "theme": "fortaleza",
+      "file": "models/58_fortaleza_3.glb",
+      "triangles": 1224,
+      "height": 1,
+      "bytes": 64140
+    },
+    {
+      "index": 59,
+      "family": 12,
+      "rank": 4,
+      "theme": "fortaleza",
+      "file": "models/59_fortaleza_4.glb",
+      "triangles": 1244,
+      "height": 1,
+      "bytes": 65112
+    },
+    {
+      "index": 60,
+      "family": 12,
+      "rank": 5,
+      "theme": "fortaleza",
+      "file": "models/60_fortaleza_5.glb",
+      "triangles": 1516,
+      "height": 1,
+      "bytes": 77304
+    },
+    {
+      "index": 61,
+      "family": 13,
+      "rank": 1,
+      "theme": "coroa",
+      "file": "models/61_coroa_1.glb",
+      "triangles": 952,
+      "height": 1,
+      "bytes": 50260
+    },
+    {
+      "index": 62,
+      "family": 13,
+      "rank": 2,
+      "theme": "coroa",
+      "file": "models/62_coroa_2.glb",
+      "triangles": 1112,
+      "height": 1,
+      "bytes": 57944
+    },
+    {
+      "index": 63,
+      "family": 13,
+      "rank": 3,
+      "theme": "coroa",
+      "file": "models/63_coroa_3.glb",
+      "triangles": 1600,
+      "height": 1,
+      "bytes": 81372
+    },
+    {
+      "index": 64,
+      "family": 13,
+      "rank": 4,
+      "theme": "coroa",
+      "file": "models/64_coroa_4.glb",
+      "triangles": 1620,
+      "height": 1,
+      "bytes": 82344
+    },
+    {
+      "index": 65,
+      "family": 13,
+      "rank": 5,
+      "theme": "coroa",
+      "file": "models/65_coroa_5.glb",
+      "triangles": 1892,
+      "height": 1,
+      "bytes": 94528
+    },
+    {
+      "index": 66,
+      "family": 14,
+      "rank": 1,
+      "theme": "imperio",
+      "file": "models/66_imperio_1.glb",
+      "triangles": 1564,
+      "height": 1,
+      "bytes": 78800
+    },
+    {
+      "index": 67,
+      "family": 14,
+      "rank": 2,
+      "theme": "imperio",
+      "file": "models/67_imperio_2.glb",
+      "triangles": 1724,
+      "height": 1,
+      "bytes": 86480
+    },
+    {
+      "index": 68,
+      "family": 14,
+      "rank": 3,
+      "theme": "imperio",
+      "file": "models/68_imperio_3.glb",
+      "triangles": 1764,
+      "height": 1,
+      "bytes": 89244
+    },
+    {
+      "index": 69,
+      "family": 14,
+      "rank": 4,
+      "theme": "imperio",
+      "file": "models/69_imperio_4.glb",
+      "triangles": 1784,
+      "height": 1,
+      "bytes": 90204
+    },
+    {
+      "index": 70,
+      "family": 14,
+      "rank": 5,
+      "theme": "imperio",
+      "file": "models/70_imperio_5.glb",
+      "triangles": 2056,
+      "height": 1,
+      "bytes": 102408
+    },
+    {
+      "index": 71,
+      "family": 15,
+      "rank": 1,
+      "theme": "coliseu",
+      "file": "models/71_coliseu_1.glb",
+      "triangles": 4852,
+      "height": 1,
+      "bytes": 237428
+    },
+    {
+      "index": 72,
+      "family": 15,
+      "rank": 2,
+      "theme": "coliseu",
+      "file": "models/72_coliseu_2.glb",
+      "triangles": 5012,
+      "height": 1,
+      "bytes": 245112
+    },
+    {
+      "index": 73,
+      "family": 15,
+      "rank": 3,
+      "theme": "coliseu",
+      "file": "models/73_coliseu_3.glb",
+      "triangles": 5052,
+      "height": 1,
+      "bytes": 247924
+    },
+    {
+      "index": 74,
+      "family": 15,
+      "rank": 4,
+      "theme": "coliseu",
+      "file": "models/74_coliseu_4.glb",
+      "triangles": 5072,
+      "height": 1,
+      "bytes": 248884
+    },
+    {
+      "index": 75,
+      "family": 15,
+      "rank": 5,
+      "theme": "coliseu",
+      "file": "models/75_coliseu_5.glb",
+      "triangles": 5344,
+      "height": 1,
+      "bytes": 261064
+    },
+    {
+      "index": 76,
+      "family": 16,
+      "rank": 1,
+      "theme": "grande_campeao",
+      "file": "models/76_grande_campeao_1.glb",
+      "triangles": 5560,
+      "height": 1,
+      "bytes": 269404
+    },
+    {
+      "index": 77,
+      "family": 16,
+      "rank": 2,
+      "theme": "grande_campeao",
+      "file": "models/77_grande_campeao_2.glb",
+      "triangles": 5720,
+      "height": 1,
+      "bytes": 277084
+    },
+    {
+      "index": 78,
+      "family": 16,
+      "rank": 3,
+      "theme": "grande_campeao",
+      "file": "models/78_grande_campeao_3.glb",
+      "triangles": 5780,
+      "height": 1,
+      "bytes": 282016
+    },
+    {
+      "index": 79,
+      "family": 16,
+      "rank": 4,
+      "theme": "grande_campeao",
+      "file": "models/79_grande_campeao_4.glb",
+      "triangles": 5800,
+      "height": 1,
+      "bytes": 282976
+    },
+    {
+      "index": 80,
+      "family": 16,
+      "rank": 5,
+      "theme": "grande_campeao",
+      "file": "models/80_grande_campeao_5.glb",
+      "triangles": 6072,
+      "height": 1,
+      "bytes": 295188
+    }
+  ]
+}

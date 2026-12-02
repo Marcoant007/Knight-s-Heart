@@ -1,0 +1,648 @@
+{
+  "source": "knights_heart_trofeus/knights_heart_trofeus",
+  "attribution": "Pack knights_heart_trofeus fornecido pelo autor do jogo; modelos procedurais conforme README",
+  "license": "Licença não informada no pack fornecido",
+  "modifications": "Nenhuma. Arquivos GLB e manifesto copiados integralmente; index 1–80 associado à liga 0–79.",
+  "assets": [
+    {
+      "index": 1,
+      "leagueIndex": 0,
+      "file": "models/01_escudeiro_1.glb",
+      "bytes": 23924,
+      "triangles": 404,
+      "sha256": "64861f4caf1702bd0b0717d89e25ae85c51b0108540447e06d5ecb11deb28305"
+    },
+    {
+      "index": 2,
+      "leagueIndex": 1,
+      "file": "models/02_escudeiro_2.glb",
+      "bytes": 161620,
+      "triangles": 3308,
+      "sha256": "c0b5d95df2046795a5a623c3531828823c04a3717f89c06e30348e89bd39a8d1"
+    },
+    {
+      "index": 3,
+      "leagueIndex": 2,
+      "file": "models/03_escudeiro_3.glb",
+      "bytes": 165784,
+      "triangles": 3368,
+      "sha256": "ac5f329140d7c260c40222e4566424cb5d88ea71c8cc854455c493f570eaaf7f"
+    },
+    {
+      "index": 4,
+      "leagueIndex": 3,
+      "file": "models/04_escudeiro_4.glb",
+      "bytes": 168056,
+      "triangles": 3388,
+      "sha256": "a89451c3f0d2a193055812d6367e81d338326eb9e923f087a188429bd36cfc12"
+    },
+    {
+      "index": 5,
+      "leagueIndex": 4,
+      "file": "models/05_escudeiro_5.glb",
+      "bytes": 180228,
+      "triangles": 3660,
+      "sha256": "12ee9a467484906ffefc75a5261178b1113f612f4d29a89bddde527bca44d543"
+    },
+    {
+      "index": 6,
+      "leagueIndex": 5,
+      "file": "models/06_aldeia_1.glb",
+      "bytes": 15892,
+      "triangles": 264,
+      "sha256": "8636208ecd93998e629ee6fd1ad2f4c09596029959d5613804ff75ef5068d79c"
+    },
+    {
+      "index": 7,
+      "leagueIndex": 6,
+      "file": "models/07_aldeia_2.glb",
+      "bytes": 23572,
+      "triangles": 424,
+      "sha256": "688a12ae3b4b3b9d72f5794375500a4904322a93047087a28b73aa996acaaff4"
+    },
+    {
+      "index": 8,
+      "leagueIndex": 7,
+      "file": "models/08_aldeia_3.glb",
+      "bytes": 119268,
+      "triangles": 2360,
+      "sha256": "56e8297d355d02395042609b85f334dd445dc65279bf32628c40896d85c66b40"
+    },
+    {
+      "index": 9,
+      "leagueIndex": 8,
+      "file": "models/09_aldeia_4.glb",
+      "bytes": 120240,
+      "triangles": 2380,
+      "sha256": "58ea8efa57034dca3d55919e254e16e07a5d79c28a338c89c4f8d378ac7ff722"
+    },
+    {
+      "index": 10,
+      "leagueIndex": 9,
+      "file": "models/10_aldeia_5.glb",
+      "bytes": 132448,
+      "triangles": 2652,
+      "sha256": "46a0b5909ccfc0467e38eae32cd036e23e352574bf609bf9d0f38918d8ff4913"
+    },
+    {
+      "index": 11,
+      "leagueIndex": 10,
+      "file": "models/11_andante_1.glb",
+      "bytes": 35108,
+      "triangles": 628,
+      "sha256": "dbd7f403df8fde54632fc5c7ae15489c32540fc5283158fc0b1aaf62529ce629"
+    },
+    {
+      "index": 12,
+      "leagueIndex": 11,
+      "file": "models/12_andante_2.glb",
+      "bytes": 42788,
+      "triangles": 788,
+      "sha256": "74fd558fa27936fa7da3b3cd11638a0468d69c6ee0bcf5f561ea75044f7eadfa"
+    },
+    {
+      "index": 13,
+      "leagueIndex": 12,
+      "file": "models/13_andante_3.glb",
+      "bytes": 55920,
+      "triangles": 1052,
+      "sha256": "51031bd0479c0d01959e34df628a9333d26c920791ad51249c79b556aaef5ae7"
+    },
+    {
+      "index": 14,
+      "leagueIndex": 13,
+      "file": "models/14_andante_4.glb",
+      "bytes": 57744,
+      "triangles": 1072,
+      "sha256": "a6c422b907781211dfc589264b843321bb05c22f6c46672067b8b70e072e19ba"
+    },
+    {
+      "index": 15,
+      "leagueIndex": 14,
+      "file": "models/15_andante_5.glb",
+      "bytes": 69916,
+      "triangles": 1344,
+      "sha256": "2081dd4d2643dcd593ad7e8c80f563eaae86b93fc2e84beb23b825590cba7666"
+    },
+    {
+      "index": 16,
+      "leagueIndex": 15,
+      "file": "models/16_feira_1.glb",
+      "bytes": 62040,
+      "triangles": 1204,
+      "sha256": "c01b63adca03973c1b6dfdfd4aef51c3c67fadaa5cc62ce6abce3904ed55ae58"
+    },
+    {
+      "index": 17,
+      "leagueIndex": 16,
+      "file": "models/17_feira_2.glb",
+      "bytes": 69724,
+      "triangles": 1364,
+      "sha256": "d47ec328d59a1e22e430caf6f27642b405a1c02fbeacbea43e384865662c76fe"
+    },
+    {
+      "index": 18,
+      "leagueIndex": 17,
+      "file": "models/18_feira_3.glb",
+      "bytes": 73348,
+      "triangles": 1404,
+      "sha256": "0ee689e39ac9cc4ba380f88270fe6117ec5bf228b1bad2b12cdad6b15d5cc6e3"
+    },
+    {
+      "index": 19,
+      "leagueIndex": 18,
+      "file": "models/19_feira_4.glb",
+      "bytes": 72448,
+      "triangles": 1424,
+      "sha256": "f6d56d9233ec633f79c0e068d8c5b3fb0734028581755b3935f9b6ca7480d66f"
+    },
+    {
+      "index": 20,
+      "leagueIndex": 19,
+      "file": "models/20_feira_5.glb",
+      "bytes": 86544,
+      "triangles": 1696,
+      "sha256": "6ff2160862631db5300104a23c51fa257cfeb32040d8eb7f67c4dfca7b14866f"
+    },
+    {
+      "index": 21,
+      "leagueIndex": 20,
+      "file": "models/21_vila_1.glb",
+      "bytes": 67564,
+      "triangles": 1304,
+      "sha256": "cfb01269a49df3adefabf78f5e0fa95cdb4375360c6da0250b865264fb2acd25"
+    },
+    {
+      "index": 22,
+      "leagueIndex": 21,
+      "file": "models/22_vila_2.glb",
+      "bytes": 75248,
+      "triangles": 1464,
+      "sha256": "70312016be35af28a3ceec9a72ad03048fe873b8b487bb4e0178cffc873f67e6"
+    },
+    {
+      "index": 23,
+      "leagueIndex": 22,
+      "file": "models/23_vila_3.glb",
+      "bytes": 84528,
+      "triangles": 1648,
+      "sha256": "72aae77d6c89ac09abcbbc3962979efa8bd1b3d91eec2e6788b47538949dc2e8"
+    },
+    {
+      "index": 24,
+      "leagueIndex": 23,
+      "file": "models/24_vila_4.glb",
+      "bytes": 85484,
+      "triangles": 1668,
+      "sha256": "e9cf3c9c10e37d83c3d636601648a8fd231ea85ff41fdf0c26b33641b6a256bd"
+    },
+    {
+      "index": 25,
+      "leagueIndex": 24,
+      "file": "models/25_vila_5.glb",
+      "bytes": 97676,
+      "triangles": 1940,
+      "sha256": "b9ad6c6dd4e54a1e890e52e006424ec72965a93e42f419ccd1d5222425c21531"
+    },
+    {
+      "index": 26,
+      "leagueIndex": 25,
+      "file": "models/26_elmo_1.glb",
+      "bytes": 33556,
+      "triangles": 604,
+      "sha256": "0389906955c0aaf4ed22c64aade16734141c2f772b498a85666c08e9234f1d98"
+    },
+    {
+      "index": 27,
+      "leagueIndex": 26,
+      "file": "models/27_elmo_2.glb",
+      "bytes": 43648,
+      "triangles": 796,
+      "sha256": "5b85de8df765d3b51bb78cedccd8ad734e98a249b293cef9780ff6e2bc836126"
+    },
+    {
+      "index": 28,
+      "leagueIndex": 27,
+      "file": "models/28_elmo_3.glb",
+      "bytes": 45532,
+      "triangles": 836,
+      "sha256": "10ee6a1ec9034e9f960dc221ed916333152a8cc89c9e04fc1768113fe0f0a958"
+    },
+    {
+      "index": 29,
+      "leagueIndex": 28,
+      "file": "models/29_elmo_4.glb",
+      "bytes": 46508,
+      "triangles": 856,
+      "sha256": "45d6a9150afb7a027300dddf31159110634c5a9868ffa1739b4dc9259787786c"
+    },
+    {
+      "index": 30,
+      "leagueIndex": 29,
+      "file": "models/30_elmo_5.glb",
+      "bytes": 58688,
+      "triangles": 1128,
+      "sha256": "6f1b4d3e07d210546590c1c1330353cc0227878e139ab5407eb801b36fc75722"
+    },
+    {
+      "index": 31,
+      "leagueIndex": 30,
+      "file": "models/31_campeao_1.glb",
+      "bytes": 237480,
+      "triangles": 4888,
+      "sha256": "3a63a0d2fa4ce044f66c875eb7f34d29892e21b411079f4b9829fa3120e857a0"
+    },
+    {
+      "index": 32,
+      "leagueIndex": 31,
+      "file": "models/32_campeao_2.glb",
+      "bytes": 245160,
+      "triangles": 5048,
+      "sha256": "0b6530896bd5fd9da87cb30a0ca3a836b0d233f3a9602c4e456cfe1a9adf7df7"
+    },
+    {
+      "index": 33,
+      "leagueIndex": 32,
+      "file": "models/33_campeao_3.glb",
+      "bytes": 249768,
+      "triangles": 5108,
+      "sha256": "f3facdd5b89f57d82e2afa27a7e75d8c133b8c56154a136677f6a57149cb0585"
+    },
+    {
+      "index": 34,
+      "leagueIndex": 33,
+      "file": "models/34_campeao_4.glb",
+      "bytes": 250724,
+      "triangles": 5128,
+      "sha256": "103ae2c96e6804df09e6fa63319c4a26ed574293fb0f4292b50819a5f673ea8c"
+    },
+    {
+      "index": 35,
+      "leagueIndex": 34,
+      "file": "models/35_campeao_5.glb",
+      "bytes": 262924,
+      "triangles": 5400,
+      "sha256": "4c2721f531fbb488d8823d108bf2b9c95446b3da3cf941c842871cca11d4cbcc"
+    },
+    {
+      "index": 36,
+      "leagueIndex": 35,
+      "file": "models/36_cavaleiro_montado_1.glb",
+      "bytes": 54236,
+      "triangles": 1034,
+      "sha256": "6fac01f62a89359f089da3717c7c8d0e897f69ddc1666cf58509b374a124f61d"
+    },
+    {
+      "index": 37,
+      "leagueIndex": 36,
+      "file": "models/37_cavaleiro_montado_2.glb",
+      "bytes": 61916,
+      "triangles": 1194,
+      "sha256": "740da879857a0bd785dfbd9a8832adf8f4c972c6225905dad6a03b829388ac00"
+    },
+    {
+      "index": 38,
+      "leagueIndex": 37,
+      "file": "models/38_cavaleiro_montado_3.glb",
+      "bytes": 64644,
+      "triangles": 1234,
+      "sha256": "9dc6f0c9f08a90ff2fcecb881f2b2ec14c2be70438fde7c7734a5934ab9ca3a7"
+    },
+    {
+      "index": 39,
+      "leagueIndex": 38,
+      "file": "models/39_cavaleiro_montado_4.glb",
+      "bytes": 65620,
+      "triangles": 1254,
+      "sha256": "0ce80b7c04cfb7706ecae1573a6cbbd2d765207f86f077db37414f73976c001c"
+    },
+    {
+      "index": 40,
+      "leagueIndex": 39,
+      "file": "models/40_cavaleiro_montado_5.glb",
+      "bytes": 77800,
+      "triangles": 1526,
+      "sha256": "7a3f72e9db29fdbe2dcc0f7698c64bc65190e838033bde9ba4f37128afafb755"
+    },
+    {
+      "index": 41,
+      "leagueIndex": 40,
+      "file": "models/41_machados_1.glb",
+      "bytes": 30444,
+      "triangles": 540,
+      "sha256": "38917edde434f1133b45570917b250245adff92a6f7b10a70a388f4e75d0779c"
+    },
+    {
+      "index": 42,
+      "leagueIndex": 41,
+      "file": "models/42_machados_2.glb",
+      "bytes": 38128,
+      "triangles": 700,
+      "sha256": "12bf40b611f9d1e70df82ca177f466a5cec859b3507145534b83bd501b2cc267"
+    },
+    {
+      "index": 43,
+      "leagueIndex": 42,
+      "file": "models/43_machados_3.glb",
+      "bytes": 40500,
+      "triangles": 740,
+      "sha256": "1a78104fcc31ac27e990099afef4832baf02ba6428cb3c7a30ab99b0812b096c"
+    },
+    {
+      "index": 44,
+      "leagueIndex": 43,
+      "file": "models/44_machados_4.glb",
+      "bytes": 42764,
+      "triangles": 760,
+      "sha256": "5eec55f6620050638297ff369123ff8f5174156ad2fbdec3c7e29f06e9d5956a"
+    },
+    {
+      "index": 45,
+      "leagueIndex": 44,
+      "file": "models/45_machados_5.glb",
+      "bytes": 54980,
+      "triangles": 1032,
+      "sha256": "9f6af81125def59a3ba39cb43d7bc0bd19142e82764a229e85ce929fbec983ba"
+    },
+    {
+      "index": 46,
+      "leagueIndex": 45,
+      "file": "models/46_falcao_1.glb",
+      "bytes": 38828,
+      "triangles": 714,
+      "sha256": "6ce15c35ee1e52994ce464f12868ea28f78ba551120e6d9b2999fd4e66a343db"
+    },
+    {
+      "index": 47,
+      "leagueIndex": 46,
+      "file": "models/47_falcao_2.glb",
+      "bytes": 46508,
+      "triangles": 874,
+      "sha256": "a5d47cea6bf41615c6f75fffd516e22f3b1618ab74df7a9d0f068bd944f2e356"
+    },
+    {
+      "index": 48,
+      "leagueIndex": 47,
+      "file": "models/48_falcao_3.glb",
+      "bytes": 48448,
+      "triangles": 914,
+      "sha256": "b98c6d6afa0cb3441b5f05b29ea001cc0b30fe2b0b3a819d67eb13d3dc83b7e4"
+    },
+    {
+      "index": 49,
+      "leagueIndex": 48,
+      "file": "models/49_falcao_4.glb",
+      "bytes": 49408,
+      "triangles": 934,
+      "sha256": "4dbbbd08bfbf1771eff54fd7824396933c95c8184b804a477c49115721c2b5a5"
+    },
+    {
+      "index": 50,
+      "leagueIndex": 49,
+      "file": "models/50_falcao_5.glb",
+      "bytes": 61584,
+      "triangles": 1206,
+      "sha256": "fdca7a6b3e7525070f9855496902513a91bc3bee618379d564a40583f8f311b0"
+    },
+    {
+      "index": 51,
+      "leagueIndex": 50,
+      "file": "models/51_estandarte_1.glb",
+      "bytes": 25400,
+      "triangles": 452,
+      "sha256": "ce6c0abd0056758b34f1770446e71e9ba13c1265265baefe05bcf309d54014c1"
+    },
+    {
+      "index": 52,
+      "leagueIndex": 51,
+      "file": "models/52_estandarte_2.glb",
+      "bytes": 33084,
+      "triangles": 612,
+      "sha256": "c018bb3fd34ef07f1357d0cf5d0b791ce7cba41c0193b4c774d802028f0c9766"
+    },
+    {
+      "index": 53,
+      "leagueIndex": 52,
+      "file": "models/53_estandarte_3.glb",
+      "bytes": 35836,
+      "triangles": 652,
+      "sha256": "aaa996a687585ce697ad252d75747bd886c02eff6ae4d6d7241f9cee50ad74a7"
+    },
+    {
+      "index": 54,
+      "leagueIndex": 53,
+      "file": "models/54_estandarte_4.glb",
+      "bytes": 36808,
+      "triangles": 672,
+      "sha256": "d151b0c8b724d5f850f6998c175aad47b67e27cd8aa8e0ccf0ebc84f22079400"
+    },
+    {
+      "index": 55,
+      "leagueIndex": 54,
+      "file": "models/55_estandarte_5.glb",
+      "bytes": 49036,
+      "triangles": 944,
+      "sha256": "bdfbd1b55d9db1e20fb5e84782c81b094d6ae6c7b7ee1649622099f15380f424"
+    },
+    {
+      "index": 56,
+      "leagueIndex": 55,
+      "file": "models/56_fortaleza_1.glb",
+      "bytes": 43328,
+      "triangles": 808,
+      "sha256": "7fccf1112d766df1425ea447777919522c1e7f6459aa88d82311787f2b1cfa70"
+    },
+    {
+      "index": 57,
+      "leagueIndex": 56,
+      "file": "models/57_fortaleza_2.glb",
+      "bytes": 51008,
+      "triangles": 968,
+      "sha256": "01b4f3ca80c7396e9ef34f6d3365c6914ff9f932bdd13d0ecc20b5a97d9a69ab"
+    },
+    {
+      "index": 58,
+      "leagueIndex": 57,
+      "file": "models/58_fortaleza_3.glb",
+      "bytes": 64140,
+      "triangles": 1224,
+      "sha256": "9e8d0fe6b08decc73fc280d279b4543d662c9e2704d9de8a59bfee9d720031e7"
+    },
+    {
+      "index": 59,
+      "leagueIndex": 58,
+      "file": "models/59_fortaleza_4.glb",
+      "bytes": 65112,
+      "triangles": 1244,
+      "sha256": "7565d55e4dc3d81ff9c13f89a1294badb6cfe02add74100da7cb0c043d295902"
+    },
+    {
+      "index": 60,
+      "leagueIndex": 59,
+      "file": "models/60_fortaleza_5.glb",
+      "bytes": 77304,
+      "triangles": 1516,
+      "sha256": "08575756f7bcd50d975c7e4ab114b9e0d45442c6b32be1a9cba3fc42bcf2225d"
+    },
+    {
+      "index": 61,
+      "leagueIndex": 60,
+      "file": "models/61_coroa_1.glb",
+      "bytes": 50260,
+      "triangles": 952,
+      "sha256": "39e18451e9a568e8f52e338e43ccd1300b7f23945d4aa896961847ecfb37fbe4"
+    },
+    {
+      "index": 62,
+      "leagueIndex": 61,
+      "file": "models/62_coroa_2.glb",
+      "bytes": 57944,
+      "triangles": 1112,
+      "sha256": "2cf9d79726fcf71cb4dcd2615f3d371b197f742d30ea07632de49282ab8edef7"
+    },
+    {
+      "index": 63,
+      "leagueIndex": 62,
+      "file": "models/63_coroa_3.glb",
+      "bytes": 81372,
+      "triangles": 1600,
+      "sha256": "e7879beaecbdd8edc123c9052d4b07c208a46d4d40d022a6960d39a90432e5e4"
+    },
+    {
+      "index": 64,
+      "leagueIndex": 63,
+      "file": "models/64_coroa_4.glb",
+      "bytes": 82344,
+      "triangles": 1620,
+      "sha256": "9a640b9c134169fc27c70ef649347f65a25090d9e25d4f630e6245690a685ca7"
+    },
+    {
+      "index": 65,
+      "leagueIndex": 64,
+      "file": "models/65_coroa_5.glb",
+      "bytes": 94528,
+      "triangles": 1892,
+      "sha256": "a096cd0197ee6abd64e1d144657739c222bef66610a4adbf087074c7c04bdcdb"
+    },
+    {
+      "index": 66,
+      "leagueIndex": 65,
+      "file": "models/66_imperio_1.glb",
+      "bytes": 78800,
+      "triangles": 1564,
+      "sha256": "c31002e642ca20146217044641e3ad8e7e114ebf2b00a9cae67093a538942e85"
+    },
+    {
+      "index": 67,
+      "leagueIndex": 66,
+      "file": "models/67_imperio_2.glb",
+      "bytes": 86480,
+      "triangles": 1724,
+      "sha256": "2508eb703b4dd69d3e7aa52afdfd891de92c717330a1e38ccbdc72b7a7d1cc67"
+    },
+    {
+      "index": 68,
+      "leagueIndex": 67,
+      "file": "models/68_imperio_3.glb",
+      "bytes": 89244,
+      "triangles": 1764,
+      "sha256": "ddf5adfd9809852f965efac67bc9b5b377b001d0c531e9ce01b856348b351b21"
+    },
+    {
+      "index": 69,
+      "leagueIndex": 68,
+      "file": "models/69_imperio_4.glb",
+      "bytes": 90204,
+      "triangles": 1784,
+      "sha256": "34d533c485604c53e5a5e22d57f78b24e2b31e4ecd7f0d7ce7b4e4fb63bd5888"
+    },
+    {
+      "index": 70,
+      "leagueIndex": 69,
+      "file": "models/70_imperio_5.glb",
+      "bytes": 102408,
+      "triangles": 2056,
+      "sha256": "d5b070ead21061145291dcd0012a69bd1a9080aa8a765cf036a2c96c0941e4c3"
+    },
+    {
+      "index": 71,
+      "leagueIndex": 70,
+      "file": "models/71_coliseu_1.glb",
+      "bytes": 237428,
+      "triangles": 4852,
+      "sha256": "2b8cff151f0d02a218d4f8b690d8fc928f21b50cf18375c8d1508b3693d81ada"
+    },
+    {
+      "index": 72,
+      "leagueIndex": 71,
+      "file": "models/72_coliseu_2.glb",
+      "bytes": 245112,
+      "triangles": 5012,
+      "sha256": "92e73561c753666a3bcfed909eafea1b356a1127f455ed9adb72bc36ff5dd7ab"
+    },
+    {
+      "index": 73,
+      "leagueIndex": 72,
+      "file": "models/73_coliseu_3.glb",
+      "bytes": 247924,
+      "triangles": 5052,
+      "sha256": "c0ba3db26869f5702cd2913f757a50805b88397f4aebe829c0b91531a96f8bc8"
+    },
+    {
+      "index": 74,
+      "leagueIndex": 73,
+      "file": "models/74_coliseu_4.glb",
+      "bytes": 248884,
+      "triangles": 5072,
+      "sha256": "47e653924cc94aabd6d86b0128001f2c1be86cbb85604aab94ceb2891eb01706"
+    },
+    {
+      "index": 75,
+      "leagueIndex": 74,
+      "file": "models/75_coliseu_5.glb",
+      "bytes": 261064,
+      "triangles": 5344,
+      "sha256": "bdcf4e2011df62663a3a612f515171c93435113384d5f30a72e7cbcbfd478a65"
+    },
+    {
+      "index": 76,
+      "leagueIndex": 75,
+      "file": "models/76_grande_campeao_1.glb",
+      "bytes": 269404,
+      "triangles": 5560,
+      "sha256": "6f74dbae58eb25e078791db6da8b752117ead1526a1843bdc2ffbadabf6bb41c"
+    },
+    {
+      "index": 77,
+      "leagueIndex": 76,
+      "file": "models/77_grande_campeao_2.glb",
+      "bytes": 277084,
+      "triangles": 5720,
+      "sha256": "2ab5c3da36a04f70716baa8f098c708695d35fe6a6439610d06efcfb88f4c658"
+    },
+    {
+      "index": 78,
+      "leagueIndex": 77,
+      "file": "models/78_grande_campeao_3.glb",
+      "bytes": 282016,
+      "triangles": 5780,
+      "sha256": "68938f00bf6ce07cf46f7538ce1012bf39619d2cbf628ebc20e725246746dac3"
+    },
+    {
+      "index": 79,
+      "leagueIndex": 78,
+      "file": "models/79_grande_campeao_4.glb",
+      "bytes": 282976,
+      "triangles": 5800,
+      "sha256": "653d0eed759a5054f611efa131bdcf8f3c49b9ab3f97798b9a661371e355acc2"
+    },
+    {
+      "index": 80,
+      "leagueIndex": 79,
+      "file": "models/80_grande_campeao_5.glb",
+      "bytes": 295188,
+      "triangles": 6072,
+      "sha256": "80544b56831a73979c51af06bd161973960c5c060a52fdf033edc9fdc8bae0e3"
+    }
+  ]
+}

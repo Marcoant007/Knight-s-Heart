@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="campo" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#b8432f"/>
+      <stop offset="0.55" stop-color="#8c2a1c"/>
+      <stop offset="1" stop-color="#4e150e"/>
+    </linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#fbe7a8"/>
+      <stop offset="0.45" stop-color="#e0b45c"/>
+      <stop offset="1" stop-color="#9a6a26"/>
+    </linearGradient>
+    <linearGradient id="coracao" x1="0.2" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#fff3cf"/>
+      <stop offset="0.5" stop-color="#f0cf7c"/>
+      <stop offset="1" stop-color="#b5822f"/>
+    </linearGradient>
+  </defs>
+  <!-- escudo -->
+  <path d="M32 3 L57 9.5 V29 C57 45.5 46 56 32 61.5 C18 56 7 45.5 7 29 V9.5 Z" fill="#2a120c"/>
+  <path d="M32 5.5 L54.5 11.3 V29 C54.5 44 44.6 53.6 32 58.8 C19.4 53.6 9.5 44 9.5 29 V11.3 Z" fill="url(#ouro)"/>
+  <path d="M32 9.2 L51 14.1 V29 C51 41.8 42.6 50.2 32 54.8 C21.4 50.2 13 41.8 13 29 V14.1 Z" fill="url(#campo)"/>
+  <!-- brilho do esmalte -->
+  <path d="M32 9.2 L51 14.1 V20 C43 17.5 37 17 32 17.4 C27 17 21 17.5 13 20 V14.1 Z" fill="#ffffff" opacity="0.12"/>
+  <!-- coração -->
+  <path d="M32 46.5 C22.6 40 17.6 34.4 17.6 28.2 C17.6 23.3 21.3 19.8 25.6 19.8 C28.5 19.8 30.7 21.3 32 23.6 C33.3 21.3 35.5 19.8 38.4 19.8 C42.7 19.8 46.4 23.3 46.4 28.2 C46.4 34.4 41.4 40 32 46.5 Z" fill="#2a120c" opacity="0.45" transform="translate(0.8 1.4)"/>
+  <path d="M32 46.5 C22.6 40 17.6 34.4 17.6 28.2 C17.6 23.3 21.3 19.8 25.6 19.8 C28.5 19.8 30.7 21.3 32 23.6 C33.3 21.3 35.5 19.8 38.4 19.8 C42.7 19.8 46.4 23.3 46.4 28.2 C46.4 34.4 41.4 40 32 46.5 Z" fill="url(#coracao)" stroke="#6b4214" stroke-width="1.1"/>
+  <path d="M22.5 25.5 C23.5 23.4 25.8 22.6 27.6 23.3" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+</svg>

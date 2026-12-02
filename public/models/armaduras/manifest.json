@@ -1,6 +1,26 @@
 {
   "assets": [
     {
+      "file": "models/armaduras/milanesa.glb",
+      "bytes": 3828272,
+      "sha256": "8ef455ad484f98f54e83c5a6ee89459a62718519475c26de7b5bf03a34f8da63",
+      "source": {
+        "title": "Armadura Milanesa",
+        "author": "Generated with Tripo Studio in the game author's connected account",
+        "license": "Subject to the originating account's Tripo plan terms",
+        "source": "https://www.tripo3d.ai",
+        "modelId": "01a23406-cb2a-70e3-a404-0b409dc655c5",
+        "taskId": "01a23405-d788-7eea-8c17-5cb6b4e296e8",
+        "modelVersion": "v3.1-20260211",
+        "rawFile": "assets-raw/models/armaduras/geradas/milanesa.glb",
+        "promptRecord": "assets-raw/models/armaduras/geradas/milanesa.json"
+      },
+      "triangles": 33832,
+      "textureResolution": [2048, 2048],
+      "geometrySimplified": false,
+      "processing": "Exact source GLB copy. Runtime articulation and socket fitting in src/data/corpos.ts; source helmet excluded when a separate equipped helmet is used. PBR textures preserved."
+    },
+    {
       "file": "models/cavaleiros/sentinel.glb",
       "bytes": 1122124,
       "sha256": "03a2ed00ab4a7d3cb73589487bc0ec324934f5a885a03e2078d6f6c85c17fa09",
