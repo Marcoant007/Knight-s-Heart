@@ -585,6 +585,9 @@ export class Game {
       ultimoGolpe: j?.ultimoGolpeJogador
         ? { zona: j.ultimoGolpeJogador.zona, qualidade: j.ultimoGolpeJogador.qualidade, razao: j.ultimoGolpeJogador.razao, derrubou: j.ultimoGolpeJogador.derrubou }
         : null,
+      ultimoGolpeOponente: j?.ultimoGolpeOponente
+        ? { zona: j.ultimoGolpeOponente.zona, qualidade: j.ultimoGolpeOponente.qualidade, razao: j.ultimoGolpeOponente.razao, derrubou: j.ultimoGolpeOponente.derrubou }
+        : null,
       pontos: [j?.pontosJogador ?? 0, j?.pontosOponente ?? 0],
       derrubado: j ? { ...j.derrubado } : { jogador: false, oponente: false },
       jogadorMontado: j?.jogador.montado ?? true,

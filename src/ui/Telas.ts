@@ -518,7 +518,7 @@ export class Telas {
       <div class="painel">
         <header class="painel-topo"><button class="botao voltar" data-acao="liga">Voltar</button><h2>${esc(op.nome)} <small>${esc(op.titulo)}</small></h2></header>
         <p class="prejusta-liga">${campeao ? `${icone('coroa')} Campeão da ` : ''}${esc(infoLiga(liga).nome)}${campeao && !this.save.temTrofeu(liga) ? ' · vale o troféu!' : ''}${revanche ? ' · revanche: paga pouco' : ''}</p>
-        <div class="comparacao grande">${comparacaoHtml(voce, op.stats, esc(op.nome))}</div>
+        <div class="comparacao grande">${comparacaoHtml(voce, op.stats, esc(op.nome), this.impulso, op.impulso)}</div>
         <p class="ficha-peso ${excesso > 0 ? 'alerta' : ''}">${icone('peso')} Peso ${ficha.pesoCorpo} / ${icone('carga')} carga do cavalo ${ficha.carga}${excesso > 0 ? ` · ${excesso} de excesso: o cavalo perde arrancada` : ''} · lança peso ${ficha.pesoLanca}</p>
         <h3>Bolsa de impulsos</h3>
         <div class="impulsos">${botoes.join('')}</div>

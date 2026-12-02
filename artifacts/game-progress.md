@@ -144,3 +144,43 @@ acertar dá **pontos, moedas e upgrades**; errar custa **a passada e pode derrub
 - Correção: `miraDeHabilidade(c, habilidade, rng)` em rules.ts usa a mesma regra do clique (distância ao centro do alvo → `qualidadeNaBorda`, mais o bônus de travar tarde). A IA usa com habilidade = precisão, e o jogador modelo do simulador usa a mesma função.
 - Efeito no campeão da Aldeia II: a chance de derrubar o jogador por passada foi de 2% para 14% com defesas iguais, e de 7% para 34% quando o jogador erra o golpe. Com defesa 30% maior, cai para ~5%: agora os stats pesam.
 - `test:regras` 28/28. Campanha do jogador médio: vence ~65% e leva 50–85 lutas por categoria.
+
+## 2026-12-02 — Troféus que evoluem
+
+- Problema relatado: a Liga da Aldeia I dava um troféu de madeira depois do troféu dourado da Escudeiro V.
+- Causa: as 16 famílias do pacote de 80 GLB recomeçam no bronze (graus I–II bronze, III prata, IV–V ouro).
+- Correção em `src/assets/Trofeus.ts`:
+  - Repinta as peças de metal com o metal da categoria. São 16 degraus em `METAIS_TROFEU`: cobre fosco, cobre, bronze, latão, aço, aço polido, prata velha, prata, prata polida, ouro velho, ouro, ouro polido, ouro real, ouro imperial (leve brilho), platina, lenda.
+  - Cada liga I–V clareia o metal um pouco.
+  - O reflexo cresce com a categoria.
+  - Pedestal octogonal da categoria com friso no metal da liga.
+  - A geometria e os enfeites do pacote (gemas, espigões, bandeiras I–V) ficam como estão.
+- Materiais acabados ficam em cache por liga. Madeira, pedra, tinta, gemas e ferro não são tocados.
+- `tests/trofeus.spec.ts` 5/5.
+
+## 2026-12-02 — Arena rural e da aldeia mais cheias
+
+- Problema relatado: o cenário das primeiras ligas tinha muito gramado vazio. Os castelos só existiam a partir da Cidade Murada (liga 31).
+- `ArenaEnvironment`:
+  - `casteloNoMonte`: o castelo do senhor do torneio no morro, além da ponta da liça (o jogador corre para −Z). Tem menagem, 4 torres com telhado, muralhas, portão, estandartes e um aterro de rocha embaixo.
+    - Rural: escala 1,25. Aldeia: 1,45. Feira: 1,6.
+    - Dentro das muralhas a partir da Cidade Murada.
+  - `feiraDoTorneio` (rural):
+    - Plebeus em pé nos vãos entre arquibancadas (só o modelo leve de 19 mil triângulos).
+    - Pavilhões dos cavaleiros com estandarte.
+    - Bandeirolas ao longo da liça.
+  - `aldeiaNasEncostas`: casinhas assentadas no relevo (rural, aldeia e feira).
+  - Os estandartes ao lado da cerca agora aparecem também no rural.
+- Rural: arquibancadas de 4 para 7 setores (`medios`).
+- Custo medido: rural 565 draw calls e ~12,6 M triângulos, igual à aldeia e bem abaixo da Cidade Murada (30 M) e do Coliseu (57 M).
+- `tests/environments.spec.ts` 6/6.
+
+## 2026-12-02 — "O rival nunca revida" e impulso invisível
+
+- A faixa do fim da passada só falava do golpe do jogador. Um acerto do rival no escudo (+1, sem derrubar) aparecia como "Errou o golpe". Agora vem uma segunda linha: "Sir X acertou seu escudo · +1" ou "Sir X errou o golpe" (`passada_fim.textoRival`).
+- A IA acerta mais: chance `0,62 + 0,35 × precisão`, ou seja ~76% no começo e ~94% no fim (antes 65% → 92%).
+  - Jogador médio simulado: ~61% de vitórias, Aldeia 69% (antes 82%).
+  - Bom: ~85%.
+  - `test:regras` 28/28.
+- O impulso escolhido aparece nas barras de comparação (pré-justa e HUD): valor com "+N" e o trecho ganho em dourado (`statsComImpulso` em rules.ts). O impulso do rival também aparece na barra dele.
+- Diagnóstico ganhou `ultimoGolpeOponente`.

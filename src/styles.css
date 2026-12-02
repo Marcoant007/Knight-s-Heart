@@ -400,6 +400,22 @@ body,
   left: 6px;
 }
 
+/* Pedaço da barra que veio do impulso escolhido. */
+.comp-barra s {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #f6dc8c, #d9a640);
+  box-shadow: 0 0 8px rgba(240, 190, 80, 0.75);
+  text-decoration: none;
+}
+
+.comp-barra b em {
+  font-style: normal;
+  font-size: 0.85em;
+  color: #8a5a10;
+}
+
 .comp-barra.direita b {
   right: 6px;
 }
@@ -727,6 +743,15 @@ body,
 .banner.visivel {
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
+}
+
+.banner-rival {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.62em;
+  font-weight: 600;
+  text-align: center;
+  color: #f0c7b4;
 }
 
 .banner.grande {

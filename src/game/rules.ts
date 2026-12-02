@@ -61,6 +61,22 @@ export function fatorArrancada(c: Balanceamento, stats: Stats, impulso: Impulso)
   return impulso === 'arrancada' ? base * (1 + c.impulsos.arrancada) : base;
 }
 
+/**
+ * Atributos "de ficha" com o impulso aplicado, para mostrar nas barras de
+ * comparação. Força e defesa multiplicam o atributo; velocidade e arrancada
+ * viram os pontos que dariam o mesmo cavalo (mesma velocidade máxima / mesma saída).
+ */
+export function statsComImpulso(c: Balanceamento, stats: Stats, impulso: Impulso): Stats {
+  if (impulso === 'nenhum') return stats;
+  const s = { ...stats };
+  const cv = c.cavalo;
+  if (impulso === 'forca') s.ataque = Math.round(stats.ataque * (1 + c.impulsos.forca));
+  if (impulso === 'defesa') s.defesa = Math.round(stats.defesa * (1 + c.impulsos.defesa));
+  if (impulso === 'velocidade') s.velocidade = Math.round((velocidadeMaxima(c, stats, 'velocidade') - cv.velocidadeBaseMs) / cv.msPorPontoVelocidade);
+  if (impulso === 'arrancada') s.arrancada = Math.round((fatorArrancada(c, stats, 'arrancada') - cv.arrancadaBase) / cv.arrancadaPorPonto);
+  return s;
+}
+
 export function bonusDeArrancada(c: Balanceamento, reacaoSeg: number): number {
   const l = c.largada;
   const t = 1 - (reacaoSeg - l.reacaoPerfeita) / Math.max(0.001, l.reacaoLimite - l.reacaoPerfeita);
@@ -183,7 +199,9 @@ export function miraDeHabilidade(c: Balanceamento, habilidade: number, rng: () =
 
 /** Golpe da IA: chance de acerto, zona e qualidade a partir da precisão. */
 export function golpeDaIA(c: Balanceamento, precisao: number, rng: () => number): { zona: Zona | null; qualidade: number; bonusTarde: number } {
-  const chance = 0.45 + 0.5 * precisao;
+  // Mesmo um rival fraco quase sempre acerta alguma coisa (o escudo, ao menos):
+  // ~76% no começo da campanha, ~94% no fim.
+  const chance = 0.62 + 0.35 * precisao;
   if (rng() > chance) return { zona: null, qualidade: 0, bonusTarde: 0 };
   const r = rng();
   const pCabeca = 0.1 + 0.35 * precisao;

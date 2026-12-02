@@ -42,7 +42,7 @@ async function iniciar(page: Page, conquistados = [0, 1, 2, 3, 4]) {
   await page.evaluate(() => window.__THREE_GAME_TEST_HOOKS__!.hideDebugUi(true));
 }
 
-test('GLTFLoader mantém a geometria, os materiais e o cache dos modelos novos', async ({ page }) => {
+test('GLTFLoader mantém a geometria e o cache; só o metal ganha o acabamento da liga', async ({ page }) => {
   await iniciar(page);
   const results = await page.evaluate(async () => {
     const path = '/tests/trofeus-harness.ts';
@@ -55,7 +55,7 @@ test('GLTFLoader mantém a geometria, os materiais e o cache dos modelos novos',
     expect(result.triangles).toBe(manifest.trophies[result.index - 1].triangles);
     expect(result.height).toBeCloseTo(1, 4); expect(result.minY).toBeCloseTo(0, 4);
     expect(result.originalGeometry).toBe(true); expect(result.originalMaterials).toBe(true);
-    expect(result.sharedCache).toBe(true); expect(result.disposed).toBe(0);
+    expect(result.sharedCache).toBe(true); expect(result.sharedFinish).toBe(true); expect(result.disposed).toBe(0);
   }
 });
 

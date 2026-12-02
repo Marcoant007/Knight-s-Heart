@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { carregarManifestoTrofeus, PASTA_TROFEUS } from '../data/trofeus';
-import { nomeTrofeu, TOTAL_LIGAS } from '../data/ligas';
+import { carregarManifestoTrofeus, MATERIAIS_DE_METAL, MATERIAL_DE_REALCE, METAIS_TROFEU, PASTA_TROFEUS, PEDESTAIS_TROFEU } from '../data/trofeus';
+import { CATEGORIAS, infoLiga, LIGAS_POR_CATEGORIA, nomeTrofeu, TOTAL_LIGAS } from '../data/ligas';
 import { Assets, carregarGlb } from './Assets';
 
 /** Full pack models, loaded on demand through the project's cached GLTFLoader. */
@@ -18,9 +18,125 @@ export async function montarTrofeu(indiceLiga: number): Promise<THREE.Group> {
   raiz.userData.indiceManifesto = referencia.index;
   raiz.userData.caminho = caminho;
   // The pack is already Y-up, height 1, grounded at zero and facing +Z.
-  // Clones reuse the original GLB buffers and PBR materials without tinting.
-  raiz.add(Assets.estatua(caminho));
+  // Clones reuse the original GLB buffers; metal materials get the league finish (cached).
+  const estatua = Assets.estatua(caminho);
+  estatua.name = 'estatua';
+  aplicarAcabamento(estatua, indiceLiga);
+  // Pedestal da categoria embaixo; o conjunto continua com altura 1 (cabe na estante).
+  const { categoria, numero } = infoLiga(indiceLiga);
+  const indiceCategoria = CATEGORIAS.indexOf(categoria);
+  const plinto = criarPlinto(indiceCategoria, raioDaBase(caminho, estatua), metalDaLiga(indiceLiga, false));
+  const alturaPlinto = (plinto.userData.altura as number) ?? 0;
+  estatua.position.y = alturaPlinto;
+  const conjunto = new THREE.Group();
+  conjunto.add(plinto, estatua);
+  conjunto.scale.setScalar(1 / (1 + alturaPlinto));
+  raiz.add(conjunto);
+  raiz.userData.grau = numero;
   return raiz;
+}
+
+// ------------------------------------------------------------------ acabamento (metal + pedestal)
+
+const _cor = new THREE.Color();
+const BRANCO = new THREE.Color('#ffffff');
+const materiaisAcabados = new Map<string, THREE.Material>();
+
+/** Metal da liga: o da categoria, um pouco mais claro e liso a cada grau I–V. `realce` = detalhe polido. */
+function metalDaLiga(indiceLiga: number, realce: boolean): { cor: THREE.Color; rugosidade: number; reflexo: number; brilho: THREE.Color | null; intensidade: number } {
+  const { categoria, numero } = infoLiga(indiceLiga);
+  const m = METAIS_TROFEU[categoria.metal];
+  const t = (numero - 1) / (LIGAS_POR_CATEGORIA - 1);
+  const subida = CATEGORIAS.indexOf(categoria) / (CATEGORIAS.length - 1);
+  const cor = new THREE.Color(m.cor).lerp(BRANCO, 0.06 * t + (realce ? 0.1 : 0));
+  // Rugosidade moderada: metal muito liso reflete o fundo escuro da sala e parece preto.
+  const rugosidade = Math.max(0.2, m.rugosidade * (1 - 0.12 * t) * (realce ? 0.85 : 1));
+  // O reflexo do ambiente cresce com a categoria (o troféu "acende" conforme o jogador sobe).
+  const reflexo = 1.6 + 2.2 * subida + 0.4 * t;
+  return { cor, rugosidade, reflexo, brilho: m.brilho ? new THREE.Color(m.brilho) : null, intensidade: 0.05 + 0.06 * t };
+}
+
+function aplicarAcabamento(objeto: THREE.Object3D, indiceLiga: number): void {
+  const trocar = (original: THREE.Material): THREE.Material => {
+    if (!MATERIAIS_DE_METAL.has(original.name) || !(original as THREE.MeshStandardMaterial).isMeshStandardMaterial) return original;
+    const chave = `${indiceLiga}|${original.uuid}`;
+    let m = materiaisAcabados.get(chave);
+    if (!m) {
+      const novo = (original as THREE.MeshStandardMaterial).clone();
+      const acabamento = metalDaLiga(indiceLiga, original.name === MATERIAL_DE_REALCE);
+      novo.color.copy(acabamento.cor);
+      novo.roughness = acabamento.rugosidade;
+      novo.metalness = 0.62;
+      novo.envMapIntensity = acabamento.reflexo;
+      if (acabamento.brilho) { novo.emissive.copy(acabamento.brilho); novo.emissiveIntensity = acabamento.intensidade; }
+      materiaisAcabados.set(chave, (m = novo));
+    }
+    return m;
+  };
+  objeto.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.material = Array.isArray(mesh.material) ? mesh.material.map(trocar) : trocar(mesh.material);
+  });
+}
+
+const raiosDaBase = new Map<string, number>();
+/** Raio horizontal da base do modelo (vértices no pé do troféu), para o pedestal caber certinho. */
+function raioDaBase(caminho: string, objeto: THREE.Object3D): number {
+  const salvo = raiosDaBase.get(caminho);
+  if (salvo) return salvo;
+  objeto.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  let raio = 0;
+  objeto.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    const pos = mesh.isMesh ? (mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined) : undefined;
+    if (!pos) return;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (v.y < 0.06) raio = Math.max(raio, Math.hypot(v.x, v.z));
+    }
+  });
+  raio = raio > 0.05 ? raio : 0.3;
+  raiosDaBase.set(caminho, raio);
+  return raio;
+}
+
+const geometriasPlinto = new Map<string, THREE.BufferGeometry>();
+const materiaisPlinto = new Map<string, THREE.Material>();
+function geometriaPlinto(raioTopo: number, raioBase: number, altura: number): THREE.BufferGeometry {
+  const chave = `${raioTopo.toFixed(3)}|${raioBase.toFixed(3)}|${altura.toFixed(3)}`;
+  let g = geometriasPlinto.get(chave);
+  if (!g) geometriasPlinto.set(chave, (g = new THREE.CylinderGeometry(raioTopo, raioBase, altura, 8).translate(0, altura / 2, 0)));
+  return g;
+}
+
+/** Pedestal octogonal da categoria: mais alto e nobre a cada categoria, com um friso no metal da liga. */
+function criarPlinto(indiceCategoria: number, raio: number, metal: ReturnType<typeof metalDaLiga>): THREE.Group {
+  const tipo = CATEGORIAS[indiceCategoria].pedestal;
+  const p = PEDESTAIS_TROFEU[tipo];
+  let pedra = materiaisPlinto.get(tipo);
+  if (!pedra) {
+    pedra = new THREE.MeshStandardMaterial({ name: `pedestal-${tipo}`, color: p.cor, roughness: p.rugosidade, metalness: p.metalico ?? 0 });
+    materiaisPlinto.set(tipo, pedra);
+  }
+  const chaveFriso = `friso|${metal.cor.getHexString()}|${metal.rugosidade.toFixed(2)}|${metal.reflexo.toFixed(2)}`;
+  let friso = materiaisPlinto.get(chaveFriso);
+  if (!friso) {
+    const f = new THREE.MeshStandardMaterial({ name: 'pedestal-friso', color: _cor.copy(metal.cor), roughness: metal.rugosidade, metalness: 0.62, envMapIntensity: metal.reflexo });
+    if (metal.brilho) { f.emissive.copy(metal.brilho); f.emissiveIntensity = metal.intensidade; }
+    materiaisPlinto.set(chaveFriso, (friso = f));
+  }
+  const altura = 0.05 + 0.006 * indiceCategoria;
+  const r = raio * 1.1;
+  const grupo = new THREE.Group();
+  grupo.name = 'pedestal';
+  const corpo = new THREE.Mesh(geometriaPlinto(r, r * 1.06, altura), pedra);
+  const aro = new THREE.Mesh(geometriaPlinto(r * 1.015, r * 1.015, 0.012), friso);
+  aro.position.y = altura * 0.62;
+  grupo.add(corpo, aro);
+  grupo.userData.altura = altura;
+  return grupo;
 }
 
 /** Geometry, materials and textures belong to the asset cache, not the preview. */

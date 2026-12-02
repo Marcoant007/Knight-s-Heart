@@ -87,7 +87,7 @@ export class ArenaEnvironment {
       }
       for (const z of [-44, -15, 15, 44]) {
         k.model(ASSETS_ARENA.barril, 0.85, side * 8.8, 0, z);
-        if (this.profile.id !== 'RURAL') k.flag(side * 8.8, 0, z + 3, 4.4);
+        k.flag(side * 8.8, 0, z + 3, 4.4);
       }
     }
   }
@@ -110,6 +110,68 @@ export class ArenaEnvironment {
     for (const side of [-1, 1]) for (let row = 0; row < 7; row++) {
       k.box(0.5, 0.3, 20, side * (32 + row * 0.6), 0.15, 18, wheat).castShadow = false;
     }
+    // O torneio é do senhor do castelo no morro, ao fundo da liça.
+    this.casteloNoMonte(-30, -150, 1.25);
+    this.feiraDoTorneio(false);
+    this.aldeiaNasEncostas([[-52, -30], [-58, 8], [-47, 40], [50, -42], [57, -6], [49, 30]]);
+  }
+
+  /**
+   * Castelo do senhor que dá o torneio, no alto de um morro além da ponta da liça.
+   * Nas primeiras arenas fica longe e pequeno; a partir da Cidade Murada o
+   * jogador já justa dentro das muralhas.
+   */
+  private casteloNoMonte(x: number, z: number, escala: number, yaw = 0): void {
+    const k = this.background;
+    const g = k.group('castelo_no_monte', x, this.groundHeight(x, z) - 1.2, z);
+    g.rotation.y = yaw; g.scale.setScalar(escala);
+    const pedra = k.material('stone', this.profile.pedra);
+    const pecas: THREE.Object3D[] = [];
+    // Rocha/aterro sob o castelo: o morro é inclinado, então nada fica flutuando.
+    pecas.push(k.box(36, 9, 28, 0, -4.2, 0, k.material('rock', '#7b7466')));
+    const menagem = k.tower(0, -2, 25, false, false); menagem.scale.set(1.7, 1, 1.7); pecas.push(menagem);
+    for (const [tx, tz] of [[-15, -11], [15, -11], [-15, 11], [15, 11]] as const) pecas.push(k.tower(tx, tz, 15, true, true));
+    pecas.push(k.wall(30, 9, 0, 11), k.wall(30, 9, 0, -11), k.wall(22, 9, -15, 0, Math.PI / 2), k.wall(22, 9, 15, 0, Math.PI / 2));
+    // Portão (arco escuro) na muralha virada para a liça.
+    pecas.push(k.box(4.2, 5.6, 0.4, 0, 2.8, 11.75, k.material('plain', '#2a2420')));
+    pecas.push(k.box(5.6, 1, 1.6, 0, 6.1, 11.5, pedra));
+    pecas.push(k.flag(0, 25.5, -2, 6));
+    for (const tx of [-15, 15]) pecas.push(k.flag(tx, 20.5, 11, 4));
+    for (const peca of pecas) g.add(peca);
+    g.traverse((o) => { o.castShadow = false; });
+  }
+
+  /** Tendas dos cavaleiros, povo em pé nos vãos das arquibancadas e bandeirolas: a liça vira festa. */
+  private feiraDoTorneio(grande: boolean): void {
+    const k = this.architecture;
+    const passo = 6.5;
+    for (const side of [-1, 1]) {
+      // Povo em pé encostado na cerca, nos vãos entre as arquibancadas.
+      for (let setor = -7; setor <= 7; setor++) {
+        if (this.profile.setores.includes(setor)) continue;
+        const z = setor * passo;
+        // Só o modelo leve (plebeus, ~19 mil triângulos); a camponesa tem ~137 mil.
+        k.model(ASSETS_ARENA.plebeus, 1.72, side * 9.3, 0, z - 1.3, -side * Math.PI / 2 - 0.2);
+        k.model(ASSETS_ARENA.plebeus, 1.64, side * 9.7, 0, z + 1.3, -side * Math.PI / 2 + 0.35);
+      }
+      // Pavilhões dos cavaleiros atrás das arquibancadas, com o estandarte de cada um.
+      for (const z of grande ? [-58, -38, -14, 8, 30, 52] : [-46, -8, 26]) {
+        k.model(ASSETS_ARENA.tenda, grande ? 4.4 : 4, side * 16.5, 0, z, -side * Math.PI / 2);
+        k.flag(side * 14.2, 0, z + 3.2, 5);
+      }
+      // Bandeirolas ao longo da liça, por cima das arquibancadas.
+      for (let z = -52; z < 52; z += 26) k.bunting(new THREE.Vector3(side * 14, 6, z), new THREE.Vector3(side * 14, 6, z + 26));
+    }
+  }
+
+  /** Casinhas espalhadas nas encostas em volta (no chão do morro, não no ar). */
+  private aldeiaNasEncostas(pontos: Array<[number, number]>): void {
+    const k = this.background;
+    pontos.forEach(([x, z], i) => {
+      const casa = k.house(x, z, 6 + (i % 3), 7 + (i % 2) * 2, 1 + (i % 2), Math.atan2(-x, -z) + (i % 2 ? 0.3 : -0.2));
+      casa.position.y = this.groundHeight(x, z) - 0.4;
+      casa.traverse((o) => { o.castShadow = false; });
+    });
   }
   private village(fair: boolean): void {
     const k = this.architecture;
@@ -125,6 +187,8 @@ export class ArenaEnvironment {
       }
     }
     k.house(0, -85, 13, 10, 2); k.well(19, -55);
+    this.casteloNoMonte(34, -142, fair ? 1.6 : 1.45);
+    this.aldeiaNasEncostas([[-50, -60], [-56, -20], [52, -66], [58, -24], [-48, 58], [50, 60]]);
     for (const z of [-46, -8, 31]) {
       k.model(ASSETS_ARENA.carroca, 1.3, -20, 0, z);
       k.flag(-20, 0, z + 5, 4); k.flag(20, 0, z + 5, 4);

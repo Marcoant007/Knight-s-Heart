@@ -9,6 +9,7 @@ interface ThreeGameDiagnostics {
   medidor: number;
   miraProgresso: number;
   ultimoGolpe: { zona: string | null; qualidade: number; razao: number; derrubou: boolean } | null;
+  ultimoGolpeOponente: { zona: string | null; qualidade: number; razao: number; derrubou: boolean } | null;
   pontos: [number, number];
   derrubado: { jogador: boolean; oponente: boolean };
   jogadorMontado: boolean;

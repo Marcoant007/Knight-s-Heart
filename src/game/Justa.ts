@@ -165,6 +165,10 @@ export class Justa {
     return this.vMaxJogador * 3.6;
   }
 
+  get impulsos(): { jogador: Impulso; oponente: Impulso } {
+    return { jogador: this.cfgJogador.impulso, oponente: this.impulsoOponente };
+  }
+
   get stats(): { jogador: Stats; oponente: Stats } {
     return {
       jogador: this.cfgJogador.stats,
@@ -615,8 +619,16 @@ export class Justa {
     else if (this.derrubado.jogador && this.derrubado.oponente) texto = 'Os dois foram ao chão!';
     else if (g?.acertou) texto = `Acerto no ${g.zona === 'cabeca' ? 'elmo' : g.zona} · +${g.pontos}`;
     else texto = 'Errou o golpe';
+    // O que o rival fez nesta passada também aparece (antes só o seu golpe era mostrado,
+    // e um acerto dele no seu escudo passava despercebido).
+    let textoRival: string | undefined;
+    const o = this.ultimoGolpeOponente;
+    if (this.modo.tipo === 'liga' && o && !this.derrubado.jogador) {
+      const nome = this.modo.oponente.nome;
+      textoRival = o.acertou && o.zona ? `${nome} acertou seu ${o.zona === 'cabeca' ? 'elmo' : o.zona} · +${o.pontos}` : `${nome} errou o golpe`;
+    }
     this.irPara('resultadoPassada');
-    this.bus.emit('passada_fim', { pontosJogador: this.pontosJogador, pontosOponente: this.pontosOponente, texto });
+    this.bus.emit('passada_fim', { pontosJogador: this.pontosJogador, pontosOponente: this.pontosOponente, texto, textoRival });
   }
 
   private proximaPassada(): void {

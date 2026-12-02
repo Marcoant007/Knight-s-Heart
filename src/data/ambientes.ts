@@ -19,9 +19,9 @@ export type ArenaProfile = {
   setores: number[]; filas: number; realeza: boolean; audio: AudioScene;
   recuo?: number;
 };
-const poucos = [-6, -2, 2, 6], medios = [-6, -4, -2, 0, 2, 4, 6], todos = Array.from({ length: 15 }, (_, i) => i - 7);
+const medios = [-6, -4, -2, 0, 2, 4, 6], todos = Array.from({ length: 15 }, (_, i) => i - 7);
 export const ARENA_PROFILES: Record<ArenaTheme, ArenaProfile> = {
-  RURAL: { id: 'RURAL', nome: 'Campo do Escudeiro', pedra: '#b6aa89', telhado: '#75503a', tecido: '#6c4633', destaque: '#d4ad63', grama: '#739551', ceu: '#75b0d4', horizonte: '#d6e1ca', neblina: [155, 360], setores: poucos, filas: 2, realeza: false, audio: 'arena_rural' },
+  RURAL: { id: 'RURAL', nome: 'Campo do Escudeiro', pedra: '#b6aa89', telhado: '#75503a', tecido: '#6c4633', destaque: '#d4ad63', grama: '#739551', ceu: '#75b0d4', horizonte: '#d6e1ca', neblina: [155, 360], setores: medios, filas: 2, realeza: false, audio: 'arena_rural' },
   VILLAGE: { id: 'VILLAGE', nome: 'Torneio da Aldeia', pedra: '#b9ab8d', telhado: '#a45538', tecido: '#497386', destaque: '#deb56c', grama: '#72934d', ceu: '#80b6d3', horizonte: '#d8dfcd', neblina: [145, 350], setores: medios, filas: 2, realeza: false, audio: 'arena_village' },
   FAIR: { id: 'FAIR', nome: 'Grande Feira das Justas', pedra: '#c5b899', telhado: '#aa533e', tecido: '#9b3c55', destaque: '#dda342', grama: '#7e9b51', ceu: '#78b4dc', horizonte: '#e5e5ce', neblina: [155, 360], setores: medios, filas: 3, realeza: false, audio: 'arena_fair' },
   FORTIFIED_CITY: { id: 'FORTIFIED_CITY', nome: 'Liça da Cidade Murada', pedra: '#9fa394', telhado: '#705b4c', tecido: '#95453a', destaque: '#d7b76d', grama: '#6e8250', ceu: '#86b4cc', horizonte: '#d6decf', neblina: [170, 380], setores: todos, filas: 3, realeza: false, audio: 'arena_city' },

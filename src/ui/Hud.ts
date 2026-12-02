@@ -2,7 +2,7 @@ import { cfg } from '../config/balanceamento';
 import type { GameBus } from '../core/Events';
 import type { Stats } from '../data/equipamentos';
 import type { Justa } from '../game/Justa';
-import { NOME_ZONA } from '../game/rules';
+import { NOME_ZONA, statsComImpulso, type Impulso } from '../game/rules';
 import { icone } from './icones';
 import { aplicarDesignSystem } from './design-system';
 
@@ -83,7 +83,7 @@ export class Hud {
       }),
       on('lance_break', (e) => e.atacante === 'jogador' && this.banner('Lança quebrada!', 1, 'bom')),
       on('unhorse', (e) => this.banner(e.lado === 'oponente' ? 'DERRUBOU!' : 'Você caiu!', 1.5, e.lado === 'oponente' ? 'grande' : 'ruim')),
-      on('passada_fim', (e) => this.banner(e.texto, 1.8)),
+      on('passada_fim', (e) => this.banner(e.texto, e.textoRival ? 2.4 : 1.8, '', e.textoRival)),
     );
   }
 
@@ -93,7 +93,7 @@ export class Hud {
     this.el.nomeOponente.textContent = nomeOponente;
     this.el.nomeJogador.textContent = nomeJogador;
     this.raiz.classList.toggle('treino', justa.modo.tipo === 'treino');
-    this.el.comparacao.innerHTML = comparacaoHtml(justa.stats.jogador, justa.stats.oponente, nomeOponente);
+    this.el.comparacao.innerHTML = comparacaoHtml(justa.stats.jogador, justa.stats.oponente, nomeOponente, justa.impulsos.jogador, justa.impulsos.oponente);
     const c = cfg().aceleracao;
     this.el.faixaVerde.style.bottom = `${c.faixaVerdeInicio * 100}%`;
     this.el.faixaVerde.style.height = `${(c.faixaVerdeFim - c.faixaVerdeInicio) * 100}%`;
@@ -138,9 +138,15 @@ export class Hud {
     this.raiz.remove();
   }
 
-  private banner(texto: string, duracao: number, estilo = ''): void {
+  private banner(texto: string, duracao: number, estilo = '', linhaRival?: string): void {
     const b = this.el.banner;
     b.textContent = texto;
+    if (linhaRival) {
+      const rival = document.createElement('small');
+      rival.className = 'banner-rival';
+      rival.textContent = linhaRival;
+      b.appendChild(rival);
+    }
     b.className = `banner visivel ${estilo}`;
     // reinicia a animação
     void b.offsetWidth;
@@ -206,7 +212,12 @@ export class Hud {
   }
 }
 
-export function comparacaoHtml(a: Stats, b: Stats, nomeB: string): string {
+/**
+ * Barras Você × rival. Com impulso, a barra mostra o atributo já com o bônus
+ * (o pedaço ganho fica com brilho dourado) e o número vem com "+N".
+ */
+export function comparacaoHtml(base: Stats, baseB: Stats, nomeB: string, impulsoA: Impulso = 'nenhum', impulsoB: Impulso = 'nenhum'): string {
+  const a = statsComImpulso(cfg(), base, impulsoA), b = statsComImpulso(cfg(), baseB, impulsoB);
   const linhas: Array<[keyof Stats, string, string]> = [
     ['defesa', 'escudo', 'Defesa'],
     ['velocidade', 'cavalo', 'Velocidade'],
@@ -214,15 +225,21 @@ export function comparacaoHtml(a: Stats, b: Stats, nomeB: string): string {
     ['ataque', 'forca', 'Ataque'],
   ];
   const max = Math.max(20, ...linhas.flatMap(([k]) => [a[k], b[k]]));
+  const barra = (lado: 'esquerda' | 'direita', v: number, original: number, vence: boolean) => {
+    const ganho = v - original;
+    return `<div class="comp-barra ${lado} ${vence ? 'vence' : ''} ${ganho > 0 ? 'impulsionada' : ''}"><i style="width:${(v / max) * 100}%"></i>${
+      ganho > 0 ? `<s style="width:${(ganho / max) * 100}%;${lado === 'esquerda' ? 'right' : 'left'}:${(original / max) * 100}%"></s>` : ''
+    }<b>${v}${ganho > 0 ? ` <em>+${ganho}</em>` : ''}</b></div>`;
+  };
   return `
     <div class="comp-cabecalho"><span>Você</span><span></span><span>${nomeB}</span></div>
     ${linhas
       .map(
         ([k, ic, nome]) => `
       <div class="comp-linha" title="${nome}">
-        <div class="comp-barra esquerda ${a[k] >= b[k] ? 'vence' : ''}"><i style="width:${(a[k] / max) * 100}%"></i><b>${a[k]}</b></div>
+        ${barra('esquerda', a[k], base[k], a[k] >= b[k])}
         <span class="comp-icone">${icone(ic)}</span>
-        <div class="comp-barra direita ${b[k] > a[k] ? 'vence' : ''}"><i style="width:${(b[k] / max) * 100}%"></i><b>${b[k]}</b></div>
+        ${barra('direita', b[k], baseB[k], b[k] > a[k])}
       </div>`,
       )
       .join('')}`;

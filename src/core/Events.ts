@@ -28,7 +28,7 @@ export type GameEvents = {
   lance_break: { atacante: Lado; ponto: Vec3; direcao: Vec3; forca: number };
   lance_miss: { atacante: Lado };
   unhorse: { lado: Lado; ponto: Vec3; direcao: Vec3; impulso: number; zona: Zona | null };
-  passada_fim: { pontosJogador: number; pontosOponente: number; texto: string };
+  passada_fim: { pontosJogador: number; pontosOponente: number; texto: string; textoRival?: string };
   partida_fim: { vitoria: boolean; empate: boolean; texto: string };
   quintain_hit: { forca: number };
   quintain_golpe: Record<string, never>;

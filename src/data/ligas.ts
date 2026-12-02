@@ -16,7 +16,10 @@ import { DIVISOES, ESMALTES } from './personagem';
 export const OPONENTES_POR_LIGA = 8;
 export const LIGAS_POR_CATEGORIA = 5;
 
-export type Metal = 'bronze' | 'ferro' | 'prata' | 'ouro' | 'ouroVelho' | 'platina' | 'lenda';
+/** Metal do troféu: um degrau por categoria, do mais simples ao mais nobre (cores em src/data/trofeus.ts). */
+export type Metal =
+  | 'cobreFosco' | 'cobre' | 'bronze' | 'latao' | 'aco' | 'acoPolido' | 'prataVelha' | 'prata'
+  | 'prataPolida' | 'ouroVelho' | 'ouro' | 'ouroPolido' | 'ouroReal' | 'ouroImperial' | 'platina' | 'lenda';
 export type Pedestal = 'madeira' | 'pedra' | 'pedraClara' | 'marmore' | 'marmoreNegro' | 'obsidiana';
 
 export type Categoria = {
@@ -30,20 +33,20 @@ export type Categoria = {
 
 /** Da mais fácil para a mais difícil. Mude os nomes à vontade. */
 export const CATEGORIAS: Categoria[] = [
-  { nome: 'Liga do Escudeiro', titulo: 'Escudeiro', metal: 'bronze', pedestal: 'madeira' },
-  { nome: 'Liga da Aldeia', titulo: 'Cavaleiro de Aldeia', metal: 'bronze', pedestal: 'madeira' },
+  { nome: 'Liga do Escudeiro', titulo: 'Escudeiro', metal: 'cobreFosco', pedestal: 'madeira' },
+  { nome: 'Liga da Aldeia', titulo: 'Cavaleiro de Aldeia', metal: 'cobre', pedestal: 'madeira' },
   { nome: 'Liga do Andante', titulo: 'Cavaleiro Andante', metal: 'bronze', pedestal: 'pedra' },
-  { nome: 'Liga da Feira', titulo: 'Cavaleiro de Feira', metal: 'ferro', pedestal: 'pedra' },
-  { nome: 'Liga da Vila', titulo: 'Cavaleiro da Vila', metal: 'ferro', pedestal: 'pedra' },
-  { nome: 'Liga do Castelo', titulo: 'Cavaleiro de Castelo', metal: 'ferro', pedestal: 'pedraClara' },
-  { nome: 'Liga do Estandarte', titulo: 'Cavaleiro Bandeirado', metal: 'prata', pedestal: 'pedraClara' },
+  { nome: 'Liga da Feira', titulo: 'Cavaleiro de Feira', metal: 'latao', pedestal: 'pedra' },
+  { nome: 'Liga da Vila', titulo: 'Cavaleiro da Vila', metal: 'aco', pedestal: 'pedra' },
+  { nome: 'Liga do Castelo', titulo: 'Cavaleiro de Castelo', metal: 'acoPolido', pedestal: 'pedraClara' },
+  { nome: 'Liga do Estandarte', titulo: 'Cavaleiro Bandeirado', metal: 'prataVelha', pedestal: 'pedraClara' },
   { nome: 'Liga do Condado', titulo: 'Cavaleiro do Condado', metal: 'prata', pedestal: 'pedraClara' },
-  { nome: 'Liga do Barão', titulo: 'Cavaleiro do Barão', metal: 'prata', pedestal: 'marmore' },
-  { nome: 'Liga do Conde', titulo: 'Cavaleiro do Conde', metal: 'ouro', pedestal: 'marmore' },
+  { nome: 'Liga do Barão', titulo: 'Cavaleiro do Barão', metal: 'prataPolida', pedestal: 'marmore' },
+  { nome: 'Liga do Conde', titulo: 'Cavaleiro do Conde', metal: 'ouroVelho', pedestal: 'marmore' },
   { nome: 'Liga do Duque', titulo: 'Cavaleiro do Duque', metal: 'ouro', pedestal: 'marmore' },
-  { nome: 'Liga da Coroa', titulo: 'Cavaleiro da Coroa', metal: 'ouro', pedestal: 'marmoreNegro' },
-  { nome: 'Liga do Rei', titulo: 'Cavaleiro do Rei', metal: 'ouroVelho', pedestal: 'marmoreNegro' },
-  { nome: 'Liga do Reino', titulo: 'Campeão do Reino', metal: 'ouroVelho', pedestal: 'marmoreNegro' },
+  { nome: 'Liga da Coroa', titulo: 'Cavaleiro da Coroa', metal: 'ouroPolido', pedestal: 'marmoreNegro' },
+  { nome: 'Liga do Rei', titulo: 'Cavaleiro do Rei', metal: 'ouroReal', pedestal: 'marmoreNegro' },
+  { nome: 'Liga do Reino', titulo: 'Campeão do Reino', metal: 'ouroImperial', pedestal: 'marmoreNegro' },
   { nome: 'Liga dos Reinos', titulo: 'Campeão dos Reinos', metal: 'platina', pedestal: 'obsidiana' },
   { nome: 'Liga das Lendas', titulo: 'Lenda das Justas', metal: 'lenda', pedestal: 'obsidiana' },
 ];
