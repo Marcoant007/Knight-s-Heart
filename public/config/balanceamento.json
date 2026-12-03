@@ -96,14 +96,14 @@
   },
 
   "economia": {
-    "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o bônus (também multiplicado) por vencer o campeão pela primeira vez.",
+    "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o prêmio por vencer o campeão de uma liga pela primeira vez: o valor exato na 1ª liga, e cada liga seguinte soma multiplicadorPorLiga (com 3000 e 0,08: liga 1 = 3.000, liga 10 = 5.160, liga 40 = 12.360, liga 80 = 21.960).",
     "moedasVitoria": 70,
     "moedasDerrota": 10,
     "moedasPorPonto": 5,
     "bonusDerrubada": 25,
     "multiplicadorPorLiga": 0.08,
     "multiplicadorPorOponente": 0.04,
-    "premioCampeao": 150,
+    "premioCampeao": 3000,
     "moedasIniciais": 600
   },
 

@@ -89,7 +89,7 @@ export const BALANCEAMENTO_PADRAO = {
     bonusDerrubada: 25,
     multiplicadorPorLiga: 0.08,
     multiplicadorPorOponente: 0.04,
-    premioCampeao: 150,
+    premioCampeao: 3000,
     moedasIniciais: 600,
   },
   ligas: {
