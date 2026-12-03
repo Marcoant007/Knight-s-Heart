@@ -96,12 +96,12 @@
   },
 
   "economia": {
-    "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o prêmio por vencer o campeão de uma liga pela primeira vez, na 1ª liga; premioCampeaoPorLiga é quanto ele sobe a cada liga seguinte (com 3000 e 2000: liga 1 = 3.000, liga 2 = 5.000, liga 3 = 7.000, liga 10 = 21.000, liga 80 = 161.000).",
+    "_ajuda": "Moedas ganhas. moedasVitoria/Derrota/PorPonto/bonusDerrubada são o pagamento de uma luta na 1ª liga. lutaAcompanhaPremio = 1: o pagamento das lutas sobe a cada liga no mesmo ritmo do prêmio de campeão (na liga 2 paga 5/3 da liga 1, na liga 10 paga 7x, na liga 80 ~54x), porque os oponentes ficam mais difíceis; 0,5 = metade do ritmo; 0 = não sobe. multiplicadorPorOponente aumenta a cada oponente dentro da liga (0,04 = +4% por oponente; o campeão paga +28%). premioCampeao é o prêmio por vencer o campeão de uma liga pela primeira vez, na 1ª liga; premioCampeaoPorLiga é quanto ele sobe a cada liga seguinte (com 3000 e 2000: liga 1 = 3.000, liga 2 = 5.000, liga 3 = 7.000, liga 10 = 21.000, liga 80 = 161.000).",
     "moedasVitoria": 70,
     "moedasDerrota": 10,
     "moedasPorPonto": 5,
     "bonusDerrubada": 25,
-    "multiplicadorPorLiga": 0.08,
+    "lutaAcompanhaPremio": 1,
     "multiplicadorPorOponente": 0.04,
     "premioCampeao": 3000,
     "premioCampeaoPorLiga": 2000,

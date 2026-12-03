@@ -87,7 +87,7 @@ export const BALANCEAMENTO_PADRAO = {
     moedasDerrota: 10,
     moedasPorPonto: 5,
     bonusDerrubada: 25,
-    multiplicadorPorLiga: 0.08,
+    lutaAcompanhaPremio: 1,
     multiplicadorPorOponente: 0.04,
     premioCampeao: 3000,
     premioCampeaoPorLiga: 2000,

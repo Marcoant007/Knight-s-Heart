@@ -222,7 +222,16 @@ export type ResultadoPartida = {
 /** Multiplicador de prêmio: cresce a cada liga e a cada oponente dentro dela. */
 export function multiplicadorPremio(c: Balanceamento, liga: number, posicao: number): number {
   const e = c.economia;
-  return (1 + e.multiplicadorPorLiga * liga) * (1 + e.multiplicadorPorOponente * posicao);
+  return crescimentoDoPremio(c, liga, e.lutaAcompanhaPremio) * (1 + e.multiplicadorPorOponente * posicao);
+}
+
+/**
+ * Quanto o prêmio de campeão cresceu da 1ª liga até `liga` (liga 2 = 5000/3000…),
+ * vezes `ritmo` (1 = mesmo ritmo; 0 = não cresce). Lutas e loja seguem esta curva.
+ */
+export function crescimentoDoPremio(c: Balanceamento, liga: number, ritmo = 1): number {
+  const e = c.economia;
+  return 1 + (e.premioCampeaoPorLiga / Math.max(1, e.premioCampeao)) * ritmo * liga;
 }
 
 export function moedasDaPartida(c: Balanceamento, r: ResultadoPartida, liga: number, posicao: number): number {
