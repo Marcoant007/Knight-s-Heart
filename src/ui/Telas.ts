@@ -134,6 +134,10 @@ export class Telas {
   private naTelaDuelo = false;
   private impulsoDuelo: Impulso = 'nenhum';
   private provocacaoAtual: string | null = null;
+  /** Modal com todos os troféus do amigo aberto na sala do duelo. */
+  private trofeusRivalAberto = false;
+  /** Fotos de troféus já tiradas (a sala do duelo redesenha sem piscar). */
+  private readonly fotosTrofeu = new Map<number, string>();
   private readonly desinscreverSala: () => void;
 
   constructor(
@@ -151,6 +155,12 @@ export class Telas {
       if (alvo.matches('[data-selecionar-trofeu]')) this.selecionarTrofeuFisico(Number(alvo.value));
     });
     this.raiz.addEventListener('pointerdown', (e) => e.stopPropagation());
+    // Esc fecha o modal dos troféus do amigo.
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !this.trofeusRivalAberto || !this.naTelaDuelo) return;
+      this.trofeusRivalAberto = false;
+      this.duelo();
+    });
 
     this.fundo = document.createElement('div');
     this.fundo.id = 'fundo';
@@ -546,7 +556,8 @@ export class Telas {
 
   private perfilDuelo(): PerfilDuelo | null {
     const p = this.save.dados.personagem;
-    return p ? { personagem: p, equipado: { ...this.save.dados.equipado }, moedas: this.save.dados.moedas } : null;
+    const d = this.save.dados;
+    return p ? { personagem: p, equipado: { ...d.equipado }, moedas: d.moedas, trofeus: d.trofeus.map((t) => t.liga) } : null;
   }
 
   /** Mensagem de vitória: fica guardada neste navegador para os próximos duelos. */
@@ -616,8 +627,19 @@ export class Telas {
     const ativo = document.activeElement as HTMLInputElement | null;
     const digitando = jaAberta && ativo?.dataset?.campo && this.raiz.contains(ativo)
       ? { campo: ativo.dataset.campo, valor: ativo.value, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
-    this.render(`<div class="painel duelo${jaAberta ? ' sem-entrada' : ''}">${html}</div>`, null, '', '', 'arena');
+    // O modal dos troféus do amigo fica fora do painel (por cima de tudo) e sobrevive aos redesenhos.
+    if (sala.estado !== 'conectado' || !sala.rival) this.trofeusRivalAberto = false;
+    const modal = this.trofeusRivalAberto && sala.rival ? this.modalTrofeusRival(sala.rival) : '';
+    const rolagem = this.raiz.querySelector('.duelo-modal-lista')?.scrollTop ?? 0;
+    this.render(`<div class="painel duelo${jaAberta ? ' sem-entrada' : ''}">${html}</div>${modal}`, null, '', '', 'arena');
     this.naTelaDuelo = true;
+    this.trofeusRivalAberto = modal !== ''; // render() fecha; só a sala do duelo reabre
+    const lista = this.raiz.querySelector('.duelo-modal-lista');
+    if (lista) {
+      lista.scrollTop = rolagem;
+      this.raiz.querySelector<HTMLButtonElement>('.duelo-modal-caixa [data-acao="duelo-trofeus-fechar"]')?.focus({ preventScroll: true });
+    }
+    if (this.raiz.querySelector('img[data-trofeu]')) this.carregarTrofeus();
     if (digitando) {
       const campo = this.raiz.querySelector<HTMLInputElement>(`[data-campo="${digitando.campo}"]`);
       if (campo && !campo.disabled) {
@@ -648,6 +670,7 @@ export class Telas {
       <header class="painel-topo"><h2>Você × ${nomeRival}</h2></header>
       <div class="duelo-rival"><img class="brasao-img" src="${brasaoUrl(rival.personagem.brasao, 64)}" alt="" width="40" height="48">
         <div><strong>${esc(nomeCompleto(rival.personagem))}</strong><span>${estadoRival}</span></div></div>
+      ${this.trofeusRivalHtml(rival.trofeus, nomeRival)}
       ${placar}
       ${this.apostaHtml(sala, nomeRival)}
       <div class="comparacao grande">${comparacaoHtml(this.save.stats, rival.stats, nomeRival, impulso, r ?? 'nenhum')}</div>
@@ -659,6 +682,61 @@ export class Telas {
         ? `<button class="botao principal largo" data-acao="duelo-pronto" ${semMoedas ? 'disabled' : ''}>${semMoedas ? `Você não tem ${sala.aposta} moedas` : 'Estou pronto!'}</button>`
         : `<button class="botao largo" data-acao="duelo-nao-pronto">Esperando ${nomeRival}… (trocar impulso)</button>`}
       <button class="botao secundario" data-acao="duelo-sair">Sair do duelo</button>`;
+  }
+
+  /**
+   * Troféus do amigo: quantos tem e o melhor de cada categoria (do mais alto para
+   * o mais baixo, até 6), com a mesma foto 3D do Salão de Troféus.
+   */
+  private trofeusRivalHtml(trofeus: number[], nomeRival: string): string {
+    if (!trofeus.length) return `<p class="duelo-trofeus vazio">${icone('trofeu')} ${nomeRival} ainda não tem troféus.</p>`;
+    const melhorPorCategoria = new Map<number, number>();
+    for (const l of trofeus) {
+      const c = Math.floor(l / LIGAS_POR_CATEGORIA);
+      melhorPorCategoria.set(c, Math.max(l, melhorPorCategoria.get(c) ?? -1));
+    }
+    const vitrine = [...melhorPorCategoria.values()].sort((a, b) => b - a).slice(0, 6);
+    const melhor = vitrine[0];
+    return `<button class="duelo-trofeus" data-acao="duelo-trofeus" aria-label="Ver os ${trofeus.length} troféus de ${nomeRival}">
+      <span class="duelo-trofeus-fotos">${vitrine.map((l) => this.imgTrofeu(l, 54)).join('')}</span>
+      <span>${icone('trofeu')} <strong>${trofeus.length}</strong> de ${TOTAL_LIGAS} troféus · melhor: <strong>${esc(infoLiga(melhor).nome)}</strong>
+        <small class="duelo-trofeus-ver">Ver todos ›</small></span>
+    </button>`;
+  }
+
+  /** Foto de um troféu: na hora, se já foi tirada; senão `carregarTrofeus` preenche. */
+  private imgTrofeu(l: number, tamanho: number): string {
+    const foto = this.fotosTrofeu.get(l);
+    const titulo = esc(nomeTrofeu(l));
+    return foto
+      ? `<img class="pronto" src="${foto}" alt="${titulo}" title="${titulo}" width="${tamanho}" height="${tamanho}">`
+      : `<img data-trofeu="${l}" alt="${titulo}" title="${titulo}" width="${tamanho}" height="${tamanho}">`;
+  }
+
+  /**
+   * Modal com a coleção do amigo: cada categoria em que ele tem troféu, com as 5
+   * ligas (as que faltam aparecem só como sombra, como no Salão de Troféus).
+   */
+  private modalTrofeusRival(rival: { nome: string; trofeus: number[] }): string {
+    const tem = new Set(rival.trofeus);
+    const nome = esc(rival.nome);
+    const grupos = CATEGORIAS.map((cat, c) => {
+      const ligas = Array.from({ length: LIGAS_POR_CATEGORIA }, (_, k) => c * LIGAS_POR_CATEGORIA + k);
+      if (!ligas.some((l) => tem.has(l))) return '';
+      return `<section class="salao-categoria">
+        <h3>${esc(cat.nome)} <small>${esc(cat.titulo)}</small></h3>
+        <div class="salao-fila">${ligas.map((l) => `<div class="salao-trofeu ${tem.has(l) ? 'ganho' : 'sombra'}">
+          ${this.imgTrofeu(l, 84)}<span>${esc(infoLiga(l).nome.replace(cat.nome + ' ', ''))}</span></div>`).join('')}</div>
+      </section>`;
+    }).join('');
+    return `<div class="duelo-modal" data-acao="duelo-trofeus-fechar">
+      <div class="painel duelo-modal-caixa" role="dialog" aria-modal="true" aria-label="Troféus de ${nome}" data-acao="duelo-modal">
+        <header class="painel-topo"><h2>Troféus de ${nome}</h2>
+          <button class="botao pequeno" data-acao="duelo-trofeus-fechar">Fechar</button></header>
+        <p class="duelo-modal-resumo">${icone('trofeu')} <strong>${rival.trofeus.length}</strong> de ${TOTAL_LIGAS} campeões vencidos</p>
+        <div class="duelo-modal-lista">${grupos}</div>
+      </div>
+    </div>`;
   }
 
   /** Valendo: o anfitrião escolhe (brotheragem ou moedas); o convidado só vê. */
@@ -811,6 +889,7 @@ export class Telas {
         168,
         'trofeu',
       ).then((url) => {
+        this.fotosTrofeu.set(l, url);
         if (!img.isConnected) return;
         img.src = url;
         img.classList.add('pronto');
@@ -1237,6 +1316,7 @@ export class Telas {
   private render(html: string, palco: PedidoPalco | null = null, fundo = 'menu', classe = '', ambiente?: AudioScene, residencia = false): void {
     this.observadorTrofeus?.disconnect(); pararTrofeuGirando();
     this.naTelaDuelo = false;
+    this.trofeusRivalAberto = false;
     if (!residencia) void this.acoes.residencia(null);
     if (!fundo.startsWith('loja:')) this.pararConversa();
     if (!palco) this.provando = {};
@@ -1341,6 +1421,14 @@ export class Telas {
         return this.acoes.sala.pronto(this.impulsoDuelo, this.provocacao);
       case 'duelo-aposta':
         return this.acoes.sala.definirAposta(Number(v));
+      case 'duelo-trofeus':
+        this.trofeusRivalAberto = true;
+        return this.duelo();
+      case 'duelo-trofeus-fechar':
+        this.trofeusRivalAberto = false;
+        return this.duelo();
+      case 'duelo-modal':
+        return; // clique dentro do modal: não fecha
       case 'duelo-nao-pronto':
         return this.acoes.sala.pronto(null);
       case 'duelo-sair': {

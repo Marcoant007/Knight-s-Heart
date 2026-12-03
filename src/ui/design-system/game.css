@@ -197,6 +197,25 @@
   .kh-ui .painel.duelo .impulso .impulso-icone { display:none; }
 }
 .kh-ui .painel.duelo .comparacao.grande { margin-bottom:6px; }
+.kh-ui .duelo-trofeus { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 10px; padding:6px 10px; border:1px solid #a9854c55; border-radius:6px; background:#9b723214; color:var(--kh-muted); }
+.kh-ui .duelo-trofeus p { margin:0; }
+.kh-ui button.duelo-trofeus { width:100%; font:inherit; text-align:left; cursor:pointer; transition:background .15s, box-shadow .15s; }
+.kh-ui button.duelo-trofeus:hover, .kh-ui button.duelo-trofeus:focus-visible { outline:none; background:#eac88c55; box-shadow:0 0 0 2px #b68b47; }
+.kh-ui .duelo-trofeus-ver { display:block; margin-top:2px; color:var(--kh-red); font-weight:700; }
+/* Modal com a coleção do amigo (por cima da sala). */
+.kh-ui .duelo-modal { position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:16px; background:#1a120bb3; animation:kh-enter .2s ease-out both; }
+.kh-ui .duelo-modal-caixa { width:min(620px, 96vw); max-height:min(88vh, 760px); display:flex; flex-direction:column; cursor:default; }
+.kh-ui .duelo-modal-caixa .painel-topo { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.kh-ui .duelo-modal-resumo { margin:0 0 8px; color:var(--kh-muted); }
+.kh-ui .duelo-modal-resumo strong { color:var(--kh-ink); }
+.kh-ui .duelo-modal-resumo .icone { width:16px; height:16px; vertical-align:-2px; color:var(--kh-gold); }
+.kh-ui .duelo-modal-lista { overflow-y:auto; padding-right:4px; }
+.kh-ui .duelo-trofeus strong { color:var(--kh-ink); }
+.kh-ui .duelo-trofeus .icone { width:15px; height:15px; vertical-align:-2px; color:var(--kh-gold); }
+.kh-ui .duelo-trofeus.vazio { display:block; font-style:italic; }
+.kh-ui .duelo-trofeus-fotos { display:flex; gap:2px; }
+.kh-ui .duelo-trofeus-fotos img { width:54px; height:54px; object-fit:contain; opacity:0; transition:opacity .25s; filter:drop-shadow(0 2px 2px #0005); }
+.kh-ui .duelo-trofeus-fotos img.pronto { opacity:1; }
 .kh-ui .duelo-aposta { margin:0 0 10px; padding:10px 12px; border:1px solid #a9854c80; border-radius:6px; background:#9b723218; }
 .kh-ui .duelo-aposta h3 { margin:0 0 6px; }
 .kh-ui .duelo-aposta p { margin:6px 0 0; color:var(--kh-muted); }

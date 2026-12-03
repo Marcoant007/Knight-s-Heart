@@ -6,7 +6,7 @@ import type { Golpe, Impulso, Zona } from '../game/rules';
  * Mensagens do duelo entre amigos. Sobe o número quando o formato mudar: os
  * dois lados precisam estar na mesma versão do jogo.
  */
-export const VERSAO_PROTOCOLO = 2;
+export const VERSAO_PROTOCOLO = 3;
 
 /** Tamanho máximo da mensagem de vitória (provocação). */
 export const PROVOCACAO_MAX = 80;
@@ -17,6 +17,8 @@ export type PerfilDuelo = {
   equipado: Record<Slot, string>;
   /** Moedas na bolsa: o anfitrião não deixa apostar mais do que os dois têm. */
   moedas: number;
+  /** Ligas (0–79) cujo campeão já venceu: a sala mostra os troféus de cada um. */
+  trofeus: number[];
 };
 
 /** Mensagens da justa em andamento (a `Justa` lê e escreve). */

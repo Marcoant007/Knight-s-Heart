@@ -8,10 +8,13 @@ const [w, h] = (process.argv[3] ?? '1280x720').split('x').map(Number);
 mkdirSync(pasta, { recursive: true });
 const base = 'http://127.0.0.1:5188/?dueloLocal&semAbertura';
 
+// Afonso (anfitrião) chega com alguns troféus, para a sala do Bento mostrar a vitrine dele.
+const TROFEUS_AFONSO = [0, 1, 2, 3, 4, 5, 6, 10, 15];
 const save = (nome, primaria) => JSON.stringify({
   versao: 3,
   personagem: { nome, casa: `Casa de ${nome}`, lema: 'Firme', brasao: { primaria, secundaria: '#e8c547', padrao: 'partido', figura: 'estrela', corFigura: '#e8c547' }, aparencia: { altura: 1, largura: 1 } },
-  moedas: 500, possui: [], equipado: {}, liga: 0, posicao: 0, trofeus: [], vitorias: 0, derrotas: 0,
+  moedas: 500, possui: [], equipado: {}, posicao: 0, vitorias: 0, derrotas: 0,
+  ...(nome === 'Afonso' ? { liga: 16, trofeus: TROFEUS_AFONSO.map((liga) => ({ liga, data: '2026-11-01' })) } : { liga: 0, trofeus: [] }),
 });
 
 const browser = await chromium.launch({ channel: 'chromium' });
@@ -43,6 +46,14 @@ await a.getByRole('button', { name: 'Estou pronto!' }).click();
 await b.getByText('Afonso está pronto').waitFor();
 await foto(b, '3-sala-convidado');
 await foto(a, '4-sala-anfitriao');
+// Bento abre a coleção de troféus do Afonso, olha e fecha com Esc.
+await b.locator('[data-acao="duelo-trofeus"]').click();
+await b.locator('.duelo-modal').waitFor();
+await b.waitForFunction(() => document.querySelectorAll('.duelo-modal img.pronto').length >= 10, null, { timeout: 30_000 }).catch(() => {});
+await b.waitForTimeout(400);
+await foto(b, '3b-trofeus-do-afonso');
+await b.keyboard.press('Escape');
+await b.locator('.duelo-modal').waitFor({ state: 'detached' });
 await b.getByRole('button', { name: 'Estou pronto!' }).click();
 await a.waitForFunction(() => window.__THREE_GAME_DIAGNOSTICS__?.estado === 'carga', null, { timeout: 30_000 });
 await a.waitForTimeout(1500);

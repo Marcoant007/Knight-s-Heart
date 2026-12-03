@@ -1,4 +1,5 @@
 import { EQUIPAMENTO_INICIAL, fichaDoEquipamento, item, SLOTS, type Slot, type Stats } from '../data/equipamentos';
+import { TOTAL_LIGAS } from '../data/ligas';
 import { PERSONAGEM_PADRAO, validarPersonagem } from '../data/personagem';
 import { IMPULSOS, type Impulso } from '../game/rules';
 import { PROVOCACAO_MAX, VERSAO_PROTOCOLO, type CanalDuelo, type MsgJusta, type MsgSala, type PerfilDuelo } from './protocolo';
@@ -385,5 +386,8 @@ export function validarRival(bruto: unknown): Rival {
   }
   const ficha = fichaDoEquipamento(equipado);
   const moedas = Number.isFinite(p.moedas) ? Math.max(0, Math.floor(p.moedas!)) : 0;
-  return { personagem, equipado, moedas, nome: personagem.nome || 'Cavaleiro', stats: ficha.stats, pesoLanca: ficha.pesoLanca };
+  // Troféus: só ligas que existem, sem repetir.
+  const trofeus = [...new Set((Array.isArray(p.trofeus) ? p.trofeus : [])
+    .filter((l): l is number => Number.isInteger(l) && l >= 0 && l < TOTAL_LIGAS))].sort((a, b) => a - b);
+  return { personagem, equipado, moedas, trofeus, nome: personagem.nome || 'Cavaleiro', stats: ficha.stats, pesoLanca: ficha.pesoLanca };
 }
