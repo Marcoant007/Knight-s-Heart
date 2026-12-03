@@ -19,14 +19,14 @@ test('cabeças reais preenchem a abertura dos elmos, seguem a queda e preservam 
   }
 });
 
-test('elmo de Escudeiro cobre o rosto e libera as peças extraídas ao trocar de cena', async ({ page }) => {
+test('elmo de Cruzado cobre o rosto e libera as peças extraídas ao trocar de cena', async ({ page }) => {
   await page.goto('/');
   await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
   for (const id of ['masculino', 'feminino'] as CabecaId[]) {
     const resultado = await page.evaluate(async (id) => {
       const caminho = '/tests/cabecas-harness.ts';
       const harness = await import(/* @vite-ignore */ caminho) as typeof import('./cabecas-harness');
-      return harness.diagnosticar(id, false, 'elmo-escudeiro');
+      return harness.diagnosticar(id, false, 'elmo-cruzado');
     }, id);
     expect(resultado.metalNaFrente.every((n) => n > 0)).toBe(true);
     expect(resultado.geometriasDescartadas).toBe(resultado.proprias);

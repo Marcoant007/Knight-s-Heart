@@ -144,24 +144,26 @@ test('criar cavaleiro → vila → loja: compra, nome no placar e cavaleiro sobr
   await page.locator('input[data-campo="nome"]').fill('Tristão J');
   await page.getByRole('button', { name: /Casa Montargil/ }).click();
   await expect(page.locator('[data-prev="nome"]')).toHaveText('Tristão J de Montargil');
-  await page.getByRole('tab', { name: 'Elmo e porte' }).click();
+  await page.getByRole('tab', { name: 'Aparência' }).click();
+  await expect(page.locator('[data-acao="elmo-inicial"]')).toHaveCount(0);
+  await expect(page.getByText('Você começa com um Bacinete de Ferro.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Feminino', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Feminino', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Ver com elmo', exact: true })).toBeVisible();
   await expect.poll(() => page.locator('img[data-rosto="feminino"]').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await info.attach('rosto-feminino', { body: await page.screenshot(), contentType: 'image/png' });
-  await page.locator('[data-acao="elmo-inicial"][data-id="elmo-cruzado"]').click();
   await page.getByRole('button', { name: 'Começar a jornada' }).click();
 
   // vila: o canvas transparente deixa os cliques chegarem aos prédios
   await expect(page.locator('.vila-topo')).toContainText('Tristão J de Montargil');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('justa-de-ferro/save-v1')!).equipado.elmo)).toBe('elmo-capelo');
   await expect.poll(async () => (await diag(page)).vitrine).toBe(true);
   expect(await canvasNaoVazio(page)).toMatchObject({ ok: true });
   await info.attach('vila', { body: await page.screenshot(), contentType: 'image/png' });
   await page.locator('[data-local="armaria"]').click();
   await expect(page.getByRole('heading', { name: 'Armaria' })).toBeVisible();
   await page.getByRole('button', { name: 'Elmo', exact: true }).click();
-  await expect(page.locator('.item.equipado')).toContainText('Elmo de Cruzado');
+  await expect(page.locator('.item.equipado')).toContainText('Bacinete de Ferro');
   // a página abre na categoria da liga atual; itens de ligas futuras têm cadeado
   const moedas = (await diag(page)).moedas;
   const comprar = page.locator('[data-acao="comprar"]').first();
@@ -185,4 +187,30 @@ test('criar cavaleiro → vila → loja: compra, nome no placar e cavaleiro sobr
   await expect.poll(async () => (await diag(page)).estado, { timeout: 8000 }).toBe('carga');
   await expect(page.locator('[data-el="nomeJogador"]')).toHaveText('Tristão J');
   expect(erros).toEqual([]);
+});
+
+test('editar aparência não oferece seleção de elmo e preserva o equipamento comprado', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await page.addInitScript(() => localStorage.setItem('justa-de-ferro/save-v1', JSON.stringify({
+    versao: 3, moedas: 6909, liga: 3, posicao: 4, vitorias: 12, derrotas: 3, trofeus: [],
+    personagem: { nome: 'Afonso', casa: 'Casa de Valdoria', lema: '', brasao: { primaria: '#b3262e', secundaria: '#efe6d4', padrao: 'cruz' }, aparencia: { altura: 1, largura: .99, cabeca: 'masculino' } },
+    possui: ['elmo-01-5', 'elmo-mughal'], equipado: { elmo: 'elmo-01-5' },
+  })));
+  await page.goto('/');
+  await page.waitForFunction(() => (window.__THREE_GAME_DIAGNOSTICS__?.frame ?? 0) > 10);
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await page.locator('[data-local="solar"]').click();
+  await page.locator('[data-acao="editar-cavaleiro"]').click();
+  await page.getByRole('tab', { name: 'Aparência' }).click();
+  await expect(page.locator('[data-acao="elmo-inicial"]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Elmo', exact: true })).toHaveCount(0);
+  await page.locator('input[data-campo="altura"]').fill('1.04');
+  await info.attach('aparencia-sem-seletor', { body: await page.screenshot(), contentType: 'image/png' });
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.locator('.vila-topo')).toContainText('Afonso');
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('justa-de-ferro/save-v1')!));
+  expect(save.equipado.elmo).toBe('elmo-01-5');
+  expect(save.personagem.aparencia.altura).toBe(1.04);
+  expect(save.possui).not.toContain('elmo-mughal');
+  expect([save.moedas, save.liga, save.posicao]).toEqual([6909, 3, 4]);
 });

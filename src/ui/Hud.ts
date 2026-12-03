@@ -10,6 +10,7 @@ const COR_ZONA = { cabeca: '#ffd166', peito: '#ef476f', escudo: '#8ecae6' } as c
 
 /** HUD da justa. Lê o estado da Justa por frame e reage a eventos para banners. */
 export class Hud {
+  readonly audioContainer: HTMLElement;
   private readonly raiz: HTMLElement;
   private readonly el: Record<string, HTMLElement> = {};
   private readonly svg: SVGSVGElement;
@@ -32,7 +33,7 @@ export class Hud {
           <div class="placar-lado direita"><strong data-el="ptsOponente">0</strong><span data-el="nomeOponente">Rival</span></div>
         </div>
         <div class="comparacao" data-el="comparacao"></div>
-        <button class="botao-sair" type="button" data-el="sair" aria-label="Sair da justa">${icone('sair')}</button>
+        <div class="hud-acoes"><div data-hud-audio></div><button class="botao-sair" type="button" data-el="sair" aria-label="Sair da justa">${icone('sair')}</button></div>
       </div>
       <div class="banner" data-el="banner" aria-live="assertive"></div>
       <div class="dica" data-el="dica" hidden></div>
@@ -51,6 +52,7 @@ export class Hud {
       <div class="toque-hint" data-el="toqueHint">Toque!</div>
     `;
     aplicarDesignSystem(this.raiz);
+    this.audioContainer = this.raiz.querySelector('[data-hud-audio]')!;
     container.appendChild(this.raiz);
     this.raiz.querySelectorAll<HTMLElement>('[data-el]').forEach((e) => (this.el[e.dataset.el!] = e));
     this.el.sair.addEventListener('click', (e) => {

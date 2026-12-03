@@ -7,7 +7,7 @@ import { fotoObjeto, retrato } from '../assets/Retratos';
 import { Assets } from '../assets/Assets';
 import { CABECAS, type CabecaId } from '../data/cabecas';
 import { brasaoUrl, figurasDisponiveis } from '../assets/Brasao';
-import { ELMOS_INICIAIS, ITENS, NOME_SLOT, item, type Item, type Slot, type Stats } from '../data/equipamentos';
+import { ELMO_INICIAL, ITENS, NOME_SLOT, item, type Item, type Slot, type Stats } from '../data/equipamentos';
 import type { Heraldica, Oponente } from '../data/oponentes';
 import { ehCampeao, estiloDe, infoLiga, nomeTrofeu, oponente, oponentesDaLiga, OPONENTES_POR_LIGA, TOTAL_LIGAS, CATEGORIAS, LIGAS_POR_CATEGORIA } from '../data/ligas';
 import { montarTrofeu, descartarTrofeu, mostrarTrofeuGirando, pararTrofeuGirando, descartarVitrineTrofeus } from '../assets/Trofeus';
@@ -41,6 +41,7 @@ import { svgVilaProvisoria } from './vilaProvisoria';
 import type { AudioScene } from '../audio/catalog';
 import { aplicarDesignSystem } from './design-system';
 import { normalizarCodigo, VALORES_APOSTA, type SalaDuelo } from '../net/SalaDuelo';
+import './menu-topo.css';
 import { PROVOCACAO_MAX, type PerfilDuelo } from '../net/protocolo';
 
 const CHAVE_PROVOCACAO = 'knights-heart/provocacao';
@@ -62,6 +63,7 @@ export type PedidoPalcoDuelo = {
 };
 
 export type AcoesTelas = {
+  audioMenu?(container: HTMLElement): void;
   ambienteAudio(scene: AudioScene): void;
   selecionar(): void;
   falarLojista(request: MerchantSpeech): void;
@@ -104,6 +106,9 @@ const clonar = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 /** Telas de menu em DOM. Uma tela visível por vez; a pintura de fundo fica atrás do canvas. */
 export class Telas {
   private readonly raiz: HTMLElement;
+  private readonly navegacao = document.createElement('nav');
+  private readonly conteudoNavegacao = document.createElement('div');
+  private readonly audioNavegacao = document.createElement('div');
   /** Camada ATRÁS do canvas: pintura da vila/loja (o cavaleiro 3D é desenhado por cima). */
   private readonly fundo: HTMLElement;
   private readonly aviso: HTMLElement;
@@ -135,8 +140,6 @@ export class Telas {
   private abaCriacao: AbaCriacao = 'nome';
   private enquadramentoAparencia: Enquadramento = 'cabeca';
   private mostrarRostoCriacao = false;
-  /** Elmo escolhido na criação (só é equipado ao confirmar). */
-  private elmoRascunho = ELMOS_INICIAIS[0];
   private erroCriacao = '';
   private palcoPendente = 0;
   private fundoAtual = '';
@@ -167,6 +170,14 @@ export class Telas {
     this.raiz = document.createElement('section');
     this.raiz.id = 'telas';
     container.appendChild(this.raiz);
+    this.navegacao.id = 'menu-topo';
+    this.navegacao.className = 'kh-ui kh-panel';
+    this.navegacao.setAttribute('aria-label', 'Navegação e informações');
+    this.conteudoNavegacao.className = 'menu-topo-conteudo';
+    this.audioNavegacao.className = 'menu-topo-audio';
+    this.navegacao.append(this.conteudoNavegacao, this.audioNavegacao);
+    container.insertBefore(this.navegacao, this.raiz);
+    this.navegacao.addEventListener('click', e => this.aoClicar(e));
     this.raiz.addEventListener('click', (e) => this.aoClicar(e));
     this.raiz.addEventListener('input', (e) => this.aoDigitar(e));
     this.raiz.addEventListener('change', e => {
@@ -223,6 +234,7 @@ export class Telas {
   }
 
   esconder(): void {
+    this.navegacao.hidden = true;
     this.observadorTrofeus?.disconnect(); pararTrofeuGirando();
     void this.acoes.residencia(null);
     this.pararConversa();
@@ -277,7 +289,6 @@ export class Telas {
     this.abaCriacao = aba;
     this.erroCriacao = '';
     this.enquadramentoAparencia = 'cabeca';
-    this.elmoRascunho = this.save.dados.equipado.elmo;
     const atual = this.save.dados.personagem;
     if (modo === 'editar' && atual) this.rascunho = clonar(atual);
     else this.rascunho = clonar(PERSONAGEM_PADRAO);
@@ -289,7 +300,7 @@ export class Telas {
     const abas: Array<[AbaCriacao, string]> = [
       ['nome', 'Nome e casa'],
       ['brasao', 'Brasão'],
-      ['aparencia', 'Elmo e porte'],
+      ['aparencia', 'Aparência'],
     ];
     const rolagem = this.raiz.querySelector('.painel')?.scrollTop ?? 0;
     const mesmaTela = !!this.raiz.querySelector('.painel.criacao');
@@ -326,7 +337,7 @@ export class Telas {
   private pedidoCriacao(): PedidoPalco {
     return {
       mostrarRosto: this.abaCriacao === 'aparencia' && this.mostrarRostoCriacao,
-      equipado: { ...this.save.dados.equipado, elmo: this.elmoRascunho },
+      equipado: { ...this.save.dados.equipado, elmo: this.modoCriacao === 'novo' ? ELMO_INICIAL : this.save.dados.equipado.elmo },
       personagem: this.rascunho,
       enquadramento: this.abaCriacao === 'aparencia' ? this.enquadramentoAparencia : 'lado',
     };
@@ -366,32 +377,17 @@ export class Telas {
         <p class="dica-loja">O brasão aparece no seu escudo e na manta do cavalo.</p>`;
     }
     const a = r.aparencia;
-    // na criação: os 3 iniciais; no solar: qualquer elmo que você já tenha
-    const elmos =
-      this.modoCriacao === 'novo' ? ELMOS_INICIAIS : ITENS.filter((it) => it.slot === 'elmo' && this.save.possui(it.id)).map((it) => it.id);
     const deslizante = (k: 'altura' | 'largura', lim: { min: number; max: number }, rotulos: [string, string]) =>
       `<label class="deslizante"><span>${rotulos[0]}</span><input type="range" data-campo="${k}" min="${lim.min}" max="${lim.max}" step="0.01" value="${a[k]}"><span>${rotulos[1]}</span><output data-prev="${k}">${Math.round(a[k] * 100)}%</output></label>`;
-    const cartao = (id: string) => {
-      const it = item(id);
-      const escolhido = id === this.elmoRascunho;
-      const cor = it.modelo.tipo === 'placeholder' ? it.modelo.cor : '#888';
-      return `<li class="item ${escolhido ? 'provando' : ''}" data-acao="elmo-inicial" data-id="${id}">
-        <span class="amostra" style="--a:${cor}"><img data-retrato="${id}" alt="${esc(it.nome)}" width="64" height="64"></span>
-        <div class="item-info"><strong>${esc(it.nome)}</strong><span>${esc(it.descricao)}</span></div>
-        ${escolhido ? `<span class="tag ok">${icone('check')} Escolhido</span>` : ''}
-      </li>`;
-    };
     return `
       <h3>Rosto</h3>
       <div class="rostos-criacao" role="group" aria-label="Rosto do personagem">
         ${(Object.entries(CABECAS) as [CabecaId, typeof CABECAS[CabecaId]][]).map(([id, def]) => `<button class="rosto-opcao ${a.cabeca === id ? 'ativo' : ''}" data-acao="rosto" data-id="${id}" aria-pressed="${a.cabeca === id}"><img data-rosto="${id}" alt="" width="96" height="96"><span>${def.nome}</span></button>`).join('')}
       </div>
       <button class="botao pequeno" data-acao="ver-rosto" aria-pressed="${this.mostrarRostoCriacao}">${this.mostrarRostoCriacao ? 'Ver com elmo' : 'Ver rosto'}</button>
-      <h3>${this.modoCriacao === 'novo' ? 'Escolha seu primeiro elmo' : 'Elmo'}</h3>
-      <ul class="itens elmos-iniciais">${elmos.map(cartao).join('')}</ul>
       <h3>Altura</h3>${deslizante('altura', ALTURA, ['Baixo', 'Alto'])}
       <h3>Porte</h3>${deslizante('largura', LARGURA, ['Esguio', 'Robusto'])}
-      <p class="dica-loja">Altura e porte mudam só o visual; os atributos vêm do equipamento. Outros elmos ficam à venda na Armaria.</p>`;
+      <p class="dica-loja">Altura e porte mudam só o visual; os atributos vêm do equipamento. ${this.modoCriacao === 'novo' ? 'Você começa com um Bacinete de Ferro.' : ''} Equipe outros elmos na Armaria.</p>`;
   }
 
   private confirmarCriacao(): void {
@@ -407,7 +403,7 @@ export class Telas {
     }
     const era = this.modoCriacao;
     this.save.definirPersonagem(r);
-    if (this.save.dados.equipado.elmo !== this.elmoRascunho) this.acoes.aoEquipar(this.elmoRascunho);
+    if (era === 'novo' && this.save.dados.equipado.elmo !== ELMO_INICIAL) this.acoes.aoEquipar(ELMO_INICIAL);
     this.acoes.aoMudarPersonagem();
     this.vila();
     this.mostrarAviso(era === 'novo' ? `Bem-vindo à vila, ${r.nome}!` : 'Seu cavaleiro foi atualizado.');
@@ -458,10 +454,13 @@ export class Telas {
       <header class="vila-topo">
         <div class="ficha">
           <img src="${brasaoUrl(p.brasao, 72)}" alt="Seu brasão" width="46" height="55">
-          <div><strong>${esc(nomeCompleto(p))}</strong><span>${esc(this.resumoLiga())} · ${icone('trofeu')} ${d.trofeus.length}</span></div>
+          <div class="ficha-textos">
+            <strong title="${esc(nomeCompleto(p))}">${esc(nomeCompleto(p))}</strong>
+            <div class="ficha-detalhes"><span class="ficha-liga">${esc(this.resumoLiga())}</span><span class="ficha-trofeus" aria-label="${d.trofeus.length} troféus" title="${d.trofeus.length} troféus">${icone('trofeu')}<b>${d.trofeus.length}</b></span></div>
+          </div>
         </div>
         ${this.moedas()}
-        <button class="botao pequeno" data-acao="menu" aria-label="Voltar ao título">Menu</button>
+        <button class="menu-botao kh-btn kh-btn--secondary" data-acao="menu" aria-label="Voltar ao título" title="Menu principal">${icone('menu')}<span>Menu</span></button>
       </header>
       <button class="seta-vila esquerda" data-acao="rolar" data-dir="-1" aria-label="Ver mais à esquerda">‹</button>
       <button class="seta-vila direita" data-acao="rolar" data-dir="1" aria-label="Ver mais à direita">›</button>
@@ -1072,11 +1071,12 @@ export class Telas {
     const painel = this.raiz.querySelector<HTMLElement>('.loja-catalogo');
     if (!balao || !cauda || !painel || !this.local) return;
     const rect = this.fundo.getBoundingClientRect();
+    const origem = this.raiz.getBoundingClientRect();
     const escala = Math.max(rect.width / 1536, rect.height / 1024);
     const [x, y] = BOCAS_LOJISTAS[this.local.id] ?? [0.18, 0.4];
-    const bocaX = x * 1536 * escala - (1536 * escala - rect.width) / 2;
-    const bocaY = y * 1024 * escala - (1024 * escala - rect.height) / 2;
-    const limite = painel.getBoundingClientRect().left - rect.left - 24;
+    const bocaX = x * 1536 * escala - (1536 * escala - rect.width) / 2 + rect.left - origem.left;
+    const bocaY = y * 1024 * escala - (1024 * escala - rect.height) / 2 + rect.top - origem.top;
+    const limite = painel.getBoundingClientRect().left - origem.left - 24;
     const separacao = Math.max(100, 1536 * escala * 0.10);
     const largura = Math.max(220, Math.min(340, limite - bocaX - separacao));
     balao.style.width = `${largura}px`;
@@ -1084,13 +1084,13 @@ export class Telas {
     balao.style.left = `${esquerda}px`;
     balao.style.top = `${Math.max(18, bocaY - balao.offsetHeight - 100)}px`;
     const baixo = balao.offsetTop + balao.offsetHeight - 1;
-    cauda.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+    cauda.setAttribute('viewBox', `0 0 ${origem.width} ${origem.height}`);
     cauda.querySelector('path')!.setAttribute('d', `M ${esquerda + 18} ${baixo} Q ${esquerda - 8} ${baixo + 28} ${bocaX} ${bocaY} Q ${esquerda + 42} ${baixo + 25} ${esquerda + 52} ${baixo} Z`);
     const rosto = this.raiz.querySelector<HTMLElement>('.loja-rosto');
     if (rosto && isMerchant(this.local.id)) {
       const crop = EXPRESSOES_LOJISTAS[this.local.id];
-      rosto.style.left = `${crop.x * escala - (1536 * escala - rect.width) / 2}px`;
-      rosto.style.top = `${crop.y * escala - (1024 * escala - rect.height) / 2}px`;
+      rosto.style.left = `${crop.x * escala - (1536 * escala - rect.width) / 2 + rect.left - origem.left}px`;
+      rosto.style.top = `${crop.y * escala - (1024 * escala - rect.height) / 2 + rect.top - origem.top}px`;
       rosto.style.width = rosto.style.height = `${crop.tamanho * escala}px`;
     }
   }
@@ -1363,6 +1363,16 @@ export class Telas {
     this.raiz.className = classe;
     this.raiz.innerHTML = html;
     aplicarDesignSystem(this.raiz);
+    const cabecalho = this.raiz.querySelector<HTMLElement>('.painel > .painel-topo, .vila-topo, .residencia-topo');
+    if (cabecalho) {
+      cabecalho.classList.add('menu-cabecalho');
+      this.conteudoNavegacao.replaceChildren(cabecalho);
+    } else {
+      this.conteudoNavegacao.innerHTML = `<div class="menu-marca">${icone('elmo')}<span>${TITULO}</span></div>${this.save.dados.personagem ? this.moedas() : ''}`;
+    }
+    aplicarDesignSystem(this.navegacao);
+    this.navegacao.hidden = false;
+    this.acoes.audioMenu?.(this.audioNavegacao);
     this.posicionarBalao();
     // Audio follows the visible location, even when the 3D showcase is reused.
     const shop = fundo.startsWith('loja:') ? fundo.slice(5) : '';
@@ -1520,11 +1530,6 @@ export class Telas {
       case 'brasao':
         (this.rascunho.brasao as Record<string, string>)[k!] = v!;
         return this.renderCriacao();
-      case 'elmo-inicial':
-        this.mostrarRostoCriacao = false;
-        this.elmoRascunho = id!;
-        this.enquadramentoAparencia = 'cabeca';
-        return this.renderCriacao();
       case 'rosto':
         if (id !== 'masculino' && id !== 'feminino') return;
         this.rascunho.aparencia.cabeca = id;
@@ -1548,7 +1553,7 @@ export class Telas {
     cancelAnimationFrame(this.animacaoFala);
     clearTimeout(this.palcoPendente);
     window.removeEventListener('resize', this.aoRedimensionar);
-    this.raiz.remove(); this.fundo.remove(); this.aviso.remove();
+    this.raiz.remove(); this.navegacao.remove(); this.fundo.remove(); this.aviso.remove();
   }
 }
 

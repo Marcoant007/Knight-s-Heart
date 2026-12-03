@@ -1,0 +1,68 @@
+#ui { --menu-offset: calc(84px + env(safe-area-inset-top, 0px)); }
+#menu-topo {
+  position: absolute; z-index: 40;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  height: 64px; display: flex; align-items: center; gap: 14px; padding: 8px 16px; pointer-events: auto;
+  box-shadow: inset 0 0 0 3px #f3dfb5, inset 0 0 0 4px #b18b50, 0 4px 16px #24170e40;
+}
+#menu-topo[hidden] { display: none; }
+#menu-topo::before, #menu-topo::after { width: 16px; height: 16px; top: 5px; left: 5px; }
+#menu-topo::after { top: auto; left: auto; bottom: 5px; right: 5px; }
+.menu-topo-conteudo { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+#menu-topo .menu-cabecalho {
+  position: static; inset: auto; display: flex; align-items: center; width: 100%; min-width: 0;
+  gap: 12px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+}
+#menu-topo .menu-cabecalho::before, #menu-topo .menu-cabecalho::after { display: none; }
+#menu-topo .menu-cabecalho h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(18px, 2vw, 25px); }
+#menu-topo .menu-cabecalho > div { min-width: 0; }
+#menu-topo .menu-cabecalho > div:has(h2) { flex: 1; }
+#menu-topo .menu-cabecalho .recursos-topo { flex: none; margin-left: auto; flex-direction: row; flex-wrap: nowrap; }
+#menu-topo .recursos-topo .kh-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 10px; font-size: 14px; line-height: 20px; }
+#menu-topo .recursos-topo .kh-chip .icone { width: 18px; height: 18px; flex: none; }
+#menu-topo .menu-botao { flex: none; min-width: 44px; min-height: 44px; padding: 8px 10px; gap: 7px; }
+#menu-topo .menu-botao .icone { width: 20px; height: 20px; }
+#menu-topo .menu-cabecalho .kh-flag { flex: none; width: 58px; height: 46px; background-size: 56px 36px; }
+#menu-topo .menu-cabecalho .kh-flag-label { font-size: 10px; }
+#menu-topo .ficha > .ficha-textos { display: grid; gap: 3px; min-width: 0; }
+#menu-topo .ficha strong { color: var(--kh-ink); font-size: 17px; line-height: 20px; text-shadow: none; }
+#menu-topo .ficha span { color: var(--kh-muted); text-shadow: none; }
+#menu-topo .residencia-topo > div > span { color: var(--kh-muted); }
+#menu-topo .ficha > img { width: 34px; height: 40px; object-fit: contain; }
+#menu-topo .ficha .ficha-detalhes { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 12px; line-height: 16px; }
+#menu-topo .ficha-liga { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#menu-topo .ficha .ficha-trofeus { display: inline-flex; align-items: center; gap: 4px; flex: none; padding-left: 9px; border-left: 1px solid #a17b4060; }
+#menu-topo .ficha-trofeus .icone { width: 14px; height: 14px; object-fit: contain; flex: none; vertical-align: middle; }
+#menu-topo .ficha-trofeus b { font: inherit; font-weight: bold; }
+#menu-topo .recursos-topo { margin-left: auto; }
+.menu-topo-audio { flex: none; padding-left: 14px; border-left: 1px solid #a17b4060; }
+.menu-marca { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; font-weight: bold; font-size: 18px; }
+.menu-marca span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-marca .icone { width: 25px; height: 25px; flex: none; color: var(--kh-red); }
+#telas { top: var(--menu-offset); }
+#telas .loja-catalogo::before, #telas .loja-catalogo::after { display: none; }
+#telas.kh-ui .residencia-painel { top: 18px; }
+.hud-acoes { display: flex; align-items: flex-start; gap: 8px; flex: none; margin-left: auto; pointer-events: auto; }
+@media (max-width: 700px) {
+  #menu-topo { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); gap: 8px; padding: 8px 10px; }
+  #menu-topo .menu-cabecalho { gap: 8px; }
+  #menu-topo .menu-cabecalho .kh-flag { width: 42px; background-size: 42px 34px; }
+  #menu-topo .menu-cabecalho .renome-chip { display: none; }
+  #menu-topo .menu-cabecalho .recursos-topo { gap: 0; }
+  #menu-topo .recursos-topo .kh-chip { padding-inline: 7px; }
+  #menu-topo .menu-botao > span { display: none; }
+  #menu-topo .ficha { gap: 6px; }
+  #menu-topo .ficha strong { font-size: 14px; line-height: 17px; }
+  #menu-topo .ficha > .ficha-textos { gap: 2px; }
+  #menu-topo .ficha .ficha-detalhes { gap: 5px; font-size: 10px; line-height: 14px; }
+  #menu-topo .ficha .ficha-trofeus { padding-left: 5px; gap: 3px; }
+  #menu-topo .ficha-trofeus .icone { width: 12px; height: 12px; }
+  #menu-topo .ficha > img { width: 28px; height: 34px; }
+  .menu-topo-audio { padding-left: 8px; }
+  .menu-marca { font-size: 15px; }
+  .hud-acoes { gap: 2px; }
+  .hud-topo { gap: 5px; }
+  #hud.kh-ui .botao-sair.kh-flag { width: 42px; }
+  #telas.kh-ui.loja-cena .loja-catalogo { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 58dvh; padding: 14px; }
+}

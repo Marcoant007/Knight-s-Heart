@@ -36,7 +36,7 @@ export type DefCorpo = {
   /**
    * O modelo já tem cabeça/elmo: não põe elmo da loja nem capuz.
    * Exceção: no jogador, se ele equipar um elmo comprado, a cabeça do modelo
-   * some e o elmo da loja entra no lugar (ver `ELMO_DO_CORPO` em equipamentos.ts).
+   * some e o elmo equipado entra no lugar, incluindo o bacinete inicial.
    */
   elmoProprio: boolean;
   /** Tinge o metal com a cor da armadura equipada (só o corpo do jogador). */

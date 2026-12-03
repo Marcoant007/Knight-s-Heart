@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { cfg } from '../config/balanceamento';
 import { CORPOS, type DefCorpo } from '../data/corpos';
-import { CORPO_JOGADOR, ELMO_DO_CORPO, ESCALA_ELMO_BLOCOS_TALOS, HERALDICA_JOGADOR, type Item } from '../data/equipamentos';
+import { CORPO_JOGADOR, ESCALA_ELMO_BLOCOS_TALOS, HERALDICA_JOGADOR, type Item } from '../data/equipamentos';
 import { Assets } from './Assets';
 import { Ragdoll, SELA_LOCAL } from '../entities/Ragdoll';
 import { Physics } from '../systems/Physics';
@@ -129,8 +129,6 @@ function montar(it: Item): Montagem {
   const nada = () => {};
   switch (it.slot) {
     case 'elmo':
-      // O elmo inicial é o da própria armadura: retrato do busto do cavaleiro.
-      if (it.id === ELMO_DO_CORPO && CORPOS[CORPO_JOGADOR]?.elmoProprio) return corpoEmPe('#ffffff', 'cabeca');
       // elmo recortado de outro modelo: retrato da cabeça daquele modelo
       if (it.elmoDeCorpo && CORPOS[it.elmoDeCorpo]) return corpoEmPe('#ffffff', 'cabeca', it.elmoDeCorpo);
       return { objeto: Assets.elmo(it.modelo, ESCALA_ELMO_BLOCOS_TALOS), foco: null, descartar: nada };

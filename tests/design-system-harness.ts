@@ -4,7 +4,7 @@ import { SalaDuelo } from '../src/net/SalaDuelo';
 
 /** Isolated presentation of existing result states; never awards prizes or writes progress. */
 export function mostrarResultado(tipo: 'vitoria' | 'derrota' | 'campeao'): void {
-  document.querySelectorAll('#telas, #fundo, .aviso').forEach(el => el.remove());
+  document.querySelectorAll('#telas, #menu-topo, #fundo, .aviso').forEach(el => el.remove());
   const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas')!;
   const telas = new Telas(document.getElementById('ui')!, new Save(), {
     ambienteAudio: () => {}, selecionar: () => {}, falarLojista: () => {}, pararFalaLojista: () => {},

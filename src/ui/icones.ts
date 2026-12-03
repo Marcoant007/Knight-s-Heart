@@ -10,6 +10,7 @@ import check from './design-system/assets/check.svg';
 const KIT: Record<string, string> = { moeda: coin, trofeu: trophy, escudo: shield, forca: swords, lanca: lance, cavalo: speed, cadeado: lock, check };
 /** Kit icons first; retain the game's semantic icons where the kit has no equivalent. */
 const ICONES: Record<string, string> = {
+  silenciar: '<path d="M4 9h4l5-4v14l-5-4H4V9Zm12 0 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
   voz: '<path d="m4 9 4 0 5-4v14l-5-4H4V9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
   elmo: '<path d="M5 11V9a7 7 0 0 1 14 0v9l-5 4H7l-2-4v-7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 11h14M12 11v10M5 16h7m3-2h2" fill="none" stroke="currentColor" stroke-width="1.8"/>',
   armadura: '<path d="m8 3-5 3 2 5 3-1-1 10 5 2 5-2-1-10 3 1 2-5-5-3a4 4 0 0 1-8 0Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v12M8 13l4 2 4-2" fill="none" stroke="currentColor" stroke-width="1.6"/>',

@@ -1,6 +1,6 @@
 import { cfg } from '../config/balanceamento';
 import type { GameBus } from '../core/Events';
-import { ELMOS_INICIAIS, EQUIPAMENTO_INICIAL, fichaDoEquipamento, ITEM_POR_ID, ITENS, item, REEMBOLSO_ITENS_ANTIGOS, SLOTS, type Ficha, type Slot, type Stats } from '../data/equipamentos';
+import { EQUIPAMENTO_INICIAL, fichaDoEquipamento, ITEM_POR_ID, ITENS, item, REEMBOLSO_ITENS_ANTIGOS, SLOTS, type Ficha, type Slot, type Stats } from '../data/equipamentos';
 import { ehCampeao, LIGAS_POR_CATEGORIA, OPONENTES_POR_LIGA, TOTAL_LIGAS } from '../data/ligas';
 import { calcularEspolios, descontoDoRenome, IMPULSOS, nivelRenome, premioDeCampeao, type Espolios, type Impulso, type ImpulsoReal, type ResultadoPartida } from '../game/rules';
 import { createSeededRandom } from '../utils/random';
@@ -52,7 +52,7 @@ function novo(): DadosSave {
     versao: 3,
     personagem: null,
     moedas: cfg().economia.moedasIniciais,
-    possui: [...new Set([...Object.values(EQUIPAMENTO_INICIAL), ...ELMOS_INICIAIS])],
+    possui: Object.values(EQUIPAMENTO_INICIAL),
     equipado: { ...EQUIPAMENTO_INICIAL },
     liga: 0,
     posicao: 0,

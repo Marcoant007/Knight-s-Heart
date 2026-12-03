@@ -13,9 +13,9 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:5188/ferramentas/visualizar.html');
   const forms = await page.evaluate(async () => {
-    const { ITENS, ELMOS_INICIAIS } = await import('/src/data/equipamentos.ts');
+    const { ITENS } = await import('/src/data/equipamentos.ts');
     const seen = new Set();
-    return ITENS.filter(i => i.slot === 'elmo' && (i.categoria !== undefined || ELMOS_INICIAIS.includes(i.id))).filter(i => {
+    return ITENS.filter(i => i.slot === 'elmo').filter(i => {
       const key = i.elmoDeCorpo ?? JSON.stringify({ ...i.modelo, tinta: undefined, cor: undefined });
       if (seen.has(key)) return false; seen.add(key); return true;
     }).map(i => ({ id: i.id, nome: i.nome }));

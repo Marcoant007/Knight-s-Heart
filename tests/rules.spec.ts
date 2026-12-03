@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { cronicaDoTrofeu, dataAntiga } from '../src/ui/cronicaTrofeu';
 import { BALANCEAMENTO_PADRAO, mesclarBalanceamento } from '../src/config/balanceamento';
-import { EQUIPAMENTO_INICIAL, fichaDoEquipamento, ITENS, item, SLOTS, somarStats } from '../src/data/equipamentos';
+import { ELMO_INICIAL, EQUIPAMENTO_INICIAL, fichaDoEquipamento, ITENS, item, SLOTS, somarStats } from '../src/data/equipamentos';
 import {
   aceleracaoDoMedidor,
   avaliarTravamento,
@@ -258,18 +258,30 @@ test.describe('regras da justa (sem navegador)', () => {
     expect(new Save(armazenamento).dados.moedas).toBe(100 + 260 + 900);
   });
 
-  test('elmo descartado sai do save e volta ao elmo inicial preservando o progresso', () => {
+  test('todo novo cavaleiro recebe apenas o bacinete padrão como elmo', () => {
+    const save = new Save(null);
+    expect(save.dados.equipado.elmo).toBe(ELMO_INICIAL);
+    expect(save.dados.possui.filter(id => item(id).slot === 'elmo')).toEqual([ELMO_INICIAL]);
+    expect(item(ELMO_INICIAL).nome).toBe('Bacinete de Ferro');
+    expect(item(ELMO_INICIAL).modelo.tipo).toBe('glb');
+  });
+
+  for (const removido of ['elmo-grande-ferro', 'elmo-escudeiro', 'elmo-mughal']) test(`${removido} sai do save preservando progresso e equipamentos válidos`, () => {
+    for (const anterior of [removido, 'elmo-01-5']) {
     const dados = new Map<string, string>();
     const armazenamento = { getItem: (k: string) => dados.get(k) ?? null, setItem: (k: string, v: string) => void dados.set(k, v) } as unknown as Storage;
-    dados.set('justa-de-ferro/save-v1', JSON.stringify({ versao: 3, moedas: 12345, possui: [...Object.values(EQUIPAMENTO_INICIAL), 'elmo-grande-ferro'], equipado: { ...EQUIPAMENTO_INICIAL, elmo: 'elmo-grande-ferro' }, liga: 12, posicao: 3, vitorias: 7, derrotas: 2 }));
+    dados.set('justa-de-ferro/save-v1', JSON.stringify({ versao: 3, moedas: 12345, possui: [...Object.values(EQUIPAMENTO_INICIAL), removido, 'elmo-01-5'], equipado: { ...EQUIPAMENTO_INICIAL, elmo: anterior }, liga: 12, posicao: 3, vitorias: 7, derrotas: 2 }));
     const save = new Save(armazenamento);
-    expect(ITENS.some(i => i.id === 'elmo-grande-ferro')).toBe(false);
-    expect(save.dados.equipado.elmo).toBe(EQUIPAMENTO_INICIAL.elmo);
-    expect(save.dados.possui).not.toContain('elmo-grande-ferro');
+    const esperado = anterior === removido ? ELMO_INICIAL : anterior;
+    expect(ITENS.some(i => i.id === removido)).toBe(false);
+    expect(save.dados.equipado.elmo).toBe(esperado);
+    expect(save.dados.possui).not.toContain(removido);
+    expect(save.possui('elmo-01-5')).toBe(true);
     expect([save.dados.moedas, save.dados.liga, save.dados.posicao, save.dados.vitorias, save.dados.derrotas]).toEqual([12345, 12, 3, 7, 2]);
     const salvo = JSON.parse(dados.get('justa-de-ferro/save-v1')!);
-    expect(salvo.equipado.elmo).toBe(EQUIPAMENTO_INICIAL.elmo);
-    expect(salvo.possui).not.toContain('elmo-grande-ferro');
+    expect(salvo.equipado.elmo).toBe(esperado);
+    expect(salvo.possui).not.toContain(removido);
+    }
   });
 
   test('cavalo: Corredor arranca mais, Destrier é mais veloz e leva mais peso; peso demais tira arrancada', () => {

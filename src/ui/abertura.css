@@ -9,10 +9,12 @@
 }
 #app.kh-abertura #telas { opacity: 0; }
 #app.kh-abertura #audio-settings { opacity: 0; pointer-events: none; }
+#app.kh-abertura #menu-topo { opacity: 0; pointer-events: none; }
 #app.kh-abertura-saida #fundo .pintura-interior,
 #app.kh-abertura-saida #game-canvas { transition: filter var(--ab-saida, 1.1s) ease-out; }
 #app.kh-abertura.kh-abertura-saida #telas { opacity: 1; animation: ab-menu-entra var(--ab-saida, 1.1s) cubic-bezier(.2, .8, .2, 1) both; }
 #app.kh-abertura.kh-abertura-saida #audio-settings { opacity: 1; pointer-events: auto; transition: opacity .6s .4s; }
+#app.kh-abertura.kh-abertura-saida #menu-topo { opacity: 1; pointer-events: auto; transition: opacity .6s .4s; }
 
 /* Contraluz atrás do cavaleiro (fica dentro do #fundo, então o cavaleiro passa na frente). */
 .abertura-contraluz {

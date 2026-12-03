@@ -3,7 +3,7 @@ import { carregarBalanceamento, cfg } from '../config/balanceamento';
 import { EventBus, type GameEvents } from '../core/Events';
 import { Loop } from '../core/Loop';
 import { createRenderer, resizeRenderer } from '../core/Renderer';
-import { cavaloGlb, CORPO_JOGADOR, ELMO_DO_CORPO, HERALDICA_JOGADOR, item, ITENS, type ModeloRef, type Slot } from '../data/equipamentos';
+import { cavaloGlb, CORPO_JOGADOR, HERALDICA_JOGADOR, item, ITENS, type ModeloRef, type Slot } from '../data/equipamentos';
 import type { Personagem } from '../data/personagem';
 import { carregarFiguras } from '../assets/Brasao';
 import { definirHeraldicaRetratos } from '../assets/Retratos';
@@ -147,6 +147,7 @@ export class Game {
     this.hud = new Hud(ui, this.bus);
     this.hud.onSair = () => this.voltarAoMenu();
     this.telas = new Telas(ui, this.save, {
+      audioMenu: container => this.audioControls.montar(container),
       jogarLiga: (liga, posicao, impulso) => void this.iniciarLiga(liga, posicao, impulso),
       treinar: () => { void this.iniciarTreino(); },
       aoComprar: (id) => this.save.comprar(id, this.bus),
@@ -368,6 +369,7 @@ export class Game {
       oponente = { stats: op.stats, impulso: op.impulso, visual };
     }
     this.justa = new Justa(this.physics, this.scene, this.bus, this.rng, this.input, this.projetor, modo, jogador, oponente);
+    this.audioControls.montar(this.hud.audioContainer, true);
     this.telas.esconder();
     this.bus.emit('audio_scene', { scene: modo.tipo === 'treino' ? 'treino' : this.arena.perfil.audio });
     this.hud.mostrar(this.justa, this.justa.nomeRival, this.save.dados.personagem?.nome ?? 'Você');
@@ -471,6 +473,8 @@ export class Game {
 
   /** Feedback de impacto: hitstop, tremor, FOV, câmera lenta. Só via eventos. */
   private ligarFeedback(): void {
+    this.bus.on('sinal_largada', () => this.audioControls.fechar());
+    this.bus.on('charge_start', () => this.audioControls.fechar());
     const c = () => cfg().impacto;
     this.bus.on('lance_hit', (e) => {
       this.hitstop = Math.max(this.hitstop, c().hitstopMs / 1000);
@@ -760,7 +764,7 @@ function visualJogador(eq: Record<Slot, string>, p: Personagem | null): VisualCa
   return {
     corpo: CORPO_JOGADOR,
     cabeca: p?.aparencia.cabeca,
-    elmoDaLoja: eq.elmo !== ELMO_DO_CORPO,
+    elmoDaLoja: true,
     elmoDeCorpo: item(eq.elmo).elmoDeCorpo,
     proporcao: p ? { altura: p.aparencia.altura, largura: p.aparencia.largura } : undefined,
     cavalo: ref('cavalo'),

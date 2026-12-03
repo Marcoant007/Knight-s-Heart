@@ -2,13 +2,15 @@
 
 ## Revisão de encaixes — 03/12/2026
 
+Todos os personagens novos começam com **Bacinete de Ferro**, usando o encaixe fechado do Bacinete do catálogo e os atributos do equipamento inicial. O id histórico `elmo-capelo` permanece compatível com os saves. A criação e a edição de aparência oferecem rosto, altura e porte; a escolha de elmo fica na Armaria. Escudeiro e Mughal foram removidos como equipamentos. Saves com esses elmos recebem o bacinete padrão, preservando o progresso e os demais itens. O arquivo compartilhado Mughal continua necessário para a camalha sob a armadura, sem oferecer o elmo como opção.
+
 A cabeça humana permanece inteira nos elmos fechados. Uma coifa aberta no rosto cobre o cabelo sob o metal; ela não substitui a anatomia. Elmos, cabeça e corpo acompanham a mesma altura do personagem, sem aumentar o crânio com o porte ou com os ornamentos.
 
 As celadas italiana e dourada têm deslocamentos próprios para alinhar a calota à cabeça, compensando a cauda traseira. O elmo de justa recebeu rotação de 180° e passou de 37,1 para 32 cm de altura. Saboia usa largura, altura e profundidade medidas separadamente. Cruzado, Escudeiro, Armete, Penacho, Torneio e Imortal receberam correções de cavidade e posição.
 
 Arnês de Aço, Armadura Esculpida e Arnês do Rei Antigo estão ligados ao catálogo. Cintura e eixo do tronco foram medidos nos modelos originais; isso mantém os peitorais à frente do corpo humano. O recorte remove também a parte traseira dos elmos embutidos nesses modelos. A camalha foi estreitada para permanecer junto ao pescoço.
 
-Regressões em `tests/equipment-fit.spec.ts`: 20 formatos de elmo × 2 cabeças × 2 portes; presença de anatomia real; contenção do crânio; peitorais sobre o corpo; cabeça acompanhando a queda. Mughal é aberto; os testes de contenção do casco respeitam essa abertura.
+Regressões em `tests/equipment-fit.spec.ts`: 16 formatos do catálogo, bacinete inicial e Cruzado mantido em saves antigos × 2 cabeças × 2 portes; presença de anatomia real; contenção do crânio; peitorais sobre o corpo; cabeça acompanhando a queda. Não há exceções de contenção para os elmos removidos.
 
 O Grande Elmo de Ferro foi descartado por sua geometria incompleta e removido das opções iniciais, dos arquivos distribuídos e do pipeline de preparo. Saves que o tinham equipado voltam ao elmo inicial, preservando o progresso. O Imortal recebeu uma correção local nas têmporas e na nuca, reproduzível com `node scripts/ajustar-imortal.mjs`. A malha corrigida mantém a topologia e as texturas originais; 21 raios laterais/traseiros verificam se o metal cobre também a coifa, além da anatomia.
 
@@ -42,7 +44,7 @@ Os arquivos originais continuam intactos. A análise completa, incluindo nós, l
 - Alpha test revela o forro opaco entre os anéis, sem ordenar centenas de superfícies transparentes.
 - A camisa é ajustada no espaço dos ossos; a camalha mistura os pesos de tronco e cabeça. Ela não acompanha rigidamente apenas a cabeça.
 - Bacinete, bacinete de focinho e armete receberam ajustes de altura, profundidade e posição para cobrir o queixo. Nasal e elmo de crista deixam os olhos livres. As correções das formas se aplicam a todas as categorias do catálogo.
-- Mughal é uma opção cosmética adicional, com os mesmos atributos dos elmos iniciais. Grande Elmo de Ferro foi removido; quem o tinha equipado recebe o elmo inicial.
+- Bacinete de Ferro é o único elmo concedido aos novos personagens. Escudeiro, Mughal e Grande Elmo de Ferro foram removidos; quem os tinha equipado recebe o bacinete inicial. O Cruzado continua compatível com saves que já o possuíam.
 
 ## Carregamento e custo
 

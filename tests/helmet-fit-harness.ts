@@ -14,7 +14,7 @@ export async function conferir(id: string, face: CabecaId = 'masculino', altura=
   await Promise.all([carregarGlb(CABECAS[face].caminho), ...['humano','noxariel','crimson','salvador','vagabundo'].map(id=>carregarGlb(CORPOS[id].caminho)), ...(helmet.modelo.tipo==='glb'?[carregarGlb(helmet.modelo.caminho)]:[])]);
   const physics=new Physics(100), scene=new THREE.Scene();
   const knight=new Cavaleiro(physics,scene,{
-    corpo:'noxariel',cabeca:face,elmoDaLoja:id!=='elmo-capelo',elmoDeCorpo:helmet.elmoDeCorpo,proporcao:{altura,largura},
+    corpo:'noxariel',cabeca:face,elmoDaLoja:true,elmoDeCorpo:helmet.elmoDeCorpo,proporcao:{altura,largura},
     cavalo:item(EQUIPAMENTO_INICIAL.cavalo).modelo,lanca:item(EQUIPAMENTO_INICIAL.lanca).modelo,
     armadura:item('armadura-01-2').modelo,elmo:helmet.modelo,escudo:item(EQUIPAMENTO_INICIAL.escudo).modelo,heraldica:HERALDICA_JOGADOR,
   },'jogador',0,()=>2,3,.7);
