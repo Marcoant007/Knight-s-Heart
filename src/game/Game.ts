@@ -29,7 +29,7 @@ import { Save, SEM_RESULTADO, type ResultadoLiga } from '../systems/Save';
 import { Hud } from '../ui/Hud';
 import { AudioControls } from '../ui/AudioControls';
 import { Abertura, deveMostrarAbertura } from '../ui/Abertura';
-import { Telas, type PedidoPalco } from '../ui/Telas';
+import { Telas, type PedidoPalco, type PedidoPalcoDuelo } from '../ui/Telas';
 import { createSeededRandom } from '../utils/random';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Arena, BARREIRA } from '../world/Arena';
@@ -40,6 +40,11 @@ import { normalizarCodigo, SalaDuelo, type InicioDuelo } from '../net/SalaDuelo'
 /** Onde o cavaleiro da vitrine (vila, lojas, criação) fica. A arena some nesse modo. */
 const VITRINE = { x: 3.2, z: -49, rotY: 0.35 };
 const COMPRIMENTO_PISTA = 100;
+/**
+ * Sala do duelo: cada cavaleiro a `distancia` m do meio da pista; a câmera fica de lado,
+ * `lado` m para fora da faixa do jogador, na altura `altura`, olhando o meio (`olhar`).
+ */
+const PALCO_DUELO = { distancia: 5.6, lado: 9.5, altura: 3.6, olhar: 1.5, fov: 48 };
 
 const _foco = new THREE.Vector3();
 const _fotoPos = new THREE.Vector3();
@@ -79,6 +84,9 @@ export class Game {
   private cameraFoto: { offset: [number, number, number]; lado: 'jogador' | 'oponente' } | null = null;
   private readonly projetor: Projetor;
   private vitrine: { cavaleiro: Cavaleiro; chave: string } | null = null;
+  /** Os dois cavaleiros da sala do duelo (antes da justa). */
+  private palcoDuelo: { eu: Cavaleiro; rival: Cavaleiro; chave: string } | null = null;
+  private tempoPalcoDuelo = 0;
   /** Sombra do cavaleiro sobre a pintura (o chão da arena fica escondido no palco). */
   private readonly sombraPalco: THREE.Mesh;
   private emPalco = false;
@@ -144,6 +152,7 @@ export class Game {
       aoComprar: (id) => this.save.comprar(id, this.bus),
       aoEquipar: (id) => this.save.equipar(id, this.bus),
       palco: (p) => this.mostrarPalco(p),
+      palcoDuelo: (p) => this.mostrarPalcoDuelo(p),
       residencia: (dados) => this.mostrarResidencia(dados),
       focarTrofeu: (liga) => this.residencia?.select(liga),
       interfaceIlustrada: ativo => {
@@ -223,6 +232,7 @@ export class Game {
     this.loop.stop();
     this.justa?.dispose();
     this.vitrine?.cavaleiro.dispose();
+    this.mostrarPalcoDuelo(null);
     this.residencia?.dispose();
     this.arena.dispose();
     this.detritos.dispose();
@@ -294,8 +304,40 @@ export class Game {
     this.cameraRig.definirModo('menu');
   }
 
+  /**
+   * Sala do duelo: os dois cavaleiros parados na pista, frente a frente, cada um
+   * na sua faixa; a câmera de lado deixa o meu à esquerda e o do amigo à direita
+   * do painel. `null` tira os dois.
+   */
+  private mostrarPalcoDuelo(p: PedidoPalcoDuelo | null): void {
+    const chave = p ? JSON.stringify([p.eu.equipado, p.eu.personagem?.brasao, p.eu.personagem?.aparencia, p.rival.equipado, p.rival.personagem.brasao, p.rival.personagem.aparencia]) : '';
+    if (this.palcoDuelo?.chave === chave) return;
+    const tinha = !!this.palcoDuelo;
+    this.palcoDuelo?.eu.dispose();
+    this.palcoDuelo?.rival.dispose();
+    this.palcoDuelo = null;
+    if (!p) { if (tinha) this.cameraRig.cortar(); return; }
+    if (this.justa) {
+      // Revanche pela tela de resultado: a justa que acabou sai de cena.
+      this.justa.dispose();
+      this.justa = null;
+      this.detritos.limpar();
+      this.hud.mostrar(null, '', '');
+    }
+    const c = cfg();
+    const x = c.pista.afastamentoDaBarreira;
+    const passada = () => c.cavalo.passadaMetros;
+    const eu = new Cavaleiro(this.physics, this.scene, visualJogador(p.eu.equipado, p.eu.personagem), 'jogador', x, passada, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
+    const rival = new Cavaleiro(this.physics, this.scene, { ...visualJogador(p.rival.equipado, p.rival.personagem), interior: true }, 'oponente', -x, passada, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
+    eu.reiniciar(PALCO_DUELO.distancia);
+    rival.reiniciar(-PALCO_DUELO.distancia);
+    this.palcoDuelo = { eu, rival, chave };
+    this.cameraRig.cortar();
+  }
+
   private iniciar(modo: ModoJusta, impulso: Impulso, oponenteDuelo?: ConfigCavaleiro): void {
     this.mostrarPalco(null);
+    this.mostrarPalcoDuelo(null);
     this.justa?.dispose();
     this.detritos.limpar();
     this.hitstop = 0;
@@ -500,9 +542,13 @@ export class Game {
     const j = this.justa;
     if (j) j.atualizar(dtJogo, dtReal);
     this.vitrine?.cavaleiro.atualizar(dtReal);
+    this.palcoDuelo?.eu.atualizar(dtReal);
+    this.palcoDuelo?.rival.atualizar(dtReal);
     this.physics.step(dtJogo);
     if (j) j.aposFisica();
     this.vitrine?.cavaleiro.aposFisica();
+    this.palcoDuelo?.eu.aposFisica();
+    this.palcoDuelo?.rival.aposFisica();
     this.detritos.atualizar(dtJogo, dtReal);
 
     if (this.residencia) {
@@ -545,6 +591,17 @@ export class Game {
           this.hud.esconder();
         }
       }
+    } else if (this.palcoDuelo) {
+      // Câmera de lado, parada, com um balanço leve: eu à esquerda, o amigo à direita.
+      const p = PALCO_DUELO;
+      const x = cfg().pista.afastamentoDaBarreira + p.lado;
+      this.tempoPalcoDuelo += dtReal;
+      const balanco = Math.sin(this.tempoPalcoDuelo * 0.25) * 0.6;
+      this.camera.position.set(x, p.altura, balanco);
+      this.camera.lookAt(0, p.olhar, balanco * 0.3);
+      if (this.camera.fov !== p.fov) { this.camera.fov = p.fov; this.camera.updateProjectionMatrix(); }
+      this.arena.seguir(_foco.set(0, 0, 0));
+      this.audio.atualizar(dtReal, 0, false, { camera: this.camera });
     } else if (this.vitrine) {
       this.cameraRig.definirModo('palco');
       this.vitrine.cavaleiro.ragdoll.posicaoParte(this.cameraRig.enquadramento === 'cabeca' ? 'cabeca' : 'tronco', _foco);

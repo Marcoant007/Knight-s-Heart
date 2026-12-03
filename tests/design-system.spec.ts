@@ -35,7 +35,7 @@ for (const state of ['vitoria','derrota','campeao'] as const) {
     if(state==='campeao') await expect(page.locator('[data-palco-trofeu]')).toHaveAttribute('data-estado','pronto');
     await info.attach(state,{body:await page.screenshot(),contentType:'image/png'});
     if(state==='campeao') {
-      await page.getByRole('button',{name:'Voltar à vila',exact:true}).click();
+      await page.getByRole('button',{name:'Vila',exact:true}).click();
       await expect(page.locator('.vila-topo')).toBeVisible();
     }
     await page.getByRole('button',{name:state==='campeao'?'Voltar ao título':'Menu',exact:true}).click();

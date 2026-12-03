@@ -31,6 +31,12 @@ const ICONES: Record<string, string> = {
   peso: '<path d="M9 7a3 3 0 0 1 6 0h3l3 14H3L6 7h3zm2 0h2a1 1 0 0 0-2 0z"/>',
   /** Sela: carga do cavalo. */
   carga: '<path d="M3 10c3 0 4-3 9-3s6 3 9 3v3c-3 0-4 2-9 2s-6-2-9-2v-3z"/><path d="M11 15h2v6h-2z"/>',
+  /** Casinha: voltar à vila. */
+  vila: '<path d="M3 11.5 12 4l9 7.5V21h-6.5v-6h-5v6H3z"/><path d="M15 6V3h3v5.5" />',
+  /** Flâmula: a liga (lista de oponentes). */
+  liga: '<path d="M5 2h2v20H5z"/><path d="M7 3h13l-3.5 4.5L20 12H7z"/>',
+  /** Três linhas: menu principal. */
+  menu: '<path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
   /** Saco de moedas: bolsa de nobre. */
   bolsa: '<path d="M9 3h6l-2 3h-2L9 3z"/><path d="M8 7h8c3 3 5 6 5 9a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5c0-3 2-6 5-9z"/>',
 };

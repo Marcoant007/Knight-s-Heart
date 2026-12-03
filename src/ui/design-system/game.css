@@ -202,6 +202,18 @@
 .kh-ui button.duelo-trofeus { width:100%; font:inherit; text-align:left; cursor:pointer; transition:background .15s, box-shadow .15s; }
 .kh-ui button.duelo-trofeus:hover, .kh-ui button.duelo-trofeus:focus-visible { outline:none; background:#eac88c55; box-shadow:0 0 0 2px #b68b47; }
 .kh-ui .duelo-trofeus-ver { display:block; margin-top:2px; color:var(--kh-red); font-weight:700; }
+/* Atalhos quadrados (resultado, cerimônia): ícone em cima, nome embaixo, lado a lado. */
+.kh-ui .atalhos { display:flex; justify-content:center; gap:14px; margin-top:14px; }
+.kh-ui .atalho { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; width:96px; height:96px; padding:8px; border:1px solid #a9854c; border-radius:8px; background:linear-gradient(#fff6dc, #ecd6a4); color:var(--kh-ink); font:700 13px/1.15 var(--kh-heading); text-align:center; cursor:pointer; box-shadow:inset 0 0 0 1px #fff8, 0 2px 4px #5a3a1e33; transition:transform .12s, box-shadow .12s, background .12s; }
+.kh-ui .atalho .icone { width:32px; height:32px; color:#7a2a1e; }
+.kh-ui .atalho:hover, .kh-ui .atalho:focus-visible { outline:none; transform:translateY(-2px); background:linear-gradient(#fffaea, #f3dfb0); box-shadow:inset 0 0 0 1px #fff8, 0 0 0 2px #b68b47, 0 4px 8px #5a3a1e44; }
+.kh-ui .atalho:active { transform:translateY(0); }
+/* Placas com o nome de cada cavaleiro na sala do duelo (sob o cavaleiro de cada lado). */
+.kh-ui .duelo-placa { position:fixed; bottom:9vh; z-index:1; margin:0; padding:6px 14px; border:1px solid #b68b47; border-radius:4px; background:#2b1d12d9; color:#f6e7c4; font:700 18px/1.2 var(--kh-heading); text-align:center; box-shadow:0 3px 10px #0006; pointer-events:none; }
+.kh-ui .duelo-placa small { display:block; font:400 12px var(--kh-body); color:#d9c59b; }
+.kh-ui .duelo-placa.eu { left:max(2vw, calc(25vw - 260px)); }
+.kh-ui .duelo-placa.rival { right:max(2vw, calc(25vw - 260px)); }
+@media (max-width:900px) { .kh-ui .duelo-placa { display:none; } }
 /* Modal com a coleção do amigo (por cima da sala). */
 .kh-ui .duelo-modal { position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:16px; background:#1a120bb3; animation:kh-enter .2s ease-out both; }
 .kh-ui .duelo-modal-caixa { width:min(620px, 96vw); max-height:min(88vh, 760px); display:flex; flex-direction:column; cursor:default; }

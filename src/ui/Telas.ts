@@ -55,6 +55,12 @@ export type PedidoPalco = {
   enquadramento: Enquadramento;
 };
 
+/** Sala do duelo: o meu cavaleiro e o do amigo, frente a frente na pista. */
+export type PedidoPalcoDuelo = {
+  eu: { equipado: Record<Slot, string>; personagem: Personagem | null };
+  rival: { equipado: Record<Slot, string>; personagem: Personagem };
+};
+
 export type AcoesTelas = {
   ambienteAudio(scene: AudioScene): void;
   selecionar(): void;
@@ -67,6 +73,8 @@ export type AcoesTelas = {
   aoEquipar(id: string): void;
   /** Mostra o cavaleiro do jogador por cima da pintura (null = some e volta a arena). */
   palco(p: PedidoPalco | null): void;
+  /** Os dois cavaleiros na sala do duelo (null = tira). */
+  palcoDuelo(p: PedidoPalcoDuelo | null): void;
   residencia(dados: DadosSave | null): Promise<void>;
   /** Traz o troféu da estante para o centro da tela (-1 devolve à estante). */
   focarTrofeu?(liga: number): void;
@@ -81,6 +89,15 @@ export type AcoesTelas = {
 type AbaCriacao = 'nome' | 'brasao' | 'aparencia';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * Atalhos quadrados lado a lado (ícone + nome): Ver a liga, Vila, Menu…
+ * Não são `.botao`, então não viram a seta de "voltar" do design system.
+ */
+function atalhos(itens: { acao: string; rotulo: string; icone: string; i?: number }[]): string {
+  return `<nav class="atalhos">${itens.map((a) =>
+    `<button class="atalho" data-acao="${a.acao}"${a.i !== undefined ? ` data-i="${a.i}"` : ''}>${icone(a.icone)}<span>${a.rotulo}</span></button>`).join('')}</nav>`;
+}
 const base = import.meta.env.BASE_URL;
 const clonar = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -134,6 +151,8 @@ export class Telas {
   private naTelaDuelo = false;
   private impulsoDuelo: Impulso = 'nenhum';
   private provocacaoAtual: string | null = null;
+  /** Os dois cavaleiros da sala do duelo, para o próximo render(). */
+  private pedidoDuelo: PedidoPalcoDuelo | null = null;
   /** Modal com todos os troféus do amigo aberto na sala do duelo. */
   private trofeusRivalAberto = false;
   /** Fotos de troféus já tiradas (a sala do duelo redesenha sem piscar). */
@@ -631,7 +650,17 @@ export class Telas {
     if (sala.estado !== 'conectado' || !sala.rival) this.trofeusRivalAberto = false;
     const modal = this.trofeusRivalAberto && sala.rival ? this.modalTrofeusRival(sala.rival) : '';
     const rolagem = this.raiz.querySelector('.duelo-modal-lista')?.scrollTop ?? 0;
-    this.render(`<div class="painel duelo${jaAberta ? ' sem-entrada' : ''}">${html}</div>${modal}`, null, '', '', 'arena');
+    // Com o amigo na sala, os dois cavaleiros aparecem na pista (o meu à esquerda, o dele à direita).
+    let placas = '';
+    if (sala.estado === 'conectado' && sala.rival) {
+      this.pedidoDuelo = {
+        eu: { equipado: { ...this.save.dados.equipado }, personagem: this.save.dados.personagem },
+        rival: { equipado: sala.rival.equipado, personagem: sala.rival.personagem },
+      };
+      placas = `<p class="duelo-placa eu">${esc(perfil.personagem.nome)}<small>você</small></p>
+        <p class="duelo-placa rival">${esc(sala.rival.nome)}<small>seu amigo</small></p>`;
+    }
+    this.render(`${placas}<div class="painel duelo${jaAberta ? ' sem-entrada' : ''}">${html}</div>${modal}`, null, '', '', 'arena');
     this.naTelaDuelo = true;
     this.trofeusRivalAberto = modal !== ''; // render() fecha; só a sala do duelo reabre
     const lista = this.raiz.querySelector('.duelo-modal-lista');
@@ -1101,10 +1130,12 @@ export class Telas {
         ${r.treino ? '' : `<p class="placar-final">${r.pontos[0]} × ${r.pontos[1]}</p>${r.espolios ? this.espoliosHtml(r.espolios, r.moedas, r.itemGanho) : ''}<p class="resultado-liga">${esc(this.resumoLiga())}</p>`}
         <nav class="lista-botoes">
           ${r.treino ? '<button class="botao principal" data-acao="treino">Treinar de novo</button>' : botaoLiga}
-          ${r.treino ? '' : '<button class="botao" data-acao="liga">Ver a liga</button>'}
-          ${temPersonagem ? '<button class="botao" data-acao="vila">Voltar à vila</button>' : ''}
-          <button class="botao secundario" data-acao="menu">Menu</button>
         </nav>
+        ${atalhos([
+          ...(r.treino ? [] : [{ acao: 'liga', rotulo: 'Ver a liga', icone: 'liga' }]),
+          ...(temPersonagem ? [{ acao: 'vila', rotulo: 'Vila', icone: 'vila' }] : []),
+          { acao: 'menu', rotulo: 'Menu', icone: 'menu' },
+        ])}
       </div>`, null, '', '', r.treino ? 'treino' : 'arena');
   }
 
@@ -1130,9 +1161,11 @@ export class Telas {
         </section>` : ''}
         <nav class="lista-botoes">
           ${acabou ? '<button class="botao principal" data-acao="creditos">Ver os créditos</button>' : `<button class="botao principal" data-acao="liga">Próxima liga: ${esc(infoLiga(r.liga + 1).nome)}</button>`}
-          <button class="botao" data-acao="ver-salao" data-i="${r.liga}">Ver no Salão de Troféus</button>
-          <button class="botao" data-acao="vila">Voltar à vila</button>
         </nav>
+        ${atalhos([
+          { acao: 'ver-salao', rotulo: 'Salão de Troféus', icone: 'trofeu', i: r.liga },
+          { acao: 'vila', rotulo: 'Vila', icone: 'vila' },
+        ])}
       </div>`);
     const palco = this.raiz.querySelector<HTMLElement>('[data-palco-trofeu]');
     if (palco) void mostrarTrofeuGirando(palco, r.liga);
@@ -1322,6 +1355,9 @@ export class Telas {
     if (!palco) this.provando = {};
     this.definirFundo(fundo);
     this.acoes.palco(palco);
+    // Só a sala do duelo pede os dois cavaleiros; qualquer outra tela tira.
+    this.acoes.palcoDuelo(this.pedidoDuelo);
+    this.pedidoDuelo = null;
     this.acoes.interfaceIlustrada(fundo === 'menu' && !palco);
     this.raiz.hidden = false;
     this.raiz.className = classe;

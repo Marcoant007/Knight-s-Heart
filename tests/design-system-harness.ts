@@ -9,7 +9,7 @@ export function mostrarResultado(tipo: 'vitoria' | 'derrota' | 'campeao'): void 
   const telas = new Telas(document.getElementById('ui')!, new Save(), {
     ambienteAudio: () => {}, selecionar: () => {}, falarLojista: () => {}, pararFalaLojista: () => {},
     ouvirVozLojista: () => () => {}, jogarLiga: () => {}, treinar: () => {}, aoComprar: () => false,
-    aoEquipar: () => {}, palco: () => {}, residencia: async () => {}, aoMudarPersonagem: () => {}, sala: new SalaDuelo(),
+    aoEquipar: () => {}, palco: () => {}, palcoDuelo: () => {}, residencia: async () => {}, aoMudarPersonagem: () => {}, sala: new SalaDuelo(),
     interfaceIlustrada: ativo => canvas.classList.toggle('somente-ui', ativo),
   });
   telas.resultado({ vitoria:tipo!=='derrota', empate:false, moedas:tipo==='derrota'?10:150,
