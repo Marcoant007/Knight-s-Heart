@@ -14,7 +14,6 @@ const assets=[];
 for(const [file,dest,selecionar,centro] of [
   ['hauberk.glb','hauberk.glb',()=>true,[0,0,0]],
   ['mughal_late_medieval_helmet.glb','mughal-partes.glb',name=>['helmet_Final_0','chainmail_Final_0'].includes(name),[0,1.775016,0]],
-  ['medieval_great_helm__dark_fantasy_armor.glb','grande-elmo.glb',()=>true,[0,0,0]],
 ]){
   const source=`src/malha/${file}`,doc=await io.read(source),root=doc.getRoot();
   const scene=doc.createScene('componentes_medievais'),keep=new Set();let triangles=0;

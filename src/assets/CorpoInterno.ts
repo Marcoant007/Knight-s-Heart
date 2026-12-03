@@ -33,6 +33,8 @@ export function criarCabecaInterna(modelo?: THREE.Object3D, aberto = true, comGo
     ],24), materialCotaDeMalha(5));
     gola.position.set(0, -0.172, -0.014); grupo.add(gola);
   }
+  // A cabeça permanece sob qualquer elmo. O metal deve envolver a anatomia;
+  // esconder o rosto para disfarçar um encaixe ruim deixa o capacete vazio.
   const cranio = modelo?.clone(true) ?? peca('coifa_provisoria', new THREE.SphereGeometry(1, 20, 16), material('#39332c'));
   if (modelo) {
     cranio.name = 'cabeca_humana';
@@ -43,15 +45,28 @@ export function criarCabecaInterna(modelo?: THREE.Object3D, aberto = true, comGo
   }
   const ajuste = new THREE.Group();
   ajuste.name = 'ajuste_cavidade_elmo';
-  if (!aberto) {
-    ajuste.scale.set(0.91, 0.86, 0.83);
-    ajuste.position.y = -0.02;
-  } else if (modelo) {
+  if (modelo) {
     ajuste.scale.set(0.96, 0.92, 0.93);
     ajuste.position.y = -0.012;
   }
   ajuste.add(cranio);
   grupo.add(ajuste);
+  if (modelo && !aberto) {
+    // Coifa de armar sobre o cabelo, aberta no rosto. A anatomia real continua
+    // inteira por baixo, inclusive nos modelos que têm a nuca aberta.
+    const geo = new THREE.SphereGeometry(1, 24, 20);
+    geo.scale(.081, .113, .099); geo.translate(0, -.012, -.012);
+    const pos = geo.getAttribute('position'), idx = geo.index!, manter: number[] = [];
+    for (let i = 0; i < idx.count; i += 3) {
+      const tri = [idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)];
+      const y = tri.reduce((s, v) => s + pos.getY(v), 0) / 3;
+      const z = tri.reduce((s, v) => s + pos.getZ(v), 0) / 3;
+      if (z > .025 && y < .042 && y > -.105) continue;
+      manter.push(...tri);
+    }
+    geo.setIndex(manter);
+    grupo.add(peca('coifa_acolchoada', geo, material('#302c28')));
+  }
   return grupo;
 }
 

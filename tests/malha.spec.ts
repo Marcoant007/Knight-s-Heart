@@ -23,7 +23,7 @@ test('camalha mistura cabeça e tronco sem deformar os originais nem descartar o
 
 test('assets preparados preservam triângulos, procedência e integridade',()=>{
   const manifest=JSON.parse(fs.readFileSync('public/models/malha/manifest.json','utf8'));
-  expect(manifest.assets.map((a:{triangles:number})=>a.triangles)).toEqual([798,4688,196464]);
+  expect(manifest.assets.map((a:{triangles:number})=>a.triangles)).toEqual([798,4688]);
   for(const asset of manifest.assets){
     expect(asset.source.license).toContain('CC-BY-4.0');expect(asset.source.license).not.toMatch(/-NC|-ND/);
     expect(crypto.createHash('sha256').update(fs.readFileSync(`public/${asset.file}`)).digest('hex')).toBe(asset.sha256);

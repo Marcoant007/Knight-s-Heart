@@ -29,6 +29,8 @@ export type DefCorpo = {
   partes?: readonly ParteId[];
   pesosOriginais?: boolean;
   corteCabeca?: number;
+  /** Limite traseiro do recorte em relação ao eixo da cabeça (preserva capas nos corpos antigos). */
+  corteCabecaTras?: number;
   remover?: Array<[V3, V3]>;
   corte?: number;
   /**
@@ -42,6 +44,13 @@ export type DefCorpo = {
   /** Multiplica a cor base e o reflexo do ambiente (texturas muito escuras). */
   clarear: number;
   reflexo: number;
+  /** Força metálica (0 a 1) no lugar da do modelo: aço polido fica preto no ambiente fraco da justa. */
+  metal?: number;
+  /**
+   * Usa o PADRÃO de proporção (CorpoArticulado): membros esticados até o tamanho das
+   * cápsulas e tronco alargado até os ombros do esqueleto. `largura` engorda/afina tudo.
+   */
+  padrao?: { largura?: number };
 };
 
 export const CORPOS: Record<string, DefCorpo> = {
@@ -70,7 +79,63 @@ export const CORPOS: Record<string, DefCorpo> = {
       coxaD: { junta: [-0.15, 0, 0], fim: [-0.26, -0.42, 0.03] }, canelaD: { junta: [-0.26, -0.42, 0.03], fim: [-0.34, -0.87, 0.03] },
     },
   },
+  // Armaduras baixadas do Sketchfab (CC-BY), poses assadas com scripts/assar-pose.mjs e
+  // preparadas com `preparar-corpo.mjs --altura 1.9` (já em metros, pés em y = −0,95).
+  // ARNÊS LISO (SlagPerch 3D): placas de aço lisas e saia curta de malha.
+  arnesLiso: {
+    corteCabecaTras: -0.4,
+    caminho: 'models/cavaleiros/arnes_liso.glb', escala: 0.83, padrao: { largura: 0.88 }, corteCabeca: 0.62,
+    remover: [[[-0.3, 0.7, -0.5], [0.3, 1.1, -0.05]]], // sobra do penacho atrás da cabeça
+    candidatas: 'geral', elmoProprio: true, tingir: true, clarear: 2.2, reflexo: 2, metal: 0.4,
+    articulacoes: {
+      tronco: { junta: [0, 0.15, -0.035], fim: [0, 0.60, -0.035] }, cabeca: { junta: [0, 0.63, -0.04], fim: [0, 0.95, -0.04] },
+      bracoE: { junta: [0.2, 0.5, 0], fim: [0.35, 0.27, -0.02] }, antebracoE: { junta: [0.35, 0.27, -0.02], fim: [0.39, -0.07, 0.05] },
+      bracoD: { junta: [-0.2, 0.5, 0], fim: [-0.35, 0.27, -0.02] }, antebracoD: { junta: [-0.35, 0.27, -0.02], fim: [-0.39, -0.07, 0.05] },
+      coxaE: { junta: [0.1, -0.02, 0], fim: [0.12, -0.41, 0.01] }, canelaE: { junta: [0.12, -0.41, 0.01], fim: [0.13, -0.87, -0.02] },
+      coxaD: { junta: [-0.1, -0.02, 0], fim: [-0.12, -0.41, 0.01] }, canelaD: { junta: [-0.12, -0.41, 0.01], fim: [-0.13, -0.87, -0.02] },
+    },
+  },
+  // CAVALEIRO ESCULTURA (by__Rx): aço com filetes de bronze, pose em A.
+  escultura: {
+    corteCabecaTras: -0.4,
+    caminho: 'models/cavaleiros/cavaleiro_escultura.glb', escala: 0.85, padrao: {}, corteCabeca: 0.6,
+    candidatas: 'geral', elmoProprio: true, tingir: true, clarear: 2.2, reflexo: 2, metal: 0.4,
+    articulacoes: {
+      tronco: { junta: [0, 0.12, 0], fim: [0, 0.6, 0] }, cabeca: { junta: [0, 0.61, 0], fim: [0, 0.95, 0] },
+      bracoE: { junta: [0.24, 0.53, 0], fim: [0.43, 0.35, 0] }, antebracoE: { junta: [0.43, 0.35, 0], fim: [0.66, 0.08, 0.06] },
+      bracoD: { junta: [-0.24, 0.53, 0], fim: [-0.43, 0.35, 0] }, antebracoD: { junta: [-0.43, 0.35, 0], fim: [-0.66, 0.08, 0.06] },
+      coxaE: { junta: [0.12, -0.02, 0], fim: [0.13, -0.4, 0.02] }, canelaE: { junta: [0.13, -0.4, 0.02], fim: [0.16, -0.85, -0.03] },
+      coxaD: { junta: [-0.12, -0.02, 0], fim: [-0.13, -0.4, 0.02] }, canelaD: { junta: [-0.13, -0.4, 0.02], fim: [-0.16, -0.85, -0.03] },
+    },
+  },
+  // GUARDA DOURADO (DM-913): placas douradas, pose em T (a lança foi tirada no preparo).
+  guardaDourado: {
+    corteCabecaTras: -0.4,
+    caminho: 'models/cavaleiros/guarda_dourado.glb', normalizar: { escala: 1, y: 0, rotY: Math.PI }, escala: 0.77, padrao: {}, corteCabeca: 0.64,
+    candidatas: 'geral', elmoProprio: true, tingir: false, clarear: 1.9, reflexo: 2, metal: 0.4,
+    articulacoes: {
+      tronco: { junta: [0, -0.04, 0], fim: [0, 0.63, 0] }, cabeca: { junta: [0, 0.64, 0], fim: [0, 0.95, 0] },
+      bracoE: { junta: [0.17, 0.53, 0], fim: [0.43, 0.52, 0] }, antebracoE: { junta: [0.43, 0.52, 0], fim: [0.88, 0.52, 0] },
+      bracoD: { junta: [-0.17, 0.53, 0], fim: [-0.43, 0.52, 0] }, antebracoD: { junta: [-0.43, 0.52, 0], fim: [-0.88, 0.52, 0] },
+      coxaE: { junta: [0.1, -0.06, 0], fim: [0.1, -0.45, 0.02] }, canelaE: { junta: [0.1, -0.45, 0.02], fim: [0.1, -0.87, 0] },
+      coxaD: { junta: [-0.1, -0.06, 0], fim: [-0.1, -0.45, 0.02] }, canelaD: { junta: [-0.1, -0.45, 0.02], fim: [-0.1, -0.87, 0] },
+    },
+  },
+  // REI ANTIGO (Pedro B. Goulart): arnês negro com faixas de ouro, calção e botas.
+  reiAntigo: {
+    corteCabecaTras: -0.4,
+    caminho: 'models/cavaleiros/rei_antigo.glb', escala: 0.83, padrao: {}, corteCabeca: 0.62,
+    candidatas: 'geral', elmoProprio: true, tingir: false, clarear: 1, reflexo: 1,
+    articulacoes: {
+      tronco: { junta: [0, 0.12, -0.12], fim: [0, 0.62, -0.10] }, cabeca: { junta: [0, 0.63, -0.085], fim: [0, 0.95, -0.085] },
+      bracoE: { junta: [0.22, 0.52, -0.10], fim: [0.35, 0.25, -0.02] }, antebracoE: { junta: [0.35, 0.25, -0.02], fim: [0.39, -0.07, 0.18] },
+      bracoD: { junta: [-0.22, 0.52, -0.10], fim: [-0.35, 0.25, -0.02] }, antebracoD: { junta: [-0.35, 0.25, -0.02], fim: [-0.38, -0.05, 0.18] },
+      coxaE: { junta: [0.12, -0.02, -0.12], fim: [0.15, -0.45, -0.12] }, canelaE: { junta: [0.15, -0.45, -0.12], fim: [0.16, -0.87, -0.12] },
+      coxaD: { junta: [-0.12, -0.02, -0.12], fim: [-0.15, -0.45, -0.12] }, canelaD: { junta: [-0.15, -0.45, -0.12], fim: [-0.16, -0.87, -0.12] },
+    },
+  },
   humano: {
+    padrao: {},
     pesosOriginais: true,
     caminho: 'models/cavaleiros/corpo_humano.glb', escala: 0.9,
     candidatas: 'geral', elmoProprio: false, tingir: false, clarear: 1, reflexo: 0.5,

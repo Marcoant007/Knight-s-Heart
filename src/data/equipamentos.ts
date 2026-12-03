@@ -29,6 +29,13 @@ export type Stats = { ataque: number; defesa: number; velocidade: number; arranc
 
 export const STATS_ZERO: Stats = { ataque: 0, defesa: 0, velocidade: 0, arrancada: 0 };
 
+/**
+ * Régua dos elmos: o jogo mede o modelo ao carregar e o deixa com esta LARGURA (m, de
+ * orelha a orelha) e com a borda de baixo nesta altura (`base`, m em relação ao centro
+ * da cabeça; o pescoço fica em −0,13). `frente` empurra para a frente (+) ou para trás (−).
+ */
+export type EncaixeElmo = { largura: number; base: number; frente?: number; altura?: number; profundidade?: number };
+
 export type ModeloRef =
   | { tipo: 'placeholder'; cor: string; detalhe: string; variante: number; formaEscudo?: number; formaArmadura?: number; formaLanca?: number }
   | {
@@ -46,6 +53,8 @@ export type ModeloRef =
       tinta?: string;
       /** Abertura frontal: mantém uma cabeça coberta por tecido dentro do elmo. */
       aberto?: boolean;
+      /** Encaixe automático (régua dos elmos): ver `EncaixeElmo` em catalogo.ts. Substitui escala/posição. */
+      encaixe?: EncaixeElmo;
       /** Só lanças GLB: ajustes para o modelo virar lança de justa. */
       lanca?: AjusteLancaGlb;
     };
@@ -119,11 +128,10 @@ const INICIAIS: Item[] = [
   { id: 'lanca-freixo', slot: 'lanca', nome: 'Lança de Freixo', descricao: 'Madeira simples de treino.', preco: 0, ligaMinima: 0, peso: 4, stats: { ataque: 10, defesa: 0, velocidade: 0, arrancada: 0 }, modelo: ph('#c9a46a', '#6b4a2b', 0) },
   { id: 'armadura-gibao', slot: 'armadura', nome: 'Armadura de Origem', descricao: 'Aço negro com cruzes douradas.', preco: 0, ligaMinima: 0, peso: 6, stats: { ataque: 0, defesa: 6, velocidade: 0, arrancada: 0 }, modelo: ph('#8d8576', '#5c5346', 0) },
   // Os 3 elmos iniciais: escolhe-se um na criação.
-  { id: 'elmo-capelo', slot: 'elmo', nome: 'Elmo de Origem', descricao: 'Negro e dourado, máscara recortada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#3a3530', '#c9a227', 0) },
+  { id: 'elmo-capelo', slot: 'elmo', elmoDeCorpo: 'noxariel', nome: 'Elmo de Origem', descricao: 'Negro e dourado, máscara recortada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#3a3530', '#c9a227', 0) },
   { id: 'elmo-cruzado', slot: 'elmo', elmoDeCorpo: 'salvador', nome: 'Elmo de Cruzado', descricao: 'Fechado, com crista e proteção facial.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#9aa0a6', '#7c2f2f', 0) },
   { id: 'elmo-escudeiro', slot: 'elmo', elmoDeCorpo: 'vagabundo', nome: 'Elmo de Escudeiro', descricao: 'Simples, leve e honesto.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#7d7466', '#4a3b2a', 0) },
   { id: 'elmo-mughal', slot: 'elmo', nome: 'Elmo Mughal', descricao: 'Cúpula de aço, rosto aberto e camalha articulada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: { tipo:'glb', caminho:'models/malha/mughal-partes.glb', parte:'helmet_Final_0', escala:1, escalaXYZ:[1,.75,1.12], posicao:[0,.083,0], aberto:true } },
-  { id: 'elmo-grande-ferro', slot: 'elmo', nome: 'Grande Elmo de Ferro', descricao: 'Aço escurecido, viseira estreita e proteção fechada.', preco: 0, ligaMinima: 0, peso: 3, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: { tipo:'glb', caminho:'models/malha/grande-elmo.glb', escala:.14, escalaXYZ:[.85,1,1.4], posicao:[0,0,.015] } },
   { id: 'escudo-tabua', slot: 'escudo', nome: 'Escudo de Tábua', descricao: 'Madeira com reforço de couro.', preco: 0, ligaMinima: 0, peso: 4, stats: { ataque: 0, defesa: 2, velocidade: 0, arrancada: 0 }, modelo: ph('#8a6a45', '#e8e1d0', 0) },
 ];
 
@@ -254,7 +262,7 @@ export const REEMBOLSO_ITENS_ANTIGOS: Record<string, number> = {
 };
 
 /** Elmos que todo cavaleiro já tem; escolhe-se um na criação. */
-export const ELMOS_INICIAIS = ['elmo-capelo', 'elmo-cruzado', 'elmo-escudeiro', 'elmo-mughal', 'elmo-grande-ferro'];
+export const ELMOS_INICIAIS = ['elmo-capelo', 'elmo-cruzado', 'elmo-escudeiro', 'elmo-mughal'];
 
 export const ITEM_POR_ID = new Map(ITENS.map((item) => [item.id, item]));
 

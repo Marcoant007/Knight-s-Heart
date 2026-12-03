@@ -62,7 +62,8 @@ export function revestirCorpoHumano(mesh: THREE.SkinnedMesh, ragdoll: Ragdoll): 
       local.x *= folga; local.z *= folga;
       // The source is a clothed civilian: loose cuffs and trouser hems must fit
       // inside armor rather than protrude through the vambraces and greaves.
-      const raio = partes[osso].def.raio * (id === 'tronco' ? .82 : .80);
+      const ombros = id === 'tronco' ? THREE.MathUtils.smoothstep(local.y / ragdoll.proporcao.altura, .04, .20) : 0;
+      const raio = partes[osso].def.raio * (id === 'tronco' ? THREE.MathUtils.lerp(.82, 1.28, ombros) : .86);
       const profundidade = raio * (id === 'tronco' ? .78 : .92);
       const limite = Math.hypot(local.x / raio, local.z / profundidade);
       const ajuste = Math.pow(1 + Math.pow(limite, 8), -1 / 8);

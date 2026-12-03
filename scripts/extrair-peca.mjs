@@ -5,6 +5,8 @@
 //   node scripts/extrair-peca.mjs <entrada.glb> <saida.glb> --materiais "helmet|hair" [--textura 1024] [--simplificar 0.5]
 //   node scripts/extrair-peca.mjs <entrada.glb> <saida.glb> --nos "chest_low"
 //   --sem-centralizar mantém as coordenadas originais (útil para o corpo inteiro).
+//   --erro 0.01 deixa o simplificador mexer mais na forma (escaneamentos de milhões de triângulos).
+//   --altura 1 redimensiona para essa altura em metros (elmos da loja: 1 m).
 //
 // O pivô vai para o centro da caixa da peça. Escala/posição finais no
 // cavaleiro ficam na tabela de equipamentos (src/data/equipamentos.ts).
@@ -123,7 +125,9 @@ if (resto.includes('--limpar')) {
 const cena = root.listScenes()[0];
 const b = getBounds(cena);
 const centro = resto.includes('--sem-centralizar') ? [0, 0, 0] : b.min.map((v, i) => (v + b.max[i]) / 2);
-const pivo = doc.createNode('pivo').setTranslation(centro.map((v) => -v));
+// --altura 1: redimensiona a peça para essa altura (os elmos da loja vêm com 1 m).
+const escalaAltura = opt('altura') ? Number(opt('altura')) / (b.max[1] - b.min[1]) : 1;
+const pivo = doc.createNode('pivo').setTranslation(centro.map((v) => -v * escalaAltura)).setScale([escalaAltura, escalaAltura, escalaAltura]);
 for (const filho of cena.listChildren()) {
   cena.removeChild(filho);
   pivo.addChild(filho);
@@ -132,7 +136,7 @@ cena.addChild(pivo);
 await doc.transform(flatten(), join(), weld(), dedup());
 
 if (simplificar < 1) {
-  await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: simplificar, error: 0.001 }));
+  await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: simplificar, error: Number(opt('erro', '0.001')) }));
 }
 
 await doc.transform(

@@ -319,7 +319,7 @@ export class Save {
         renome: Number.isFinite(d.renome) ? Math.max(0, Math.min(cfg().renome.maximo, Math.round(d.renome!))) : 0,
         impulsos: lerImpulsos(d.impulsos),
       };
-      return { dados, migrado: reembolso > 0 };
+      return { dados, migrado: reembolso > 0 || possuiBruto.some(id => !ITEM_POR_ID.has(id)) };
     } catch {
       return { dados: novo(), migrado: false };
     }

@@ -5,13 +5,19 @@
 export type Credito = { obra: string; autor: string; licenca: string; link: string; uso: string };
 
 export const CREDITOS_ASSETS: Credito[] = [
+  // Elmos da Armaria baixados do Sketchfab (scripts/baixar-sketchfab.mjs).
+  { obra: '15th century Italian Sallet', autor: 'Pratas', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/15th-century-italian-sallet-1d9ad0c80a6945f1bdac705d51fdad11', uso: 'Celada Italiana da Armaria; texturas 1k WebP.' },
+  { obra: 'Gilded German Sallet', autor: 'Pratas', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/gilded-german-sallet-570d748ad2e747999d34a7ecbfe9f0f0', uso: 'Celada Dourada da Armaria; malha reduzida, texturas 1k WebP.' },
+  { obra: 'Visored Barbute Helmet', autor: 'D3', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/visored-barbute-helmet-5e3d0edb528e429e8f2e7b705423b0a9', uso: 'Barbuta de Viseira da Armaria; malha reduzida, texturas 1k WebP.' },
+  { obra: 'Savoy Helmet - Visored Close Helm', autor: 'The Oakeshott Institute', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/savoy-helmet-visored-close-helm-f1bcc72b25d04f2c9c5c4d4a82c29d86', uso: 'Elmo de Saboia da Armaria; malha reduzida, texturas 1k WebP.' },
+  { obra: 'Knight Helmet', autor: 'Auto_Potato', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/knight-helmet-67ab3ef6093b43df8633c45b6e85669c', uso: 'Elmo Fechado da Armaria; malha reduzida, texturas 1k WebP.' },
+  { obra: 'Medieval Jousting Helm', autor: 'JonasApessos', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/medieval-jousting-helm-a800eb049d5f4ccaa85649d23ccd117f', uso: 'Elmo de Justa da Armaria; texturas 1k WebP.' },
   { obra: 'Lance - Mythical Beasts Jousting Assets', autor: 'ikapoura', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/lance-mythical-beasts-jousting-assets-d9c840ba7ee34b2ba23ed5531d1fd069', uso: 'Lança de Torneio da Ferraria; a espiral é repintada com as cores de cada categoria.' },
   { obra: 'Lance/Joust Weapon', autor: 'Rio.Puntar', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/lancejoust-weapon-0ec7373fe51441b9b91f712d6924af6c', uso: 'Lança de Liça; só a versão low poly, repintada por categoria e com o cabo encurtado.' },
   { obra: 'Red -lance', autor: 'Okayest', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/red-lance-2ef6e7e090bb4510b033fd798ce98e63', uso: 'Lança do Arauto; só a lança (o escudo do arquivo foi descartado), simplificada e tingida por categoria.' },
   { obra: 'Lance', autor: 'fly4xy', licenca: 'CC-BY-4.0', link: 'https://sketchfab.com/3d-models/lance-6a078b667da44feaabeabfb0b7a23cc6', uso: 'Lança Lavrada; ganhou uma guarda de justa feita no código, tingida por categoria.' },
   { obra:'Hauberk', autor:'askei', licenca:'CC-BY-4.0', link:'https://sketchfab.com/3d-models/hauberk-8881e32f0595469fa12b18e28155cc78', uso:'Camisa sob as placas e mapas ORM da camalha. Topologia original de 798 triângulos, sem simplificação; ajuste de volume, recorte da cintura coberta e skinning para o ragdoll.' },
   { obra:'Mughal late medieval helmet', autor:'D3xix', licenca:'CC-BY-4.0', link:'https://sketchfab.com/3d-models/mughal-late-medieval-helmet-6c666a2ba10040d88a78993a44091447', uso:'Elmo adicional e contorno da camalha articulada; dois componentes extraídos. Um anel original de 200 triângulos foi usado para bake repetível de normal e cor/alpha (512px), compartilhado pela camisa e camalha. Sem milhares de anéis geométricos no jogo.' },
-  { obra:'Medieval Great Helm | Dark Fantasy Armor', autor:'UNREAL JOELAB', licenca:'CC-BY-4.0', link:'https://sketchfab.com/3d-models/medieval-great-helm-dark-fantasy-armor-df23f3646ef84dcabe1e6fb0141c6ad1', uso:'Grande Elmo de Ferro adicional; materiais, canais UV e geometria originais preservados, sem decimação; compressão meshopt e texturas WebP sem perdas.' },
   {
     obra: 'Armadura Milanesa',
     autor: 'Gerada com Tripo Studio na conta conectada do autor do jogo',
@@ -71,7 +77,7 @@ export const CREDITOS_ASSETS: Credito[] = [
     autor: 'tobiaszz',
     licenca: 'CC-BY-4.0',
     link: 'https://sketchfab.com/3d-models/talos-full-plate-armor-8a2db56028c14401ad36906b95abec2d',
-    uso: 'Armaduras da Armaria e corpo de oponentes da liga (peças presas às cápsulas do ragdoll) e Elmo de Crista; texturas reduzidas e comprimidas',
+    uso: 'Armaduras da Armaria e corpo de oponentes da liga (peças presas às cápsulas do ragdoll); texturas reduzidas e comprimidas',
   },
   {
     obra: 'Horse Rigged(Game Ready)',
@@ -130,7 +136,7 @@ export const CREDITOS_ASSETS: Credito[] = [
     uso: 'Cavaleiro do jogador (foice removida, posto na pose de montaria) e estátua "A Ceifadora Santa" na galeria dos campeões (malha reduzida)',
   },
   {
-    obra: 'Elmos da loja (15 formas: Capacete Nasal, Bacinete, Grande Elmo, Armete, Elmo Coroado, Elmo Imortal…)',
+    obra: 'Elmos da loja (10 formas: Capacete Nasal, Bacinete, Bacinete de Focinho, Armete, Elmo de Penacho, Elmo de Torneio, Elmo Alado, Elmo do Dragão, Elmo Real, Elmo Imortal)',
     autor: "Feitos para Knight's Heart: imagem de referência gerada com OpenAI (Codex), modelo 3D gerado com Tripo AI",
     licenca: 'Gerado com IA nas contas do autor do jogo (conferir os termos do plano Tripo antes de uso comercial)',
     link: 'https://www.tripo3d.ai',

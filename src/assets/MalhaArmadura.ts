@@ -41,7 +41,7 @@ export function vestirMalha(ragdoll: Ragdoll, camisa: THREE.Object3D, partes: TH
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
     const t=THREE.MathUtils.clamp((y+.292)/.214,0,1),w=THREE.MathUtils.smoothstep(t,.25,.88);
-    const abertura=THREE.MathUtils.lerp(1.65,1,t),porte=THREE.MathUtils.lerp(largura,1,w);
+    const abertura=THREE.MathUtils.lerp(1.05,1,t),porte=THREE.MathUtils.lerp(largura,1,w);
     pos.setXYZ(i,x*abertura*porte*altura,(2.08-SELA_LOCAL.y+y*.65-.02)*altura,z*abertura*porte*altura+.04*altura);
     // The source panel is an invisible guide under thousands of separate rings.
     // Reuse its contour with the hauberk's baked ring PBR atlas, instead of those ring meshes.

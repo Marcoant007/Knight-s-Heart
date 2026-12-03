@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as clonarComEsqueleto } from 'three/addons/utils/SkeletonUtils.js';
-import type { ModeloRef } from '../data/equipamentos';
+import type { EncaixeElmo, ModeloRef } from '../data/equipamentos';
 import type { Heraldica } from '../data/oponentes';
 import type { DefParte, Ragdoll } from '../entities/Ragdoll';
 import { CORPOS } from '../data/corpos';
@@ -146,8 +146,27 @@ function ajustado(modelo: THREE.Object3D, ref: Extract<ModeloRef, { tipo: 'glb' 
   if (ref.escalaXYZ) modelo.scale.multiply(new THREE.Vector3(...ref.escalaXYZ));
   if (ref.posicao) modelo.position.fromArray(ref.posicao);
   modelo.rotation.y = ref.rotY ?? 0;
+  if (ref.encaixe) encaixar(modelo, ref.encaixe);
   g.add(modelo);
   return g;
+}
+
+/** Régua dos elmos: mede o modelo (já girado) e o põe na largura e altura padrão. */
+function encaixar(modelo: THREE.Object3D, e: EncaixeElmo): void {
+  modelo.scale.setScalar(1);
+  modelo.position.set(0, 0, 0);
+  modelo.updateMatrixWorld(true);
+  const caixa = new THREE.Box3().setFromObject(modelo, true);
+  const tamanho = caixa.getSize(new THREE.Vector3());
+  const centro = caixa.getCenter(new THREE.Vector3());
+  const k = e.largura / Math.max(tamanho.x, 1e-6);
+  const ky = e.altura === undefined ? k : e.altura / Math.max(tamanho.y, 1e-6);
+  const kz = e.profundidade === undefined ? k : e.profundidade / Math.max(tamanho.z, 1e-6);
+  // Os limites já estão no referencial girado: a correção por eixo pertence ao
+  // contêiner, não aos eixos originais de um GLB que pode estar virado de lado.
+  const matriz = new THREE.Matrix4().makeScale(k, ky, kz).multiply(modelo.matrix);
+  matriz.setPosition(-centro.x * k, e.base - caixa.min.y * ky, -centro.z * kz + (e.frente ?? 0));
+  matriz.decompose(modelo.position, modelo.quaternion, modelo.scale);
 }
 
 export const Assets = {

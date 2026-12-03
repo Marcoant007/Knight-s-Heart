@@ -27,20 +27,6 @@
         "title": "Mughal late medieval helmet"
       },
       "processing": "Selected components only; world transforms baked; original UV channels and PBR maps retained at original resolution; lossless WebP and meshopt compression; no mesh simplification."
-    },
-    {
-      "file": "models/malha/grande-elmo.glb",
-      "bytes": 9205096,
-      "sha256": "dc2dc922e406e27c74b3c093fa82bf5bc76ad12a0a2b58eaf9514f28b49c30b0",
-      "triangles": 196464,
-      "source": {
-        "file": "src/malha/medieval_great_helm__dark_fantasy_armor.glb",
-        "author": "UNREAL JOELAB (https://sketchfab.com/Unreal_Joelab)",
-        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
-        "source": "https://sketchfab.com/3d-models/medieval-great-helm-dark-fantasy-armor-df23f3646ef84dcabe1e6fb0141c6ad1",
-        "title": "Medieval Great Helm | Dark Fantasy Armor"
-      },
-      "processing": "Selected components only; world transforms baked; original UV channels and PBR maps retained at original resolution; lossless WebP and meshopt compression; no mesh simplification."
     }
   ],
   "detailBake": {

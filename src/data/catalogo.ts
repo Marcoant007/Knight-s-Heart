@@ -14,7 +14,7 @@
  * Atributos e preços NÃO ficam aqui: vêm de `equipamentos` em
  * public/config/balanceamento.json.
  */
-import type { AjusteLancaGlb, ModeloRef, Slot, Stats } from './equipamentos';
+import type { AjusteLancaGlb, EncaixeElmo, ModeloRef, Slot, Stats } from './equipamentos';
 
 /** Quantos itens de cada slot cada categoria vende. */
 export const ITENS_POR_CATEGORIA: Record<Slot, number> = { elmo: 8, escudo: 8, lanca: 8, armadura: 8, cavalo: 3 };
@@ -61,7 +61,7 @@ export type Forma = {
    * Modelo 3D de verdade (opcional). Lanças GLB se ajustam sozinhas (eixo, ponta,
    * guarda e comprimento); correções em `lanca` (AjusteLancaGlb em equipamentos.ts).
    */
-  glb?: { caminho: string; escala?: number; escalaXYZ?: [number, number, number]; posicao?: [number, number, number]; rotY?: number; aberto?: boolean; lanca?: AjusteLancaGlb };
+  glb?: { caminho: string; encaixe?: EncaixeElmo; escala?: number; escalaXYZ?: [number, number, number]; posicao?: [number, number, number]; rotY?: number; aberto?: boolean; lanca?: AjusteLancaGlb };
 };
 
 /**
@@ -85,11 +85,21 @@ const ACO = '#a7adb3';
  */
 // Human head is ~16 cm wide; leave room for the lining, without enlarging the skull for decorations.
 const TAMANHO_ELMO = { comum: 0.28, grande: 0.26, aberto: 0.27, aba: 0.32, penacho: 0.51, torneio: 0.32, alado: 0.35, ornado: 0.37 } as const;
+/**
+ * RÉGUA DOS ELMOS (encaixe automático): largura de orelha a orelha e altura da borda de baixo.
+ * Os elmos que já encaixavam bem têm ~20 cm de largura e a borda ~15 cm abaixo do centro da cabeça.
+ * Mude aqui para ajustar todos de uma vez; um elmo pode pedir uma régua própria.
+ */
+const REGUA: Record<'fechado' | 'celada' | 'justa', EncaixeElmo> = {
+  fechado: { largura: 0.205, base: -0.155 },
+  celada: { largura: 0.205, base: -0.11, frente: -0.025 },
+  justa: { largura: 0.22, altura: 0.32, profundidade: 0.28, base: -0.19, frente: 0.015 },
+};
 
 export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
   elmo: [
     { nome: 'Capacete Nasal', descricao: 'Cúpula simples com proteção no nariz.', extra: { velocidade: 1 }, variante: 0, tom: '#8a8f94', glb: { caminho: 'models/elmos/capacete-nasal.glb', escala: TAMANHO_ELMO.aberto, escalaXYZ: [1,.85,1], rotY: -Math.PI / 2, posicao: [0, 0.055, 0], aberto: true } },
-    { nome: 'Chapéu de Ferro', descricao: 'Aba larga contra golpes de cima.', variante: 0, tom: '#6f7378', glb: { caminho: 'models/elmos/chapeu-de-ferro.glb', escala: TAMANHO_ELMO.aba, rotY: -Math.PI / 2, posicao: [0, 0.04, 0], aberto: true } },
+    { nome: 'Celada Italiana', descricao: 'Aço liso com fenda para os olhos e nuca comprida.', variante: 0, tom: '#6f7378', glb: { caminho: 'models/elmos/novos/celada-italiana.glb', encaixe: REGUA.celada, rotY: 0 } },
     {
       nome: 'Bacinete',
       descricao: 'Viseira pontuda, leve e firme.',
@@ -98,26 +108,19 @@ export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
       tom: ACO,
       glb: { caminho: 'models/elmos/bacinete.glb', escala: 0.30, escalaXYZ:[1.08,1.08,1], rotY: -Math.PI / 2, posicao: [0, 0, 0.018] },
     },
-    {
-      nome: 'Elmo de Crista',
-      descricao: 'Bronze polido e crina de cavalo.',
-      variante: 2,
-      extra: { ataque: 1 },
-      tom: '#8a7a55',
-      glb: { caminho: 'models/elmos/talos_elmo.glb', escala: 0.93, posicao: [0, 0.074, -0.025], aberto: true },
-    },
-    { nome: 'Elmo Fechado', descricao: 'Fechado por inteiro, fenda estreita.', extra: { defesa: 1, velocidade: -1 }, variante: 2, tom: '#9aa0a6', glb: { caminho: 'models/elmos/elmo-fechado.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
+    { nome: 'Barbuta de Viseira', descricao: 'Crânio pontudo e viseira que se ergue.', variante: 2, extra: { ataque: 1 }, tom: '#8a7a55', glb: { caminho: 'models/elmos/novos/barbuta-viseira.glb', encaixe: REGUA.fechado, rotY: 0 } },
+    { nome: 'Elmo de Saboia', descricao: 'Viseira em pala sobre um crânio redondo.', extra: { defesa: 1, velocidade: -1 }, variante: 2, tom: '#9aa0a6', glb: { caminho: 'models/elmos/novos/elmo-saboia.glb', encaixe: { largura: 0.22, altura: 0.29, profundidade: 0.265, base: -0.155, frente: 0.008 }, rotY: 0 } },
     { nome: 'Bacinete de Focinho', descricao: 'A viseira desvia a ponta da lança.', variante: 1, tom: '#b8bec4', glb: { caminho: 'models/elmos/bacinete-de-focinho.glb', escala: TAMANHO_ELMO.comum, escalaXYZ:[1.18,1.08,1.15], rotY: 0, posicao: [0, 0, 0.045] } },
-    { nome: 'Grande Elmo', descricao: 'Topo reto e paredes grossas.', extra: { defesa: 2, velocidade: -1 }, variante: 2, tom: '#8f9499', glb: { caminho: 'models/elmos/grande-elmo.glb', escala: TAMANHO_ELMO.grande, rotY: -Math.PI / 2, posicao: [0, 0.015, 0] } },
-    { nome: 'Elmo de Justa', descricao: 'Boca de sapo, crânio reforçado.', extra: { defesa: 1 }, variante: 2, tom: '#c3c8cd', glb: { caminho: 'models/elmos/elmo-de-justa.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
-    { nome: 'Armete', descricao: 'Justo à cabeça, viseira articulada.', extra: { velocidade: 1 }, variante: 1, tom: '#cfd4d9', glb: { caminho: 'models/elmos/armete.glb', escala: TAMANHO_ELMO.comum, escalaXYZ:[1.08,1.08,1], rotY: -Math.PI / 2, posicao: [0, 0.005, 0.018] } },
-    { nome: 'Elmo de Penacho', descricao: 'Pluma alta para ser visto de longe.', extra: { ataque: 1 }, variante: 2, tom: '#b0b6bc', glb: { caminho: 'models/elmos/elmo-de-penacho.glb', escala: TAMANHO_ELMO.penacho, rotY: -Math.PI / 2, posicao: [0, 0.10, 0] } },
-    { nome: 'Elmo de Torneio', descricao: 'Feito sob medida para a liça.', extra: { defesa: 1 }, variante: 2, tom: '#d0d4d8', glb: { caminho: 'models/elmos/elmo-de-torneio.glb', escala: TAMANHO_ELMO.torneio, rotY: -Math.PI / 2, posicao: [0, 0.005, 0] } },
-    { nome: 'Elmo Coroado', descricao: 'Aro de coroa em volta do topo.', extra: { ataque: 1 }, variante: 3, tom: '#d9d2bd', glb: { caminho: 'models/elmos/elmo-coroado.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
+    { nome: 'Elmo Fechado', descricao: 'Viseira de grade e crista canelada.', extra: { defesa: 2, velocidade: -1 }, variante: 2, tom: '#8f9499', glb: { caminho: 'models/elmos/novos/elmo-cavaleiro.glb', encaixe: REGUA.fechado, rotY: Math.PI / 2 } },
+    { nome: 'Elmo de Justa', descricao: 'Boca de sapo: só se vê o chão até erguer a cabeça.', extra: { defesa: 1 }, variante: 2, tom: '#c3c8cd', glb: { caminho: 'models/elmos/novos/elmo-justa-sapo.glb', encaixe: REGUA.justa, rotY: Math.PI } },
+    { nome: 'Armete', descricao: 'Justo à cabeça, viseira articulada.', extra: { velocidade: 1 }, variante: 1, tom: '#cfd4d9', glb: { caminho: 'models/elmos/armete.glb', escala: TAMANHO_ELMO.comum, escalaXYZ:[1.18,1.08,1.05], rotY: -Math.PI / 2, posicao: [0, 0.005, 0.01] } },
+    { nome: 'Elmo de Penacho', descricao: 'Pluma alta para ser visto de longe.', extra: { ataque: 1 }, variante: 2, tom: '#b0b6bc', glb: { caminho: 'models/elmos/elmo-de-penacho.glb', escala: TAMANHO_ELMO.penacho, escalaXYZ:[1.2,1,1], rotY: -Math.PI / 2, posicao: [0, 0.10, -0.025] } },
+    { nome: 'Elmo de Torneio', descricao: 'Feito sob medida para a liça.', extra: { defesa: 1 }, variante: 2, tom: '#d0d4d8', glb: { caminho: 'models/elmos/elmo-de-torneio.glb', escala: TAMANHO_ELMO.torneio, escalaXYZ:[1.12,1,1], rotY: -Math.PI / 2, posicao: [0, 0.005, -0.006] } },
+    { nome: 'Celada Dourada', descricao: 'Aço polido com orla e roseta de ouro.', extra: { ataque: 1 }, variante: 3, tom: '#d9d2bd', glb: { caminho: 'models/elmos/novos/celada-dourada.glb', encaixe: { ...REGUA.celada, frente: -0.04 }, rotY: 0 } },
     { nome: 'Elmo Alado', descricao: 'Asas de metal batido nas laterais.', extra: { velocidade: 2, defesa: -1 }, variante: 3, tom: '#dcdfe3', glb: { caminho: 'models/elmos/elmo-alado.glb', escala: TAMANHO_ELMO.alado, rotY: -Math.PI / 2, posicao: [0, 0.03, 0] } },
     { nome: 'Elmo do Dragão', descricao: 'Escamas lavradas na cúpula.', extra: { ataque: 2, defesa: -1 }, variante: 3, tom: '#6b5a4a', glb: { caminho: 'models/elmos/elmo-do-dragao.glb', escala: TAMANHO_ELMO.ornado, rotY: -Math.PI / 2, posicao: [0, 0.05, 0] } },
     { nome: 'Elmo Real', descricao: 'Digno de quem joga diante do rei.', extra: { defesa: 1, ataque: 1 }, variante: 3, tom: '#e2d6a8', glb: { caminho: 'models/elmos/elmo-real.glb', escala: TAMANHO_ELMO.ornado, rotY: -Math.PI / 2, posicao: [0, 0.05, 0] } },
-    { nome: 'Elmo Imortal', descricao: 'Dizem que nunca foi amassado.', extra: { defesa: 2 }, variante: 3, tom: '#3a3a44', glb: { caminho: 'models/elmos/elmo-imortal.glb', escala: TAMANHO_ELMO.comum, rotY: -Math.PI / 2, posicao: [0, 0.02, 0] } },
+    { nome: 'Elmo Imortal', descricao: 'Dizem que nunca foi amassado.', extra: { defesa: 2 }, variante: 3, tom: '#3a3a44', glb: { caminho: 'models/elmos/elmo-imortal-ajustado.glb', escala: TAMANHO_ELMO.comum, escalaXYZ:[1.2,1,1.05], rotY: -Math.PI / 2, posicao: [0, 0.02, -0.005] } },
   ],
   escudo: [
     { nome: 'Broquel', descricao: 'Pequeno e rápido de mover.', extra: { velocidade: 1, defesa: -1 }, variante: 0, tom: '#8a6a45' },
@@ -158,21 +161,21 @@ export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
     { nome: 'Lança Imortal', descricao: 'Obsidiana com veios de brasa; nunca se partiu.', extra: { ataque: 2 }, variante: 3, tom: '#17161c', mistura: 0.1, lanca: { material: 'imortal', guarda: 'disco', ponta: 'aguda' } },
   ],
   armadura: [
-    { nome: 'Peitoral de Ferro', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { velocidade: 1 }, variante: 0, tom: '#8d8576' },
+    { nome: 'Arnês de Aço', descricao: 'Placas lisas de aço, ombreiras arredondadas e saia de malha.', extra: { velocidade: 1 }, variante: 0, tom: '#8d8576' },
     { nome: 'Armadura Carmesim', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { velocidade: 1 }, variante: 0, tom: '#7a6650' },
-    { nome: 'Armadura da Cruz Negra', descricao: 'Armadura negra e dourada com cruzes em relevo.', variante: 1, tom: '#8f9499' },
+    { nome: 'Armadura Esculpida', descricao: 'Placas de aço com filetes de bronze e ombreiras articuladas.', variante: 1, tom: '#8f9499' },
     { nome: 'Armadura Carmesim Reforçada', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { defesa: 1, velocidade: -1 }, variante: 1, tom: '#7d8287' },
-    { nome: 'Peitoral da Guarda', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { defesa: 1 }, variante: 1, tom: '#9a8a6a' },
+    { nome: 'Arnês do Rei Antigo', descricao: 'Placas negras e douradas, peitoral nervurado e botas de couro.', extra: { defesa: 1 }, variante: 1, tom: '#9a8a6a' },
     { nome: 'Armadura da Cruz Dourada', descricao: 'Armadura negra e dourada com cruzes em relevo.', variante: 2, tom: '#a7adb3' },
     { nome: 'Armadura Carmesim de Campo', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { velocidade: 1 }, variante: 2, tom: '#6e4a2e' },
     { nome: 'Armadura Milanesa', descricao: 'Placas arredondadas, proteção completa e juntas de malha.', variante: 2, tom: '#b0b6bc' },
-    { nome: 'Peitoral de Placas', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { defesa: 1 }, variante: 2, tom: '#b8bec4' },
+    { nome: 'Peitoral de Placas', descricao: 'Placas lisas de aço, ombreiras arredondadas e saia de malha.', extra: { defesa: 1 }, variante: 2, tom: '#b8bec4' },
     { nome: 'Arnês Carmesim de Justa', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { defesa: 2, velocidade: -1 }, variante: 2, tom: '#c3c8cd' },
-    { nome: 'Peitoral Nervurado', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { ataque: 1 }, variante: 3, tom: '#d4d9de' },
+    { nome: 'Peitoral Nervurado', descricao: 'Placas de aço com filetes de bronze e ombreiras articuladas.', extra: { ataque: 1 }, variante: 3, tom: '#d4d9de' },
     { nome: 'Peitoral de Torneio', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { defesa: 3, velocidade: -2 }, variante: 3, tom: '#cfd4d9' },
-    { nome: 'Armadura Lavrada', descricao: 'Armadura negra e dourada com cruzes em relevo.', extra: { velocidade: 1 }, variante: 3, tom: '#dcdfe3' },
+    { nome: 'Armadura Lavrada', descricao: 'Placas de aço com filetes de bronze e ombreiras articuladas.', extra: { velocidade: 1 }, variante: 3, tom: '#dcdfe3' },
     { nome: 'Armadura Carmesim Real', descricao: 'Placas carmesim, gola alta e reforços nos ombros.', extra: { ataque: 1, defesa: 1 }, variante: 3, tom: '#e2d6a8' },
-    { nome: 'Armadura Negra do Bastião', descricao: 'Armadura negra e dourada com cruzes em relevo.', extra: { defesa: 3, velocidade: -2 }, variante: 3, tom: '#9aa0a6' },
+    { nome: 'Armadura Negra do Bastião', descricao: 'Placas negras e douradas, peitoral nervurado e botas de couro.', extra: { defesa: 3, velocidade: -2 }, variante: 3, tom: '#9aa0a6' },
     { nome: 'Armadura Imortal', descricao: 'Armadura negra e dourada com cruzes em relevo.', extra: { defesa: 2, ataque: 1 }, variante: 3, tom: '#2a2a33' },
   ],
 };

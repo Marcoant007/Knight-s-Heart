@@ -258,6 +258,20 @@ test.describe('regras da justa (sem navegador)', () => {
     expect(new Save(armazenamento).dados.moedas).toBe(100 + 260 + 900);
   });
 
+  test('elmo descartado sai do save e volta ao elmo inicial preservando o progresso', () => {
+    const dados = new Map<string, string>();
+    const armazenamento = { getItem: (k: string) => dados.get(k) ?? null, setItem: (k: string, v: string) => void dados.set(k, v) } as unknown as Storage;
+    dados.set('justa-de-ferro/save-v1', JSON.stringify({ versao: 3, moedas: 12345, possui: [...Object.values(EQUIPAMENTO_INICIAL), 'elmo-grande-ferro'], equipado: { ...EQUIPAMENTO_INICIAL, elmo: 'elmo-grande-ferro' }, liga: 12, posicao: 3, vitorias: 7, derrotas: 2 }));
+    const save = new Save(armazenamento);
+    expect(ITENS.some(i => i.id === 'elmo-grande-ferro')).toBe(false);
+    expect(save.dados.equipado.elmo).toBe(EQUIPAMENTO_INICIAL.elmo);
+    expect(save.dados.possui).not.toContain('elmo-grande-ferro');
+    expect([save.dados.moedas, save.dados.liga, save.dados.posicao, save.dados.vitorias, save.dados.derrotas]).toEqual([12345, 12, 3, 7, 2]);
+    const salvo = JSON.parse(dados.get('justa-de-ferro/save-v1')!);
+    expect(salvo.equipado.elmo).toBe(EQUIPAMENTO_INICIAL.elmo);
+    expect(salvo.possui).not.toContain('elmo-grande-ferro');
+  });
+
   test('cavalo: Corredor arranca mais, Destrier é mais veloz e leva mais peso; peso demais tira arrancada', () => {
     const [corredor, corcel, destrier] = ['cavalo-01-1', 'cavalo-01-2', 'cavalo-01-3'].map(item);
     expect(corredor.perfil).toBe('corredor');

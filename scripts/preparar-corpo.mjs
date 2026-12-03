@@ -3,6 +3,8 @@
 // Mantém as coordenadas originais (as medidas das articulações ficam em src/data/corpos.ts).
 // Uso: node --max-old-space-size=8000 scripts/preparar-corpo.mjs <bruto.glb> <saida.glb> [--tris 25000] [--remover-nos "regex"] [--erro 0.02] [--permissivo]
 // --permissivo: deixa colapsar arestas nas costuras de UV (para malhas com muitas ilhas de textura).
+// --centralizar: põe o centro do modelo em x=z=0 e os pés em y=0 (pacotes com vários modelos lado a lado).
+// --altura 1.9: além de centralizar, redimensiona para essa altura em metros, com os pés em y = −altura/2.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { compactPrimitive, dedup, flatten, getBounds, join, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
@@ -30,6 +32,18 @@ const contar = () => root.listMeshes().reduce((s, m) => s + m.listPrimitives().r
 
 if (reNos) for (const no of root.listNodes()) if (no.getMesh() && reNos.test(no.getName())) no.setMesh(null);
 await doc.transform(flatten(), join({ keepNamed: false }), weld(), dedup(), prune());
+const alturaAlvo = opt('altura') ? Number(opt('altura')) : null;
+if (resto.includes('--centralizar') || alturaAlvo) {
+  const c = getBounds(root.listScenes()[0]);
+  const d = [-(c.min[0] + c.max[0]) / 2, -c.min[1], -(c.min[2] + c.max[2]) / 2];
+  const s = alturaAlvo ? alturaAlvo / (c.max[1] - c.min[1]) : 1;
+  const pe = alturaAlvo ? -alturaAlvo / 2 : 0;
+  for (const no of root.listNodes()) if (no.getMesh() && !no.getParentNode()) {
+    const t = no.getTranslation(), e = no.getScale();
+    no.setTranslation([s * (t[0] + d[0]), s * (t[1] + d[1]) + pe, s * (t[2] + d[2])]);
+    no.setScale([e[0] * s, e[1] * s, e[2] * s]);
+  }
+}
 const antes = contar();
 if (antes > alvo && resto.includes('--permissivo')) {
   for (const malha of root.listMeshes()) for (const prim of malha.listPrimitives()) {

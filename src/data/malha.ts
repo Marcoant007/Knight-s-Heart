@@ -3,7 +3,6 @@ import type { DefCorpo } from './corpos';
 export const MALHA = {
   camisa: 'models/malha/hauberk.glb',
   partes: 'models/malha/mughal-partes.glb',
-  grandeElmo: 'models/malha/grande-elmo.glb',
 };
 
 /** Measured on the supplied, unrigged hauberk; sleeves are bound to the existing ragdoll. */

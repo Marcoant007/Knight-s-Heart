@@ -43,9 +43,10 @@ export function vestirCorpo(
   const defs = TODAS.map((id) => ragdoll.partes.get(id)!.def);
   const indice = new Map(TODAS.map((id, i) => [id, i]));
   const ossos = TODAS.map((id) => ragdoll.partes.get(id)!.visual) as unknown as THREE.Bone[];
+  const fatores = def.padrao ? fatoresDoPadrao(def, defs, s) : null;
   const esqueleto = new THREE.Skeleton(
     ossos,
-    defs.map((p) => inversaDoOsso(p, def, s)),
+    defs.map((p) => inversaDoOsso(p, def, s, fatores?.get(p.id))),
   );
 
   const segmentos = new Map(
@@ -74,6 +75,7 @@ export function vestirCorpo(
     const mat = (fonte.material as THREE.MeshStandardMaterial).clone();
     mat.color.copy(tinta).multiplyScalar(def.clarear);
     mat.envMapIntensity = def.reflexo;
+    if (def.metal !== undefined) mat.metalness = def.metal;
     const geo = fonte.geometry.clone();
     geo.applyMatrix4(fonte.matrixWorld);
     geo.applyMatrix4(normalizar);
@@ -138,7 +140,7 @@ export function vestirCorpo(
       // vértice da cabeça = descartado (distância infinita) quando o elmo é trocado
       const ehCabeca = p1 === 'cabeca';
       const cortarCabeca = def.corteCabeca !== undefined
-        ? v.y >= def.corteCabeca * s && Math.abs(v.x - pescoco.x) < 0.18 * s && v.z > pescoco.z - 0.12 * s
+        ? v.y >= def.corteCabeca * s && Math.abs(v.x - pescoco.x) < 0.18 * s && v.z > pescoco.z + (def.corteCabecaTras ?? -0.12) * s
         : ehCabeca;
       distancia[i] = cabeca === 'tirar' && cortarCabeca ? Infinity : d1;
       if (largura !== 1 && p1 !== 'cabeca') {
@@ -194,7 +196,41 @@ function filtrarTriangulos(geo: THREE.BufferGeometry, caixas: THREE.Box3[], cort
  * gira o membro em torno da própria articulação até a direção da cápsula,
  * encaixa a articulação na junta da cápsula e expressa no referencial dela.
  */
-function inversaDoOsso(p: DefParte, def: DefCorpo, escala: number): THREE.Matrix4 {
+/** Quanto cada parte estica: ao longo do osso (`comprimento`) e para os lados (`x`, `z`). */
+type Fator = { comprimento: number; x: number; z: number };
+const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+/**
+ * O PADRÃO de proporção: qualquer corpo baixado fica do tamanho do esqueleto do jogo.
+ * Cada membro estica até o comprimento da própria cápsula (joelho e cotovelo caem na
+ * junta certa) e o tronco alarga até a distância entre os ombros das cápsulas
+ * (os braços não ficam soltos do peito). Membros engrossam junto com o tronco.
+ */
+function fatoresDoPadrao(def: DefCorpo, defs: DefParte[], escala: number): Map<ParteId, Fator> {
+  const cap = new Map(defs.map((p) => [p.id, p]));
+  const a = def.articulacoes;
+  const ombrosModelo = Math.abs(a.bracoE.junta[0] - a.bracoD.junta[0]) * escala;
+  const ombrosCapsula = Math.abs(cap.get('bracoE')!.junta[0] - cap.get('bracoD')!.junta[0]);
+  const largura = limitar(ombrosCapsula / ombrosModelo, 0.85, 1.4) * (def.padrao!.largura ?? 1);
+  const membros = 1 + (largura - 1) * 0.6;
+  const fatores = new Map<ParteId, Fator>();
+  for (const p of defs) {
+    // A cabeça tem sua própria anatomia e encaixe. Alongar o crânio pelo
+    // comprimento "pescoço–topo" de cada armadura produz cabeças gigantes.
+    if (p.id === 'cabeca') continue;
+    const art = a[p.id];
+    if (!p.fim || !art.fim) continue;
+    const lenModelo = new THREE.Vector3().fromArray(art.fim).sub(new THREE.Vector3().fromArray(art.junta)).length() * escala;
+    const lenCapsula = new THREE.Vector3().fromArray(p.fim).sub(new THREE.Vector3().fromArray(p.junta)).length();
+    const comprimento = limitar(lenCapsula / lenModelo, 0.75, 1.6);
+    fatores.set(p.id, p.id === 'tronco'
+      ? { comprimento, x: largura, z: Math.sqrt(largura) }
+      : { comprimento, x: membros, z: membros });
+  }
+  return fatores;
+}
+
+function inversaDoOsso(p: DefParte, def: DefCorpo, escala: number, fator?: Fator): THREE.Matrix4 {
   const art = def.articulacoes[p.id];
   const jModelo = new THREE.Vector3().fromArray(art.junta).multiplyScalar(escala);
   const jCapsula = new THREE.Vector3().fromArray(p.junta);
@@ -212,6 +248,14 @@ function inversaDoOsso(p: DefParte, def: DefCorpo, escala: number): THREE.Matrix
     centro = new THREE.Vector3().fromArray(p.centro!);
   }
   const m = new THREE.Matrix4().makeTranslation(-jModelo.x, -jModelo.y, -jModelo.z);
+  if (fator && art.fim) {
+    // estica no referencial do osso: eixo do osso = Y, depois volta (sem torcer o membro)
+    const dirModelo = new THREE.Vector3().fromArray(art.fim).multiplyScalar(escala).sub(jModelo).normalize();
+    const paraY = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(dirModelo, Y));
+    m.premultiply(paraY);
+    m.premultiply(new THREE.Matrix4().makeScale(fator.x, fator.comprimento, fator.z));
+    m.premultiply(paraY.clone().invert());
+  }
   m.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(qDobra));
   const desloc = jCapsula.clone().sub(centro);
   m.premultiply(new THREE.Matrix4().makeTranslation(desloc.x, desloc.y, desloc.z));

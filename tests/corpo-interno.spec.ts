@@ -81,7 +81,7 @@ test('cabeça fica contida nos elmos fechados e cresce junto com a altura', () =
       const box = new THREE.Box3().setFromObject(copia);
       expect(box.max.x).toBeLessThan(0.09 * altura);
       expect(box.max.z).toBeLessThan(0.095 * altura);
-      expect(box.max.y).toBeLessThan(0.09 * altura);
+      expect(box.max.y).toBeLessThan(0.105 * altura);
       limites.push(box.getSize(new THREE.Vector3()));
     } finally { modelo.dispose(); }
   }
