@@ -177,7 +177,11 @@ function itemDoCatalogo(base: Omit<Item, 'stats' | 'preco' | 'peso' | 'carga'>, 
     },
     get preco(): number {
       const c = cfg();
-      const vitoria = c.economia.moedasVitoria * (1 + c.economia.multiplicadorPorLiga * base.ligaMinima);
+      // O preço sobe a cada liga no mesmo ritmo do prêmio de campeão (precoAcompanhaPremio = 1):
+      // com 3000 + 2000 por liga, um item da liga 10 custa 7× o da liga 1, como o prêmio.
+      const e = c.economia;
+      const porLiga = (e.premioCampeaoPorLiga / Math.max(1, e.premioCampeao)) * c.equipamentos.precoAcompanhaPremio;
+      const vitoria = e.moedasVitoria * (1 + porLiga * base.ligaMinima);
       // Dentro da categoria, o 1º item custa precoItemMaisBarato do preço cheio; o último, 100%.
       const fracao = porCat > 1 ? k / (porCat - 1) : 1;
       const escala = c.equipamentos.precoItemMaisBarato + (1 - c.equipamentos.precoItemMaisBarato) * fracao;

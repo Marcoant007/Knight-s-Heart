@@ -90,6 +90,7 @@ export const BALANCEAMENTO_PADRAO = {
     multiplicadorPorLiga: 0.08,
     multiplicadorPorOponente: 0.04,
     premioCampeao: 3000,
+    premioCampeaoPorLiga: 2000,
     moedasIniciais: 600,
   },
   ligas: {
@@ -123,6 +124,7 @@ export const BALANCEAMENTO_PADRAO = {
     precoLanca: 24,
     precoCavalo: 36,
     precoItemMaisBarato: 0.7,
+    precoAcompanhaPremio: 1,
     pesoBaseArmadura: 6,
     pesoBaseElmo: 3,
     pesoBaseEscudo: 4,

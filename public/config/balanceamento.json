@@ -96,7 +96,7 @@
   },
 
   "economia": {
-    "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o prêmio por vencer o campeão de uma liga pela primeira vez: o valor exato na 1ª liga, e cada liga seguinte soma multiplicadorPorLiga (com 3000 e 0,08: liga 1 = 3.000, liga 10 = 5.160, liga 40 = 12.360, liga 80 = 21.960).",
+    "_ajuda": "Moedas ganhas. multiplicadorPorLiga aumenta o prêmio a cada liga (0,08 = +8% por liga; na liga 80 o prêmio é ~7x). multiplicadorPorOponente aumenta a cada oponente dentro da liga. premioCampeao é o prêmio por vencer o campeão de uma liga pela primeira vez, na 1ª liga; premioCampeaoPorLiga é quanto ele sobe a cada liga seguinte (com 3000 e 2000: liga 1 = 3.000, liga 2 = 5.000, liga 3 = 7.000, liga 10 = 21.000, liga 80 = 161.000).",
     "moedasVitoria": 70,
     "moedasDerrota": 10,
     "moedasPorPonto": 5,
@@ -104,6 +104,7 @@
     "multiplicadorPorLiga": 0.08,
     "multiplicadorPorOponente": 0.04,
     "premioCampeao": 3000,
+    "premioCampeaoPorLiga": 2000,
     "moedasIniciais": 600
   },
 
@@ -123,7 +124,7 @@
   },
 
   "equipamentos": {
-    "_ajuda": "Itens da loja: cada categoria de liga vende 8 elmos, 8 escudos, 8 lanças, 8 armaduras e 3 cavalos. O atributo de cada tipo sobe do valor Inicial (1º item da Liga do Escudeiro) até o Final (último item da Liga das Lendas): lança = ataque, cavalo = velocidade, armadura/elmo/escudo = defesa. curvaStats igual à das ligas faz os itens acompanharem a força dos oponentes. Preço = precoX × moedasVitoria × multiplicador da liga em que o item é liberado (ou seja: mais ou menos quantas vitórias ele custa). Dentro de uma categoria o 1º item custa precoItemMaisBarato (0,7 = 70%) do preço cheio e o último custa 100%. PESO: armadura, elmo, escudo e lança têm peso = pesoBaseX − (leveza da forma × pesoPorPontoDeLeveza), mínimo 1. Cada ponto de peso acima da base dá +bonusPorPeso (4%) no atributo principal: pesado = mais forte, porém tira arrancada (armadura/elmo/escudo) ou deixa a mira lenta (lança). Os 3 cavalos de cada categoria são Corredor, Corcel e Destrier; cargaX é quanto peso cada um leva sem perder arrancada. Formas, nomes e cores ficam em src/data/catalogo.ts.",
+    "_ajuda": "Itens da loja: cada categoria de liga vende 8 elmos, 8 escudos, 8 lanças, 8 armaduras e 3 cavalos. O atributo de cada tipo sobe do valor Inicial (1º item da Liga do Escudeiro) até o Final (último item da Liga das Lendas): lança = ataque, cavalo = velocidade, armadura/elmo/escudo = defesa. curvaStats igual à das ligas faz os itens acompanharem a força dos oponentes. Preço = precoX × moedasVitoria × quanto o prêmio de campeão cresceu até a liga em que o item é liberado. precoAcompanhaPremio = 1: a loja sobe no mesmo ritmo do prêmio (item da liga 2 custa 5/3 do da liga 1, como o prêmio 5.000/3.000); 0,5 = sobe na metade do ritmo; 0 = não sobe. Dentro de uma categoria o 1º item custa precoItemMaisBarato (0,7 = 70%) do preço cheio e o último custa 100%. PESO: armadura, elmo, escudo e lança têm peso = pesoBaseX − (leveza da forma × pesoPorPontoDeLeveza), mínimo 1. Cada ponto de peso acima da base dá +bonusPorPeso (4%) no atributo principal: pesado = mais forte, porém tira arrancada (armadura/elmo/escudo) ou deixa a mira lenta (lança). Os 3 cavalos de cada categoria são Corredor, Corcel e Destrier; cargaX é quanto peso cada um leva sem perder arrancada. Formas, nomes e cores ficam em src/data/catalogo.ts.",
     "lancaInicial": 12,
     "lancaFinal": 56,
     "cavaloInicial": 12,
@@ -141,6 +142,7 @@
     "precoLanca": 24,
     "precoCavalo": 36,
     "precoItemMaisBarato": 0.7,
+    "precoAcompanhaPremio": 1,
     "pesoBaseArmadura": 6,
     "pesoBaseElmo": 3,
     "pesoBaseEscudo": 4,

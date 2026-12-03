@@ -235,8 +235,8 @@ export function moedasDaPartida(c: Balanceamento, r: ResultadoPartida, liga: num
 
 /** Bônus por vencer o campeão de uma liga pela primeira vez. */
 export function premioDeCampeao(c: Balanceamento, liga: number): number {
-  // premioCampeao é o valor exato da 1ª liga; cada liga seguinte soma multiplicadorPorLiga.
-  return Math.round(c.economia.premioCampeao * (1 + c.economia.multiplicadorPorLiga * liga));
+  // premioCampeao é o valor da 1ª liga; cada liga seguinte soma premioCampeaoPorLiga (3k, 5k, 7k…).
+  return Math.round(c.economia.premioCampeao + c.economia.premioCampeaoPorLiga * liga);
 }
 
 // ------------------------------------------------------------------ renome e espólios
