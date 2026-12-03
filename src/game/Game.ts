@@ -35,6 +35,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Arena, BARREIRA } from '../world/Arena';
 import { Justa, type ConfigCavaleiro, type ModoJusta, type Projetor } from './Justa';
 import type { Impulso } from './rules';
+import { normalizarCodigo, SalaDuelo, type InicioDuelo } from '../net/SalaDuelo';
 
 /** Onde o cavaleiro da vitrine (vila, lojas, criação) fica. A arena some nesse modo. */
 const VITRINE = { x: 3.2, z: -49, rotY: 0.35 };
@@ -85,6 +86,10 @@ export class Game {
   private residencia: ResidenceEnvironment | null = null;
   private chaveResidencia = '';
   private interfaceIlustrada = false;
+  /** Duelo com um amigo pela rede (sala, conexão e a justa em andamento). */
+  private readonly sala = new SalaDuelo();
+  /** Duelo em andamento: aposta ainda na mesa, saldo da última justa e as mensagens de vitória. */
+  private duelo = { aposta: 0, ultimaAposta: 0, saldo: 0, provocacao: '', provocacaoRival: '' };
 
   /** Carrega config e física antes de montar o jogo. */
   static async criar(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<Game> {
@@ -151,7 +156,27 @@ export class Game {
       falarLojista: (request) => this.bus.emit('merchant_speech', request),
       pararFalaLojista: () => this.bus.emit('merchant_stop', {}),
       ouvirVozLojista: (handler) => this.bus.on('merchant_voice', handler),
+      sala: this.sala,
     });
+    this.sala.aoComecar = (inicio) => void this.iniciarDuelo(inicio);
+    this.sala.minhasMoedas = () => this.save.dados.moedas;
+    this.sala.aoPerder = (motivo, desistiu) => {
+      const aposta = this.duelo.aposta;
+      this.duelo.aposta = 0;
+      if (aposta > 0) {
+        // Ele largou a justa: eu levo a aposta. A conexão caiu: cada um recebe a sua de volta.
+        this.save.ajustarMoedas(desistiu ? aposta * 2 : aposta);
+        motivo += desistiu ? ` Você levou as ${aposta} moedas da aposta.` : ' Sua aposta foi devolvida.';
+      }
+      if (this.justa?.modo.tipo !== 'duelo') {
+        if (aposta > 0) this.telas.avisar(motivo);
+        return;
+      }
+      // O amigo caiu no meio da justa: encerra sem resultado e volta à sala.
+      this.encerrarJusta();
+      this.telas.duelo();
+      this.telas.avisar(motivo);
+    };
     this.debug = new DebugTools({
       derrubarJogador: () => this.justa?.forcarDerrubada('jogador'),
       derrubarOponente: () => this.justa?.forcarDerrubada('oponente'),
@@ -184,6 +209,9 @@ export class Game {
     // Cinematic opening: only on the first visit of the browser session.
     if (deveMostrarAbertura()) this.abertura = new Abertura(this.audio);
     this.instalarGanchosDeTeste();
+    // Convite de duelo (link "?duelo=CÓDIGO"): entra direto na sala do amigo.
+    const convite = normalizarCodigo(new URLSearchParams(location.search).get('duelo') ?? '');
+    if (convite.length === 5) this.telas.duelo(convite);
   }
 
   start(): void {
@@ -200,6 +228,7 @@ export class Game {
     this.detritos.dispose();
     this.audio.dispose();
     this.audioControls.dispose();
+    this.sala.sair(false);
     this.abertura?.dispose();
     this.telas.dispose();
     this.input.dispose();
@@ -234,7 +263,38 @@ export class Game {
     if (token === this.transicao) this.iniciar({ tipo: 'treino' }, 'nenhum');
   }
 
-  private iniciar(modo: ModoJusta, impulso: Impulso): void {
+  /** Os dois amigos estão prontos: monta a justa com o cavaleiro dele do outro lado. */
+  private async iniciarDuelo(inicio: InicioDuelo): Promise<void> {
+    // A aposta sai da bolsa já na largada: quem fecha a aba no meio perde.
+    this.duelo = { aposta: inicio.aposta, ultimaAposta: 0, saldo: 0, provocacao: inicio.provocacao, provocacaoRival: inicio.provocacaoRival };
+    this.save.ajustarMoedas(-inicio.aposta);
+    const token = ++this.transicao;
+    await this.mostrarResidencia(null);
+    if (token !== this.transicao) return;
+    await this.arena.definirTema(ambienteDaLiga(this.save.dados.liga));
+    if (token !== this.transicao || !this.sala.emJusta) return;
+    const { rival } = inicio;
+    const oponente: ConfigCavaleiro = {
+      stats: rival.stats,
+      impulso: inicio.impulsoRival,
+      pesoLanca: rival.pesoLanca,
+      visual: { ...visualJogador(rival.equipado, rival.personagem), interior: true },
+    };
+    this.iniciar({ tipo: 'duelo', rival: { nome: rival.nome, stats: rival.stats }, canal: inicio.canal }, inicio.impulso, oponente);
+  }
+
+  /** Fecha a justa em andamento (sem resultado). */
+  private encerrarJusta(): void {
+    this.transicao++;
+    this.justa?.dispose();
+    this.justa = null;
+    this.resultadoEm = -1;
+    this.detritos.limpar();
+    this.hud.mostrar(null, '', '');
+    this.cameraRig.definirModo('menu');
+  }
+
+  private iniciar(modo: ModoJusta, impulso: Impulso, oponenteDuelo?: ConfigCavaleiro): void {
     this.mostrarPalco(null);
     this.justa?.dispose();
     this.detritos.limpar();
@@ -246,7 +306,7 @@ export class Game {
 
     const ficha = this.save.ficha;
     const jogador: ConfigCavaleiro = { stats: ficha.stats, impulso, pesoLanca: ficha.pesoLanca, visual: visualJogador(this.save.dados.equipado, this.save.dados.personagem) };
-    let oponente: ConfigCavaleiro | null = null;
+    let oponente: ConfigCavaleiro | null = oponenteDuelo ?? null;
     if (modo.tipo === 'liga') {
       const op = modo.oponente;
       // equipamento do rival melhora com a categoria da liga (0 a 3)
@@ -268,7 +328,7 @@ export class Game {
     this.justa = new Justa(this.physics, this.scene, this.bus, this.rng, this.input, this.projetor, modo, jogador, oponente);
     this.telas.esconder();
     this.bus.emit('audio_scene', { scene: modo.tipo === 'treino' ? 'treino' : this.arena.perfil.audio });
-    this.hud.mostrar(this.justa, modo.tipo === 'liga' ? modo.oponente.nome : 'Quintain', this.save.dados.personagem?.nome ?? 'Você');
+    this.hud.mostrar(this.justa, this.justa.nomeRival, this.save.dados.personagem?.nome ?? 'Você');
     this.cameraRig.definirModo('carga');
     this.cameraRig.cortar();
     this.canvas.focus({ preventScroll: true });
@@ -350,6 +410,11 @@ export class Game {
   }
 
   private voltarAoMenu(): void {
+    // Sair no meio de um duelo avisa o amigo.
+    if (this.justa?.modo.tipo === 'duelo') {
+      this.duelo.aposta = 0; // desistiu no meio: a aposta fica com o amigo
+      this.sala.desistir();
+    }
     this.transicao++;
     void this.arena.definirTema(ambienteDaLiga(this.save.dados.liga));
     this.justa?.dispose();
@@ -395,6 +460,16 @@ export class Game {
           posicao,
         );
       } else this.ultimaLiga = SEM_RESULTADO;
+      // Duelo amistoso: não mexe em moedas, renome nem liga; só o placar da sala.
+      if (this.justa?.modo.tipo === 'duelo') {
+        // Aposta: quem vence leva as duas partes; no empate cada um pega a sua de volta.
+        const a = this.duelo.aposta;
+        this.save.ajustarMoedas(e.vitoria ? a * 2 : e.empate ? a : 0);
+        this.duelo.saldo = e.empate ? 0 : e.vitoria ? a : -a;
+        this.duelo.ultimaAposta = a;
+        this.duelo.aposta = 0;
+        this.sala.terminarJusta(e.vitoria, e.empate);
+      }
       this.resultadoEm = 1.4;
     });
   }
@@ -403,6 +478,7 @@ export class Game {
 
   private update(dtReal: number): void {
     this.frame += 1;
+    this.sala.atualizar(dtReal);
     resizeRenderer(this.renderer, this.camera, 2);
     if (this.pausado) {
       this.aplicarCameraFoto();
@@ -447,7 +523,13 @@ export class Game {
       });
       if (this.resultadoEm > 0) {
         this.resultadoEm -= dtReal;
-        if (this.resultadoEm <= 0 && j.resultado) {
+        if (this.resultadoEm <= 0 && j.resultado && j.modo.tipo === 'duelo') {
+          this.telas.resultadoDuelo({
+            ...j.resultado, pontos: [j.pontosJogador, j.pontosOponente], rival: j.nomeRival,
+            aposta: this.duelo.ultimaAposta, saldo: this.duelo.saldo, provocacao: this.duelo.provocacao, provocacaoRival: this.duelo.provocacaoRival,
+          });
+          this.hud.esconder();
+        } else if (this.resultadoEm <= 0 && j.resultado) {
           this.telas.resultado({
             ...j.resultado,
             pontos: [j.pontosJogador, j.pontosOponente],

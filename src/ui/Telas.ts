@@ -40,6 +40,10 @@ import { icone } from './icones';
 import { svgVilaProvisoria } from './vilaProvisoria';
 import type { AudioScene } from '../audio/catalog';
 import { aplicarDesignSystem } from './design-system';
+import { normalizarCodigo, VALORES_APOSTA, type SalaDuelo } from '../net/SalaDuelo';
+import { PROVOCACAO_MAX, type PerfilDuelo } from '../net/protocolo';
+
+const CHAVE_PROVOCACAO = 'knights-heart/provocacao';
 
 export const TITULO = "Knight's Heart";
 
@@ -70,6 +74,8 @@ export type AcoesTelas = {
   interfaceIlustrada(ativo: boolean): void;
   /** Nome/brasão/aparência mudaram (atualiza fotos de itens etc.). */
   aoMudarPersonagem(): void;
+  /** Sala de duelo com um amigo (a mesma durante todo o jogo). */
+  sala: SalaDuelo;
 };
 
 type AbaCriacao = 'nome' | 'brasao' | 'aparencia';
@@ -124,6 +130,11 @@ export class Telas {
   private trofeuAberto = -1;
   private observadorTrofeus: IntersectionObserver | null = null;
   private colecaoAberta = false;
+  /** A tela do duelo está aberta (redesenha quando a sala muda). */
+  private naTelaDuelo = false;
+  private impulsoDuelo: Impulso = 'nenhum';
+  private provocacaoAtual: string | null = null;
+  private readonly desinscreverSala: () => void;
 
   constructor(
     container: HTMLElement,
@@ -167,6 +178,7 @@ export class Telas {
     this.aviso.className = 'aviso kh-ui kh-notice';
     this.aviso.setAttribute('aria-live', 'polite');
     container.appendChild(this.aviso);
+    this.desinscreverSala = this.acoes.sala.ouvir(() => { if (this.naTelaDuelo) this.duelo(); });
     this.desinscreverVoz = this.acoes.ouvirVozLojista((state) => {
       if (state.sequence !== this.falaId || state.loja !== this.local?.id) return;
       if (state.state === 'playing') {
@@ -206,6 +218,7 @@ export class Telas {
          <button class="botao secundario" data-acao="menu">Cancelar</button>`
       : p
         ? `<button class="botao principal" data-acao="vila">Continuar</button>
+           <button class="botao" data-acao="duelo">Duelo com um amigo</button>
            <button class="botao" data-acao="treino">Treino no quintain</button>
            <button class="botao secundario" data-acao="novo">Novo cavaleiro</button>
            <button class="botao secundario" data-acao="creditos">Créditos</button>`
@@ -383,6 +396,7 @@ export class Telas {
       if (valor.trim()) this.raiz.querySelectorAll('.casa.ativo').forEach((el) => el.classList.remove('ativo'));
     }
     if (campo === 'lema') r.lema = valor;
+    if (campo === 'provocacao') this.provocacao = valor;
     if (campo === 'altura' || campo === 'largura') {
       r.aparencia[campo] = Number(valor);
       const saida = this.raiz.querySelector(`[data-prev="${campo}"]`);
@@ -464,6 +478,7 @@ export class Telas {
       <div class="painel largo arena">
         <header class="painel-topo"><button class="botao voltar" data-acao="vila">Voltar</button><h2>Arena de Justas</h2>${this.moedas()}</header>
         <div class="kh-ribbon">${icone('trofeu')}<span>${esc(info.torneio)}</span></div>
+        <button class="botao duelo-entrada" data-acao="duelo">${icone('forca')} Duelar com um amigo</button>
         <div class="liga-cabeca">
           <button class="botao pequeno seta-liga" data-acao="ver-liga" data-i="${l - 1}" ${l === 0 ? 'disabled' : ''} aria-label="Liga anterior">‹</button>
           <span class="liga-trofeu ${ganhou ? '' : 'sombra'}"><img data-trofeu="${l}" alt="${esc(nomeTrofeu(l))}" width="72" height="72"></span>
@@ -525,6 +540,173 @@ export class Telas {
         <p class="impulso-rival">${op.impulso === 'nenhum' ? '' : icone(ICONE_IMPULSO[op.impulso])} ${rival}</p>
         <button class="botao principal largo" data-acao="justar" data-l="${liga}" data-p="${posicao}">Justar!</button>
       </div>`, null, '', '', 'arena');
+  }
+
+  // ------------------------------------------------------------ duelo com um amigo
+
+  private perfilDuelo(): PerfilDuelo | null {
+    const p = this.save.dados.personagem;
+    return p ? { personagem: p, equipado: { ...this.save.dados.equipado }, moedas: this.save.dados.moedas } : null;
+  }
+
+  /** Mensagem de vitória: fica guardada neste navegador para os próximos duelos. */
+  private get provocacao(): string {
+    if (this.provocacaoAtual === null) {
+      try { this.provocacaoAtual = localStorage.getItem(CHAVE_PROVOCACAO) ?? ''; } catch { this.provocacaoAtual = ''; }
+    }
+    return this.provocacaoAtual;
+  }
+
+  private set provocacao(texto: string) {
+    this.provocacaoAtual = texto.slice(0, PROVOCACAO_MAX);
+    try { localStorage.setItem(CHAVE_PROVOCACAO, this.provocacaoAtual); } catch { /* sem armazenamento: vale só agora */ }
+  }
+
+  private linkConvite(codigo: string): string {
+    return `${location.origin}${base}?duelo=${codigo}`;
+  }
+
+  /** Sala de duelo: criar/entrar, escolher impulso e ficar pronto. `convite` = código vindo do link. */
+  duelo(convite?: string): void {
+    const sala = this.acoes.sala;
+    const perfil = this.perfilDuelo();
+    if (!perfil) {
+      this.menu();
+      this.mostrarAviso('Crie seu cavaleiro antes de duelar com um amigo.');
+      return;
+    }
+    if (convite && sala.estado === 'ocioso') void sala.entrar(convite, perfil);
+    const topo = (titulo: string, voltar = true) =>
+      `<header class="painel-topo">${voltar ? '<button class="botao voltar" data-acao="vila">Voltar</button>' : ''}<h2>${titulo}</h2></header>`;
+    const cancelar = '<button class="botao secundario" data-acao="duelo-sair">Cancelar</button>';
+    let html: string;
+    switch (sala.estado) {
+      case 'criando':
+        html = `${topo('Duelo com um amigo', false)}<p class="duelo-espera">Abrindo a sala…</p>${cancelar}`;
+        break;
+      case 'conectando':
+        html = `${topo('Duelo com um amigo', false)}<p class="duelo-espera">Procurando a sala <strong>${esc(sala.codigo)}</strong>…</p>${cancelar}`;
+        break;
+      case 'aguardando':
+        html = `${topo('Sua sala de duelo', false)}
+          <p>Mande este código (ou o convite) para o seu amigo:</p>
+          <p class="duelo-codigo-grande" data-codigo-duelo>${esc(sala.codigo)}</p>
+          <button class="botao principal largo" data-acao="duelo-copiar">Copiar convite</button>
+          <p class="duelo-espera">Aguardando seu amigo entrar…</p>
+          ${cancelar}`;
+        break;
+      case 'conectado':
+        html = this.salaConectada(sala);
+        break;
+      default:
+        html = `${topo('Duelo com um amigo')}
+          <p class="duelo-intro">Justa ao vivo contra um amigo, cada um no seu aparelho. Joguem na brotheragem ou apostem moedas: quem vencer leva a aposta. Não mexe no renome nem na liga, e o impulso não sai da sua bolsa.</p>
+          ${sala.erro ? `<p class="alerta">${esc(sala.erro)}</p>` : ''}
+          <div class="duelo-opcoes">
+            <section class="duelo-card"><h3>Criar sala</h3><p>Você recebe um código para mandar ao seu amigo.</p>
+              <button class="botao principal" data-acao="duelo-criar">Criar sala</button></section>
+            <section class="duelo-card"><h3>Entrar na sala</h3><p>Digite o código que seu amigo mandou.</p>
+              <input class="duelo-codigo" data-campo="codigo-duelo" maxlength="5" autocomplete="off" spellcheck="false" placeholder="ABCDE" aria-label="Código da sala">
+              <button class="botao" data-acao="duelo-entrar">Entrar</button></section>
+          </div>`;
+    }
+    // Redesenho por mudança na sala (amigo entrou, ficou pronto…): sem a animação de entrada, senão o painel pisca.
+    const jaAberta = this.naTelaDuelo;
+    // Quem estava digitando (código ou mensagem) continua digitando depois do redesenho.
+    const ativo = document.activeElement as HTMLInputElement | null;
+    const digitando = jaAberta && ativo?.dataset?.campo && this.raiz.contains(ativo)
+      ? { campo: ativo.dataset.campo, valor: ativo.value, ini: ativo.selectionStart, fim: ativo.selectionEnd } : null;
+    this.render(`<div class="painel duelo${jaAberta ? ' sem-entrada' : ''}">${html}</div>`, null, '', '', 'arena');
+    this.naTelaDuelo = true;
+    if (digitando) {
+      const campo = this.raiz.querySelector<HTMLInputElement>(`[data-campo="${digitando.campo}"]`);
+      if (campo && !campo.disabled) {
+        campo.value = digitando.valor;
+        campo.focus({ preventScroll: true });
+        campo.setSelectionRange(digitando.ini, digitando.fim);
+      }
+    }
+  }
+
+  private salaConectada(sala: SalaDuelo): string {
+    const rival = sala.rival!;
+    const nomeRival = esc(rival.nome);
+    const eu = sala.meuPronto;
+    const impulso = eu ?? this.impulsoDuelo;
+    const botoes = [
+      `<button class="impulso ${impulso === 'nenhum' ? 'ativo' : ''}" data-acao="duelo-impulso" data-id="nenhum" ${eu !== null ? 'disabled' : ''}><span class="impulso-icone">${icone('bolsa')}</span><strong>Nenhum</strong><span>Só no braço</span></button>`,
+      ...IMPULSOS.map((id) => `<button class="impulso ${impulso === id ? 'ativo' : ''}" data-acao="duelo-impulso" data-id="${id}" ${eu !== null ? 'disabled' : ''}><span class="impulso-icone">${icone(ICONE_IMPULSO[id])}</span><strong>${INFO_IMPULSO[id].nome}</strong><span>${INFO_IMPULSO[id].efeito}</span></button>`),
+    ];
+    const r = sala.rivalPronto;
+    const estadoRival = r === null
+      ? `${nomeRival} está escolhendo o impulso…`
+      : `${icone('check')} ${nomeRival} está pronto${r === 'nenhum' ? ', sem impulso' : `, com <strong>${INFO_IMPULSO[r].nome}</strong>`}.`;
+    const placar = sala.placar.eu + sala.placar.rival > 0 ? `<p class="duelo-placar">Placar da sala: você ${sala.placar.eu} × ${sala.placar.rival} ${nomeRival}</p>` : '';
+    const minhas = this.save.dados.moedas;
+    const semMoedas = sala.aposta > minhas;
+    return `
+      <header class="painel-topo"><h2>Você × ${nomeRival}</h2></header>
+      <div class="duelo-rival"><img class="brasao-img" src="${brasaoUrl(rival.personagem.brasao, 64)}" alt="" width="40" height="48">
+        <div><strong>${esc(nomeCompleto(rival.personagem))}</strong><span>${estadoRival}</span></div></div>
+      ${placar}
+      ${this.apostaHtml(sala, nomeRival)}
+      <div class="comparacao grande">${comparacaoHtml(this.save.stats, rival.stats, nomeRival, impulso, r ?? 'nenhum')}</div>
+      <h3>Impulso <small>(por conta da casa, não gasta a bolsa)</small></h3>
+      <div class="impulsos">${botoes.join('')}</div>
+      <label class="duelo-provocacao-campo">Mensagem de vitória <small>(${nomeRival} vê se você ganhar)</small>
+        <input data-campo="provocacao" maxlength="${PROVOCACAO_MAX}" value="${esc(this.provocacao)}" placeholder="Ex.: Volta pro estábulo, escudeiro!" autocomplete="off" ${eu !== null ? 'disabled' : ''}></label>
+      ${eu === null
+        ? `<button class="botao principal largo" data-acao="duelo-pronto" ${semMoedas ? 'disabled' : ''}>${semMoedas ? `Você não tem ${sala.aposta} moedas` : 'Estou pronto!'}</button>`
+        : `<button class="botao largo" data-acao="duelo-nao-pronto">Esperando ${nomeRival}… (trocar impulso)</button>`}
+      <button class="botao secundario" data-acao="duelo-sair">Sair do duelo</button>`;
+  }
+
+  /** Valendo: o anfitrião escolhe (brotheragem ou moedas); o convidado só vê. */
+  private apostaHtml(sala: SalaDuelo, nomeRival: string): string {
+    const valendo = sala.aposta > 0
+      ? `Valendo <strong>${sala.aposta} moedas</strong>: quem vencer leva ${sala.aposta * 2}.`
+      : 'Na <strong>brotheragem</strong>: vale só a honra.';
+    if (!sala.anfitriao) {
+      return `<section class="duelo-aposta"><h3>Aposta</h3><p>${valendo} <small>(${nomeRival} escolhe)</small></p></section>`;
+    }
+    const max = sala.apostaMaxima;
+    const chip = (v: number, rotulo: string) =>
+      `<button class="duelo-chip ${sala.aposta === v ? 'ativo' : ''}" data-acao="duelo-aposta" data-v="${v}" ${v > max ? 'disabled' : ''}>${rotulo}</button>`;
+    const valores = VALORES_APOSTA.filter((v) => v < max);
+    return `<section class="duelo-aposta"><h3>Aposta <small>(máximo ${max}: o que o mais pobre dos dois tem)</small></h3>
+      <div class="duelo-chips">${chip(0, 'Na brotheragem')}${valores.map((v) => chip(v, `${icone('moeda')} ${v}`)).join('')}${max > 0 ? chip(max, `Tudo (${max})`) : ''}</div>
+      <p>${valendo}</p></section>`;
+  }
+
+  /** Fim de uma justa contra o amigo. */
+  resultadoDuelo(r: { vitoria: boolean; empate: boolean; texto: string; pontos: [number, number]; rival: string; aposta: number; saldo: number; provocacao: string; provocacaoRival: string }): void {
+    const sala = this.acoes.sala;
+    const classe = r.empate ? '' : r.vitoria ? 'vitoria' : 'derrota';
+    const conectado = sala.estado === 'conectado';
+    const aposta = r.saldo > 0 ? `<p class="duelo-saldo ganhou">${icone('moeda')} Você ganhou ${r.saldo} moedas na aposta!</p>`
+      : r.saldo < 0 ? `<p class="duelo-saldo perdeu">${icone('moeda')} Você perdeu ${-r.saldo} moedas na aposta.</p>`
+      : r.aposta > 0 ? `<p class="duelo-saldo">${icone('moeda')} Empate: suas ${r.aposta} moedas voltaram para a bolsa.</p>` : '';
+    // A provocação de quem venceu: o perdedor lê; o vencedor vê o que mandou.
+    const recado = r.empate ? ''
+      : !r.vitoria && r.provocacaoRival ? `<blockquote class="duelo-recado"><span>${esc(r.rival)} manda:</span>“${esc(r.provocacaoRival)}”</blockquote>`
+      : r.vitoria && r.provocacao ? `<blockquote class="duelo-recado meu"><span>Sua mensagem para ${esc(r.rival)}:</span>“${esc(r.provocacao)}”</blockquote>` : '';
+    this.render(`
+      <div class="painel resultado ${classe}">
+        <h1>${esc(r.texto)}</h1>
+        <p class="placar-final">${r.pontos[0]} × ${r.pontos[1]}</p>
+        ${recado}
+        ${aposta}
+        <p class="resultado-liga">Duelo contra ${esc(r.rival)} · placar da sala: você ${sala.placar.eu} × ${sala.placar.rival}</p>
+        <nav class="lista-botoes">
+          ${conectado ? '<button class="botao principal" data-acao="duelo">Revanche</button>' : '<p class="alerta">Seu amigo saiu do duelo.</p>'}
+          <button class="botao" data-acao="duelo-sair">Sair do duelo</button>
+        </nav>
+      </div>`, null, '', '', 'arena');
+  }
+
+  /** Aviso rápido no topo (usado pelo jogo, ex.: o amigo saiu). */
+  avisar(texto: string): void {
+    this.mostrarAviso(texto);
   }
 
   // ------------------------------------------------------------ solar: salão de troféus
@@ -1054,6 +1236,7 @@ export class Telas {
 
   private render(html: string, palco: PedidoPalco | null = null, fundo = 'menu', classe = '', ambiente?: AudioScene, residencia = false): void {
     this.observadorTrofeus?.disconnect(); pararTrofeuGirando();
+    this.naTelaDuelo = false;
     if (!residencia) void this.acoes.residencia(null);
     if (!fundo.startsWith('loja:')) this.pararConversa();
     if (!palco) this.provando = {};
@@ -1127,6 +1310,46 @@ export class Telas {
       }
       case 'justar':
         return this.acoes.jogarLiga(Number(alvo.dataset.l), Number(alvo.dataset.p), this.impulso);
+      // ---- duelo com um amigo
+      case 'duelo':
+        return this.duelo();
+      case 'duelo-criar': {
+        const perfil = this.perfilDuelo();
+        if (perfil) void this.acoes.sala.criar(perfil);
+        return;
+      }
+      case 'duelo-entrar': {
+        const campo = this.raiz.querySelector<HTMLInputElement>('[data-campo="codigo-duelo"]');
+        const codigo = normalizarCodigo(campo?.value ?? '');
+        const perfil = this.perfilDuelo();
+        if (codigo.length !== 5) { this.mostrarAviso('O código da sala tem 5 letras.'); return; }
+        if (perfil) void this.acoes.sala.entrar(codigo, perfil);
+        return;
+      }
+      case 'duelo-copiar': {
+        const link = this.linkConvite(this.acoes.sala.codigo);
+        void navigator.clipboard?.writeText(link).then(
+          () => this.mostrarAviso('Convite copiado! Mande para o seu amigo.'),
+          () => this.mostrarAviso(link),
+        );
+        return;
+      }
+      case 'duelo-impulso':
+        this.impulsoDuelo = id as Impulso;
+        return this.duelo();
+      case 'duelo-pronto':
+        return this.acoes.sala.pronto(this.impulsoDuelo, this.provocacao);
+      case 'duelo-aposta':
+        return this.acoes.sala.definirAposta(Number(v));
+      case 'duelo-nao-pronto':
+        return this.acoes.sala.pronto(null);
+      case 'duelo-sair': {
+        const estava = this.acoes.sala.estado === 'conectado' || this.acoes.sala.emJusta;
+        this.acoes.sala.sair();
+        // De dentro da sala volta para a vila; cancelar a criação/entrada fica na tela do duelo.
+        if (estava || !this.naTelaDuelo) return this.vila();
+        return this.duelo();
+      }
       case 'aba':
         this.slotLoja = slot as Slot;
         this.comentar('aba');
@@ -1197,6 +1420,7 @@ export class Telas {
     this.observadorTrofeus?.disconnect(); descartarVitrineTrofeus();
     this.pararConversa();
     this.desinscreverVoz();
+    this.desinscreverSala();
     cancelAnimationFrame(this.animacaoFala);
     clearTimeout(this.palcoPendente);
     window.removeEventListener('resize', this.aoRedimensionar);

@@ -12,7 +12,9 @@ export type ModoCamera = 'menu' | 'loja' | 'palco' | 'carga' | 'mira' | 'queda' 
  */
 export type Enquadramento = 'rua' | 'lado' | 'cabeca' | 'oficina';
 const PALCO: Record<Enquadramento, { dist: number; ang: number; balanco: number; altura: number; olhar: number; fov: number; painel: boolean; larguraMin: number; deslocamento?: number }> = {
-  rua: { dist: 9.4, ang: 0.75, balanco: 0.04, altura: -0.1, olhar: -0.05, fov: 30, painel: false, larguraMin: 3.0 },
+  // deslocamento (tela larga) = quanto o cavaleiro anda para a direita: 0.14 ≈ 7% da largura,
+  // para não tapar a Lançaria atrás dele.
+  rua: { dist: 9.4, ang: 0.75, balanco: 0.04, altura: -0.1, olhar: -0.05, fov: 30, painel: false, larguraMin: 3.0, deslocamento: 0.14 },
   lado: { dist: 7.2, ang: 0.6, balanco: 0.25, altura: 0.2, olhar: -0.4, fov: 32, painel: true, larguraMin: 3.2 },
   cabeca: { dist: 2.5, ang: 0.45, balanco: 0.12, altura: 0.06, olhar: 0.0, fov: 30, painel: true, larguraMin: 0.6 },
   oficina: { dist: 8.8, ang: 0.6, balanco: 0.12, altura: 0.2, olhar: -0.4, fov: 32, painel: true, larguraMin: 3.2, deslocamento: 0 },
@@ -103,6 +105,8 @@ export class CameraRig {
           _l.y -= meiaAltura * 0.5;
           if (this.enquadramento === 'oficina') _l.addScaledVector(_o.set(dir.z, 0, -dir.x), -meiaAltura * this.camera.aspect * 0.40);
         }
+      } else if (largo && e.deslocamento) {
+        _l.addScaledVector(_o.set(dir.z, 0, -dir.x), -dist * meiaV * this.camera.aspect * e.deslocamento);
       }
       this.posSuave.lerp(_p, k(4));
       this.olharSuave.lerp(_l, k(4));

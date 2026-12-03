@@ -3,7 +3,7 @@
 interface ThreeGameDiagnostics {
   frame: number;
   estado: string;
-  modo: 'liga' | 'treino' | null;
+  modo: 'liga' | 'treino' | 'duelo' | null;
   passada: number;
   velocidadeKmh: number;
   medidor: number;

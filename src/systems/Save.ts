@@ -120,6 +120,13 @@ export class Save {
     return true;
   }
 
+  /** Põe ou tira moedas da bolsa (aposta do duelo entre amigos). Nunca fica negativa. */
+  ajustarMoedas(delta: number): void {
+    if (!Number.isFinite(delta) || delta === 0) return;
+    this.dados.moedas = Math.max(0, Math.floor(this.dados.moedas + delta));
+    this.salvar();
+  }
+
   possui(id: string): boolean {
     return this.dados.possui.includes(id);
   }

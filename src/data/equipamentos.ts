@@ -29,7 +29,7 @@ export type Stats = { ataque: number; defesa: number; velocidade: number; arranc
 export const STATS_ZERO: Stats = { ataque: 0, defesa: 0, velocidade: 0, arrancada: 0 };
 
 export type ModeloRef =
-  | { tipo: 'placeholder'; cor: string; detalhe: string; variante: number; formaEscudo?: number; formaArmadura?: number }
+  | { tipo: 'placeholder'; cor: string; detalhe: string; variante: number; formaEscudo?: number; formaArmadura?: number; formaLanca?: number }
   | {
       tipo: 'glb';
       caminho: string;
@@ -45,7 +45,26 @@ export type ModeloRef =
       tinta?: string;
       /** Abertura frontal: mantém uma cabeça coberta por tecido dentro do elmo. */
       aberto?: boolean;
+      /** Só lanças GLB: ajustes para o modelo virar lança de justa. */
+      lanca?: AjusteLancaGlb;
     };
+
+/**
+ * Lança GLB: o código acha sozinho o eixo comprido, a guarda (trecho mais
+ * largo) e a ponta (a extremidade longe da guarda). Corrija aqui quando errar.
+ */
+export type AjusteLancaGlb = {
+  /** Regex dos materiais que trocam de cor para a cor do item. */
+  pintar?: string;
+  /** A ponta é a outra extremidade. */
+  inverter?: boolean;
+  /** Onde fica a mão, de 0 (fundo) a 1 (ponta). Sem isto: no trecho mais largo. */
+  mao?: number;
+  /** Raio máximo da guarda depois de ajustada (m). Padrão 0,17. */
+  raioGuarda?: number;
+  /** Põe uma guarda feita no código (para modelos sem guarda, como lanças de guerra). */
+  guardaExtra?: 'cone' | 'sino' | 'disco';
+};
 
 export type Item = {
   id: string;

@@ -156,7 +156,9 @@ export class Hud {
   private atualizarDica(justa: Justa): void {
     const d = this.el.dica;
     if (justa.modo.tipo !== 'treino') {
-      const t = justa.estado === 'mira' && !justa.mira.travamento ? 'Leve a mira (⌖) até um alvo e clique uma vez' : '';
+      const t = justa.estado === 'mira' && !justa.mira.travamento ? 'Leve a mira (⌖) até um alvo e clique uma vez'
+        : justa.estado === 'aguardando' ? `Esperando ${justa.nomeRival}…`
+        : justa.estado === 'impacto' ? `Esperando o golpe de ${justa.nomeRival}…` : '';
       d.hidden = !t;
       d.textContent = t;
       return;

@@ -14,7 +14,7 @@
  * Atributos e preços NÃO ficam aqui: vêm de `equipamentos` em
  * public/config/balanceamento.json.
  */
-import type { ModeloRef, Slot, Stats } from './equipamentos';
+import type { AjusteLancaGlb, ModeloRef, Slot, Stats } from './equipamentos';
 
 /** Quantos itens de cada slot cada categoria vende. */
 export const ITENS_POR_CATEGORIA: Record<Slot, number> = { elmo: 8, escudo: 8, lanca: 8, armadura: 8, cavalo: 3 };
@@ -55,8 +55,28 @@ export type Forma = {
    * de uma mesma categoria serem escolhas diferentes, e não só degraus iguais.
    */
   extra?: Partial<Stats>;
-  /** Modelo 3D de verdade (opcional). */
-  glb?: { caminho: string; escala?: number; escalaXYZ?: [number, number, number]; posicao?: [number, number, number]; rotY?: number; aberto?: boolean };
+  /** Só lanças: material e desenho da lança feita no código (quando não há `glb`). */
+  lanca?: EstiloLanca;
+  /**
+   * Modelo 3D de verdade (opcional). Lanças GLB se ajustam sozinhas (eixo, ponta,
+   * guarda e comprimento); correções em `lanca` (AjusteLancaGlb em equipamentos.ts).
+   */
+  glb?: { caminho: string; escala?: number; escalaXYZ?: [number, number, number]; posicao?: [number, number, number]; rotY?: number; aberto?: boolean; lanca?: AjusteLancaGlb };
+};
+
+/**
+ * Visual de uma lança feita no código. `material` decide do que ela é feita;
+ * `cor` (da forma + categoria) pinta a madeira/tinta, `detalhe` da categoria
+ * pinta listras, cintas e guarda.
+ */
+export type EstiloLanca = {
+  material: 'madeira' | 'listrada' | 'pintada' | 'cintada' | 'ferro' | 'aco' | 'ouro' | 'gelo' | 'trovao' | 'fogo' | 'imortal';
+  /** Ponta: coroa de 3 dentes (torneio), aguda (guerra), bola (cega) ou cristal. */
+  ponta?: 'coroa' | 'aguda' | 'bola' | 'cristal';
+  /** Guarda da mão: cone liso, sino curvo, disco largo ou cristal. */
+  guarda?: 'cone' | 'sino' | 'disco' | 'cristal';
+  /** Espessura da haste (1 = normal). */
+  grossura?: number;
 };
 
 const ACO = '#a7adb3';
@@ -118,22 +138,24 @@ export const FORMAS: Record<Exclude<Slot, 'cavalo'>, Forma[]> = {
     { nome: 'Escudo Imortal', descricao: 'Ninguém lembra de vê-lo rachar.', extra: { defesa: 2, ataque: 1 }, variante: 3, tom: '#3a3a44' },
   ],
   lanca: [
-    { nome: 'Lança de Pinho', descricao: 'Leve e barata.', extra: { velocidade: 1 }, variante: 0, tom: '#d2b27a', mistura: 0.15 },
-    { nome: 'Lança de Faia', descricao: 'Madeira firme, golpe honesto.', variante: 0, tom: '#b98d5a', mistura: 0.15 },
-    { nome: 'Lança Listrada', descricao: 'Ponta de coroa, golpe mais limpo.', variante: 1, tom: '#e8e1d0', mistura: 0.2 },
-    { nome: 'Lança de Carvalho', descricao: 'Pesada e difícil de quebrar.', extra: { ataque: 2, velocidade: -1 }, variante: 2, tom: '#8a5a32', mistura: 0.15 },
-    { nome: 'Lança de Coroa', descricao: 'Três dentes que não escorregam.', extra: { ataque: 1 }, variante: 1, tom: '#e8e1d0', mistura: 0.3 },
-    { nome: 'Lança Cintada', descricao: 'Cintas de ferro ao longo do cabo.', extra: { defesa: 1 }, variante: 2, tom: '#9a6a3e', mistura: 0.2 },
-    { nome: 'Lança de Torneio', descricao: 'Feita para quebrar bonito.', variante: 2, tom: '#f2efe6', mistura: 0.3 },
-    { nome: 'Lança Pintada', descricao: 'Espiral pintada à mão.', extra: { velocidade: 1 }, variante: 1, tom: '#e8e1d0', mistura: 0.45 },
-    { nome: 'Lança de Teixo', descricao: 'Flexível e muito forte.', extra: { ataque: 1 }, variante: 2, tom: '#a0603a', mistura: 0.2 },
-    { nome: 'Lança do Arauto', descricao: 'Anunciada antes de cada justa.', extra: { defesa: 1 }, variante: 3, tom: '#f2efe6', mistura: 0.35 },
-    { nome: 'Lança Lavrada', descricao: 'Cabo entalhado de ponta a ponta.', extra: { velocidade: 1 }, variante: 3, tom: '#c9a46a', mistura: 0.3 },
-    { nome: 'Lança do Campeão', descricao: 'Equilíbrio perfeito.', extra: { ataque: 1, defesa: 1 }, variante: 3, tom: '#f2efe6', mistura: 0.4 },
-    { nome: 'Lança Real', descricao: 'Guarda dourada e cabo marfim.', extra: { defesa: 1 }, variante: 3, tom: '#efe6cf', mistura: 0.4 },
-    { nome: 'Lança do Trovão', descricao: 'O estalo se ouve na vila inteira.', extra: { ataque: 2, velocidade: -1 }, variante: 3, tom: '#5a6470', mistura: 0.35 },
-    { nome: 'Lança do Cometa', descricao: 'Rápida como um risco no céu.', extra: { velocidade: 2 }, variante: 3, tom: '#e6e8ea', mistura: 0.4 },
-    { nome: 'Lança Imortal', descricao: 'Lenda diz que nunca se partiu.', extra: { ataque: 2 }, variante: 3, tom: '#2a2a33', mistura: 0.3 },
+    // Feitas no código (`lanca`) ou modelos 3D (`glb`). Nos GLB, `pintar` recebe
+    // a cor da forma misturada com o detalhe (cor heráldica) da categoria.
+    { nome: 'Lança de Pinho', descricao: 'Madeira clara, leve e barata.', extra: { velocidade: 1 }, variante: 0, tom: '#d8b781', mistura: 0.12, lanca: { material: 'madeira', guarda: 'cone', ponta: 'coroa' } },
+    { nome: 'Lança de Faia', descricao: 'Madeira firme, golpe honesto.', variante: 0, tom: '#b0824f', mistura: 0.12, lanca: { material: 'madeira', guarda: 'sino', ponta: 'coroa' } },
+    { nome: 'Lança Listrada', descricao: 'Listras nas cores da casa.', variante: 1, tom: '#ece5d3', mistura: 0.2, lanca: { material: 'listrada', guarda: 'cone', ponta: 'coroa' } },
+    { nome: 'Lança de Carvalho', descricao: 'Carvalho escuro, grossa e difícil de quebrar.', extra: { ataque: 2, velocidade: -1 }, variante: 2, tom: '#6e4528', mistura: 0.1, lanca: { material: 'madeira', guarda: 'disco', ponta: 'bola', grossura: 1.2 } },
+    { nome: 'Lança de Ferro', descricao: 'Haste de ferro batido que não verga.', extra: { ataque: 1 }, variante: 1, tom: '#6d7176', mistura: 0.15, lanca: { material: 'ferro', guarda: 'cone', ponta: 'aguda' } },
+    { nome: 'Lança Cintada', descricao: 'Madeira presa por cintas de ferro.', extra: { defesa: 1 }, variante: 2, tom: '#9a6a3e', mistura: 0.15, lanca: { material: 'cintada', guarda: 'sino', ponta: 'coroa' } },
+    { nome: 'Lança de Torneio', descricao: 'Espiral pintada, feita para quebrar bonito.', variante: 2, tom: '#b3262b', mistura: 0.7, glb: { caminho: 'models/lancas/lanca-bestas.glb', lanca: { pintar: 'Main' } } },
+    { nome: 'Lança de Liça', descricao: 'Guarda larga pintada para o torneio.', extra: { velocidade: 1 }, variante: 1, tom: '#a32424', mistura: 0.6, glb: { caminho: 'models/lancas/lanca-justa.glb', lanca: { pintar: 'lambert2', inverter: true, raioGuarda: 0.22 } } },
+    { nome: 'Lança de Aço', descricao: 'Aço polido e ponta de guerra.', extra: { ataque: 1 }, variante: 2, tom: '#c9ced3', mistura: 0.3, lanca: { material: 'aco', guarda: 'sino', ponta: 'aguda' } },
+    { nome: 'Lança do Arauto', descricao: 'Rubra, anunciada antes de cada justa.', extra: { defesa: 1 }, variante: 3, tom: '#f2efe6', mistura: 0.35, glb: { caminho: 'models/lancas/lanca-rubra.glb' } },
+    { nome: 'Lança Lavrada', descricao: 'Cabo entalhado de ponta a ponta.', extra: { velocidade: 1 }, variante: 3, tom: '#c9a46a', mistura: 0.3, glb: { caminho: 'models/lancas/lanca-classica.glb', lanca: { inverter: true, mao: 0.2, guardaExtra: 'sino' } } },
+    { nome: 'Lança do Campeão', descricao: 'Cabo de marfim, cintas e guarda de ouro.', extra: { ataque: 1, defesa: 1 }, variante: 3, tom: '#efe6cf', mistura: 0.25, lanca: { material: 'ouro', guarda: 'disco', ponta: 'coroa' } },
+    { nome: 'Lança de Gelo', descricao: 'Cristal azul que nunca derrete.', extra: { defesa: 1 }, variante: 3, tom: '#7fbfe8', mistura: 0.1, lanca: { material: 'gelo', guarda: 'cristal', ponta: 'cristal' } },
+    { nome: 'Lança do Trovão', descricao: 'Raios correm pela haste; o estalo se ouve na vila.', extra: { ataque: 2, velocidade: -1 }, variante: 3, tom: '#3a414a', mistura: 0.15, lanca: { material: 'trovao', guarda: 'sino', ponta: 'aguda', grossura: 1.1 } },
+    { nome: 'Lança de Fogo', descricao: 'Brasa viva da guarda à ponta.', extra: { velocidade: 2 }, variante: 3, tom: '#2a1a12', mistura: 0.1, lanca: { material: 'fogo', guarda: 'cone', ponta: 'aguda' } },
+    { nome: 'Lança Imortal', descricao: 'Obsidiana com veios de brasa; nunca se partiu.', extra: { ataque: 2 }, variante: 3, tom: '#17161c', mistura: 0.1, lanca: { material: 'imortal', guarda: 'disco', ponta: 'aguda' } },
   ],
   armadura: [
     { nome: 'Peitoral de Ferro', descricao: 'Peitoral de aço e ombreiras articuladas.', extra: { velocidade: 1 }, variante: 0, tom: '#8d8576' },
@@ -189,9 +211,11 @@ export function misturar(a: string, b: string, t: number): string {
 
 /** Visual de uma forma com o acabamento da categoria. */
 export function modeloDaForma(f: Forma, a: Acabamento): ModeloRef {
-  const cor = misturar(f.tom, a.cor, f.mistura ?? 0.5);
+  // Lanças GLB pintadas: a tinta é heráldica (detalhe da categoria), não o metal.
+  const cor = misturar(f.tom, f.glb?.lanca?.pintar ? a.detalhe : a.cor, f.mistura ?? 0.5);
   if (f.glb) return { tipo: 'glb', ...f.glb, cor, tinta: a.cor };
   const formaEscudo = FORMAS.escudo.indexOf(f);
   const formaArmadura = FORMAS.armadura.indexOf(f);
-  return { tipo: 'placeholder', cor, detalhe: a.detalhe, variante: f.variante, ...(formaEscudo >= 0 ? { formaEscudo } : {}), ...(formaArmadura >= 0 ? { formaArmadura } : {}) };
+  const formaLanca = FORMAS.lanca.indexOf(f);
+  return { tipo: 'placeholder', cor, detalhe: a.detalhe, variante: f.variante, ...(formaEscudo >= 0 ? { formaEscudo } : {}), ...(formaArmadura >= 0 ? { formaArmadura } : {}), ...(formaLanca >= 0 ? { formaLanca } : {}) };
 }

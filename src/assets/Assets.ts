@@ -20,7 +20,6 @@ import {
   CavaloPlaceholder,
   criarElmo,
   texturaHeraldica,
-  criarLanca,
   criarParteCavaleiro,
   criarQuintain,
   criarTabardo,
@@ -29,6 +28,8 @@ import {
   type QuintainVisual,
 } from './Placeholders';
 import { CavaloGLB } from './CavaloGLB';
+import { criarLancaEstilo, criarLancaGlb, ESTILO_POR_VARIANTE } from './Lancas';
+import { FORMAS } from '../data/catalogo';
 
 /**
  * Único ponto de acesso a modelos. Gameplay pede "um elmo com este ModeloRef"
@@ -319,8 +320,14 @@ export const Assets = {
   },
 
   lanca(ref: ModeloRef, comprimento: number, empunhadura: number): LancaVisual {
-    if (ref.tipo === 'placeholder') return criarLanca(ref.variante, ref.cor, ref.detalhe, comprimento, empunhadura);
-    return criarLanca(0, ref.cor ?? '#c9a46a', '#6b4a2b', comprimento, empunhadura);
+    if (ref.tipo === 'placeholder') {
+      const estilo = (ref.formaLanca !== undefined ? FORMAS.lanca[ref.formaLanca]?.lanca : undefined) ?? ESTILO_POR_VARIANTE[ref.variante % 4];
+      return criarLancaEstilo(estilo, ref.cor, ref.detalhe, comprimento, empunhadura);
+    }
+    const base = cacheGlb.get(ref.caminho);
+    if (base) return criarLancaGlb(base, ref, comprimento, empunhadura);
+    console.warn(`[assets] lança GLB não pré-carregada: ${ref.caminho}; usando a de madeira`);
+    return criarLancaEstilo(ESTILO_POR_VARIANTE[0], ref.cor ?? '#c9a46a', '#6b4a2b', comprimento, empunhadura);
   },
 
   parteCavaleiro(def: DefParte, armadura: ModeloRef): THREE.Object3D {

@@ -1,5 +1,6 @@
 import { Telas } from '../src/ui/Telas';
 import { Save } from '../src/systems/Save';
+import { SalaDuelo } from '../src/net/SalaDuelo';
 
 /** Isolated presentation of existing result states; never awards prizes or writes progress. */
 export function mostrarResultado(tipo: 'vitoria' | 'derrota' | 'campeao'): void {
@@ -8,7 +9,7 @@ export function mostrarResultado(tipo: 'vitoria' | 'derrota' | 'campeao'): void 
   const telas = new Telas(document.getElementById('ui')!, new Save(), {
     ambienteAudio: () => {}, selecionar: () => {}, falarLojista: () => {}, pararFalaLojista: () => {},
     ouvirVozLojista: () => () => {}, jogarLiga: () => {}, treinar: () => {}, aoComprar: () => false,
-    aoEquipar: () => {}, palco: () => {}, residencia: async () => {}, aoMudarPersonagem: () => {},
+    aoEquipar: () => {}, palco: () => {}, residencia: async () => {}, aoMudarPersonagem: () => {}, sala: new SalaDuelo(),
     interfaceIlustrada: ativo => canvas.classList.toggle('somente-ui', ativo),
   });
   telas.resultado({ vitoria:tipo!=='derrota', empate:false, moedas:tipo==='derrota'?10:150,

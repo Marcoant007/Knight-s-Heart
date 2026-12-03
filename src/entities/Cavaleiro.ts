@@ -23,6 +23,8 @@ export type VisualCavaleiro = {
   elmoDeCorpo?: string;
   /** Altura e largura do corpo (personagem do jogador). */
   proporcao?: Proporcao;
+  /** Veste o corpo interno (cabeça e roupa sob a armadura) mesmo do lado do rival: amigo no duelo. */
+  interior?: boolean;
   cavalo: ModeloRef;
   lanca: ModeloRef;
   armadura: ModeloRef;
@@ -99,7 +101,7 @@ export class Cavaleiro {
     const trocaElmo = visual.semElmo || visual.elmoDaLoja || !!visual.elmoDeCorpo;
     const aberto = !!visual.semElmo || (!temCorpo && !visual.elmoDeCorpo && visual.elmo.tipo === 'placeholder' && visual.elmo.variante === 0)
       || (visual.elmo.tipo === 'glb' && visual.elmo.aberto === true);
-    if (lado === 'jogador') Assets.vestirInterior(this.ragdoll, aberto, visual.cabeca);
+    if (lado === 'jogador' || visual.interior) Assets.vestirInterior(this.ragdoll, aberto, visual.cabeca);
     const corpo = temCorpo ? Assets.vestirCorpo(visual.corpo!, this.ragdoll, visual.armadura, trocaElmo ? 'loja' : 'propria') : null;
 
     if (!visual.semElmo && visual.elmoDeCorpo && Assets.vestirElmoDeCorpo(visual.elmoDeCorpo, this.ragdoll)) {

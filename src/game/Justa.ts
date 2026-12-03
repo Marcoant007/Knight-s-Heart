@@ -27,8 +27,13 @@ import {
   type Travamento,
   type Zona,
 } from './rules';
+import type { CanalDuelo, MsgJusta } from '../net/protocolo';
 
-export type ModoJusta = { tipo: 'liga'; oponente: Oponente; liga: number; posicao: number } | { tipo: 'treino' };
+export type ModoJusta =
+  | { tipo: 'liga'; oponente: Oponente; liga: number; posicao: number }
+  | { tipo: 'treino' }
+  /** Contra um amigo pela rede: o rival é controlado pelas mensagens dele. */
+  | { tipo: 'duelo'; rival: { nome: string; stats: Stats }; canal: CanalDuelo };
 
 export type ConfigCavaleiro = {
   stats: Stats;
@@ -38,7 +43,15 @@ export type ConfigCavaleiro = {
   pesoLanca?: number;
 };
 
-export type EstadoJusta = 'intro' | 'preparar' | 'carga' | 'mira' | 'apos' | 'resultadoPassada' | 'fim';
+/** 'aguardando' e 'impacto' só existem no duelo: esperando o amigo começar a passada / mandar o golpe. */
+export type EstadoJusta = 'aguardando' | 'intro' | 'preparar' | 'carga' | 'mira' | 'impacto' | 'apos' | 'resultadoPassada' | 'fim';
+
+type GolpeRede = { zona: Zona | null; qualidade: number; bonusTarde: number; velocidade: number };
+
+/** Envio da posição ao amigo (por segundo). */
+const POSICOES_POR_SEG = 15;
+/** O anfitrião espera o golpe do amigo até este tempo; depois conta como erro dele. */
+const ESPERA_GOLPE_SEG = 6;
 
 export type Projetor = {
   projetar(mundo: THREE.Vector3, out: { x: number; y: number }): boolean;
@@ -115,6 +128,18 @@ export class Justa {
   private impactou = false;
   private readonly vMaxJogador: number;
   private readonly vMaxOponente: number;
+  /** Estado da rede no duelo (zerado a cada passada). */
+  private rede = {
+    /** Anfitrião: última passada para a qual o convidado está pronto. */
+    convidadoPronto: 0,
+    remoto: null as { z: number; v: number; em: number } | null,
+    miraRival: null as Zona | null,
+    meuGolpe: null as GolpeRede | null,
+    golpeRemoto: null as GolpeRede | null,
+    resultado: null as { meu: Golpe; rival: Golpe } | null,
+    proximoEnvio: 0,
+    reenvio: 0,
+  };
 
   constructor(
     physics: Physics,
@@ -136,9 +161,9 @@ export class Justa {
     this.impulsoOponente = cfgOponente?.impulso ?? 'nenhum';
     if (cfgOponente) this.fatorArrancadaOponente = fatorArrancada(c, cfgOponente.stats, cfgOponente.impulso);
 
-    if (modo.tipo === 'liga' && cfgOponente) {
+    if (modo.tipo !== 'treino' && cfgOponente) {
       this.oponente = new Cavaleiro(physics, cena, cfgOponente.visual, 'oponente', -x, passada, c.pista.comprimentoLanca, c.pista.empunhaduraLanca);
-      this.vMaxOponente = velocidadeMax(cfgOponente) * (0.85 + 0.15 * modo.oponente.ritmo);
+      this.vMaxOponente = velocidadeMax(cfgOponente) * (modo.tipo === 'liga' ? 0.85 + 0.15 * modo.oponente.ritmo : 1);
       this.quintain = null;
     } else {
       this.oponente = null;
@@ -172,12 +197,19 @@ export class Justa {
   get stats(): { jogador: Stats; oponente: Stats } {
     return {
       jogador: this.cfgJogador.stats,
-      oponente: this.modo.tipo === 'liga' ? this.modo.oponente.stats : QUINTAIN_STATS,
+      oponente: this.modo.tipo === 'liga' ? this.modo.oponente.stats : this.modo.tipo === 'duelo' ? this.modo.rival.stats : QUINTAIN_STATS,
     };
+  }
+
+  /** Nome do rival (liga ou duelo). */
+  get nomeRival(): string {
+    return this.modo.tipo === 'liga' ? this.modo.oponente.nome : this.modo.tipo === 'duelo' ? this.modo.rival.nome : 'Quintain';
   }
 
   /** Câmera lenta pedida pela própria justa (mira). Hitstop/queda ficam no Game. */
   escalaDesejada(): number {
+    // Duelo: tudo parado no instante do impacto até chegar o golpe do amigo.
+    if (this.estado === 'impacto') return 0;
     if (this.estado !== 'mira') return 1;
     const c = cfg();
     return c.mira.camaraLentaMira * (this.modo.tipo === 'treino' ? c.treino.camaraLentaMiraExtra : 1);
@@ -196,8 +228,15 @@ export class Justa {
     this.tempoReal += dtReal;
     this.tempoJogo += dtJogo;
     const toques = this.input.consumir();
+    if (this.modo.tipo === 'duelo') this.atualizarRede(dtReal);
 
     switch (this.estado) {
+      case 'aguardando':
+        this.aguardarPassada(dtReal);
+        break;
+      case 'impacto':
+        this.aguardarGolpe();
+        break;
       case 'intro':
         if (this.tempoReal > 1.3) this.irPara('preparar');
         break;
@@ -281,14 +320,167 @@ export class Justa {
     this.jogador.reiniciar(d);
     this.oponente?.reiniciar(-d);
     this.quintain?.reiniciar();
-    this.sinalEm = c.largada.atrasoSinalMin + (c.largada.atrasoSinalMax - c.largada.atrasoSinalMin) * this.rng();
+    this.sinalEm = this.sortearSinal();
     if (this.modo.tipo === 'liga') {
       const r = this.modo.oponente.reacao;
       this.iaReacao = Math.max(0.12, r * (0.75 + 0.5 * this.rng()));
     }
     this.input.limpar();
+    if (this.modo.tipo === 'duelo') {
+      // Os dois só começam juntos: o anfitrião sorteia o sinal quando o amigo estiver pronto.
+      this.rede = { ...this.rede, remoto: null, miraRival: null, meuGolpe: null, golpeRemoto: null, resultado: null, reenvio: 0 };
+      this.irPara('aguardando');
+      if (!this.modo.canal.anfitriao) this.modo.canal.enviar({ k: 'prontoPassada', n: this.passada });
+      return;
+    }
+    this.comecarPassada();
+  }
+
+  private sortearSinal(): number {
+    const c = cfg();
+    return c.largada.atrasoSinalMin + (c.largada.atrasoSinalMax - c.largada.atrasoSinalMin) * this.rng();
+  }
+
+  private comecarPassada(): void {
     this.irPara('intro');
     this.bus.emit('passada_intro', { numero: this.passada, total: this.totalPassadas });
+  }
+
+  // ------------------------------------------------------------------ duelo (rede)
+
+  /** Lê as mensagens do amigo e manda a minha posição. */
+  private atualizarRede(dtReal: number): void {
+    // Justa acabada não lê mais: as mensagens já podem ser da revanche.
+    if (this.modo.tipo !== 'duelo' || this.estado === 'fim') return;
+    const canal = this.modo.canal;
+    for (const m of canal.receber()) this.aoMensagem(m);
+    if (this.estado === 'carga' || this.estado === 'mira') {
+      this.rede.proximoEnvio -= dtReal;
+      if (this.rede.proximoEnvio <= 0) {
+        this.rede.proximoEnvio = 1 / POSICOES_POR_SEG;
+        canal.enviar({ k: 'pos', n: this.passada, z: this.jogador.z, v: this.jogador.velocidade });
+      }
+    }
+  }
+
+  private aoMensagem(m: MsgJusta): void {
+    if (this.modo.tipo !== 'duelo') return;
+    const n = this.passada;
+    switch (m.k) {
+      case 'prontoPassada':
+        if (this.modo.canal.anfitriao) this.rede.convidadoPronto = Math.max(this.rede.convidadoPronto, numero(m.n));
+        return;
+      case 'passada':
+        if (!this.modo.canal.anfitriao && m.n === n && this.estado === 'aguardando') {
+          this.sinalEm = limitar(numero(m.sinalEm), 0, 10);
+          this.comecarPassada();
+        }
+        return;
+      case 'largada':
+        if (m.n !== n || this.oponenteLargou || !this.oponente) return;
+        this.oponenteLargou = true;
+        this.bus.emit('charge_start', { lado: 'oponente', reacao: numero(m.reacao), bonus: 0 });
+        return;
+      case 'pos':
+        if (m.n === n) this.rede.remoto = { z: numero(m.z), v: limitar(numero(m.v), 0, this.vMaxOponente * 1.05 + 0.5), em: performance.now() };
+        return;
+      case 'mira':
+        if (m.n === n) this.rede.miraRival = zonaValida(m.zona);
+        return;
+      case 'golpe':
+        if (m.n === n) this.rede.golpeRemoto = golpeValido(m);
+        return;
+      case 'resultado':
+        if (!this.modo.canal.anfitriao && m.n === n) this.rede.resultado = { meu: m.convidado, rival: m.anfitriao };
+        return;
+    }
+  }
+
+  /** Esperando a passada começar (o anfitrião dá a largada quando o amigo estiver pronto). */
+  private aguardarPassada(dtReal: number): void {
+    if (this.modo.tipo !== 'duelo') return;
+    const canal = this.modo.canal;
+    if (canal.anfitriao) {
+      if (this.rede.convidadoPronto < this.passada) return;
+      this.sinalEm = this.sortearSinal();
+      canal.enviar({ k: 'passada', n: this.passada, sinalEm: this.sinalEm });
+      this.comecarPassada();
+      return;
+    }
+    // Convidado: repete o "pronto" de vez em quando (o anfitrião pode ter chegado depois).
+    this.rede.reenvio += dtReal;
+    if (this.rede.reenvio > 1) {
+      this.rede.reenvio = 0;
+      canal.enviar({ k: 'prontoPassada', n: this.passada });
+    }
+  }
+
+  /**
+   * Rival da rede: a velocidade vem do amigo; na carga a posição é puxada para a
+   * dele (no MEU referencial: z dele com o sinal trocado). Na mira, nada de
+   * puxões: a câmera lenta de cada um é diferente.
+   */
+  private moverRival(dt: number, corrigir: boolean): void {
+    const r = this.rede.remoto;
+    if (!r || !this.oponente) return;
+    this.oponente.velocidade = r.v;
+    if (!corrigir) return;
+    const idade = Math.min(0.25, (performance.now() - r.em) / 1000);
+    const alvo = -r.z + this.oponente.sentido * r.v * idade;
+    this.oponente.z += (alvo - this.oponente.z) * (1 - Math.exp(-5 * dt));
+  }
+
+  /** Impacto no duelo: manda meu golpe e espera; o anfitrião resolve os dois. */
+  private resolverDuelo(t: Travamento): void {
+    if (this.modo.tipo !== 'duelo') return;
+    const meu: GolpeRede = { zona: t.zona, qualidade: t.qualidade, bonusTarde: t.bonusTarde, velocidade: this.jogador.velocidade };
+    this.rede.meuGolpe = meu;
+    this.modo.canal.enviar({ k: 'golpe', n: this.passada, ...meu });
+    this.irPara('impacto');
+    this.aguardarGolpe();
+  }
+
+  private aguardarGolpe(): void {
+    if (this.modo.tipo !== 'duelo' || !this.oponente) return;
+    const canal = this.modo.canal;
+    const meu = this.rede.meuGolpe;
+    if (!meu) return;
+    if (!canal.anfitriao) {
+      const r = this.rede.resultado;
+      if (r) this.aplicarResultado(r.meu, r.rival);
+      return;
+    }
+    const outro = this.rede.golpeRemoto ?? (this.tempoReal > ESPERA_GOLPE_SEG ? { zona: null, qualidade: 0, bonusTarde: 0, velocidade: this.oponente.velocidade } : null);
+    if (!outro) return;
+    const c = cfg();
+    const statsJ = this.cfgJogador.stats;
+    const statsO = this.modo.rival.stats;
+    // Golpes simultâneos: ninguém leva vantagem por ser o anfitrião.
+    const golpeJ = resolverGolpe(c, {
+      zona: meu.zona, qualidade: meu.qualidade, bonusTarde: meu.bonusTarde, ataque: statsJ.ataque, velocidadeMs: meu.velocidade,
+      impulsoAtacante: this.cfgJogador.impulso, defesaAlvo: statsO.defesa, impulsoAlvo: this.impulsoOponente,
+      alvoErrou: !outro.zona || outro.qualidade <= 0, atacanteCaiu: false, sorteio: this.rng(),
+    });
+    const golpeO = resolverGolpe(c, {
+      zona: outro.zona, qualidade: outro.qualidade, bonusTarde: outro.bonusTarde, ataque: statsO.ataque, velocidadeMs: outro.velocidade,
+      impulsoAtacante: this.impulsoOponente, defesaAlvo: statsJ.defesa, impulsoAlvo: this.cfgJogador.impulso,
+      alvoErrou: !meu.zona || meu.qualidade <= 0, atacanteCaiu: false, sorteio: this.rng(),
+    });
+    canal.enviar({ k: 'resultado', n: this.passada, anfitriao: golpeJ, convidado: golpeO });
+    this.aplicarResultado(golpeJ, golpeO);
+  }
+
+  private aplicarResultado(golpeJ: Golpe, golpeO: Golpe): void {
+    if (!this.oponente) return;
+    this.ultimoGolpeJogador = golpeJ;
+    this.ultimoGolpeOponente = golpeO;
+    this.aplicarGolpe('jogador', this.jogador, this.oponente, golpeJ);
+    this.aplicarGolpe('oponente', this.oponente, this.jogador, golpeO);
+    this.pontosJogador += golpeJ.pontos;
+    this.pontosOponente += golpeO.pontos;
+    if (golpeJ.acertou) this.acertos += 1;
+    if (golpeJ.zona === 'cabeca') this.golpesNoElmo += 1;
+    this.irPara('apos');
   }
 
   private irPara(estado: EstadoJusta): void {
@@ -317,6 +509,7 @@ export class Justa {
       this.reacaoJogador = reacao;
       this.jogador.velocidade = Math.max(VELOCIDADE_MINIMA, bonus);
       this.bus.emit('charge_start', { lado: 'jogador', reacao, bonus });
+      if (this.modo.tipo === 'duelo') this.modo.canal.enviar({ k: 'largada', n: this.passada, reacao });
     }
     if (this.jogadorLargou) {
       for (let i = 0; i < toques; i += 1) {
@@ -347,7 +540,7 @@ export class Justa {
         const aceleracao = c.aceleracao.aceleracaoNaVerde * (0.5 + 0.5 * op.ritmo) * this.fatorArrancadaOponente;
         this.oponente.velocidade = Math.min(this.vMaxOponente, this.oponente.velocidade + aceleracao * dt);
       }
-    }
+    } else if (this.modo.tipo === 'duelo') this.moverRival(dt, true);
 
     // --- lanças baixando conforme se aproximam
     const distancia = this.distanciaAoAlvo();
@@ -450,6 +643,7 @@ export class Justa {
       this.pontoSobCursor(mx, my, centro.z, _v3);
       this.deslocTravado.copy(_v3).sub(centro);
       this.bus.emit('aim_lock', this.mira.travamento);
+      if (this.modo.tipo === 'duelo') this.modo.canal.enviar({ k: 'mira', n: this.passada, zona: this.travadoEmZona });
     }
 
     // Lança do jogador segue o cursor; depois de travar, segue o alvo travado.
@@ -461,8 +655,12 @@ export class Justa {
     }
     this.jogador.apontarLanca(dt, 1, this.alvoLancaJogador, this.mira.travamento ? 14 : 9);
 
-    // Lança da IA
-    if (this.oponente) {
+    // Lança do rival: a IA já sabe onde vai bater; o amigo, só depois que trava a mira.
+    if (this.oponente && this.modo.tipo === 'duelo') {
+      this.moverRival(dt, false);
+      this.jogador.posicaoZona(this.rede.miraRival ?? 'peito', _v3);
+      this.oponente.apontarLanca(dt, 1, _v3, 10);
+    } else if (this.oponente) {
       const zonaIA = this.golpeIA.zona ?? 'peito';
       this.jogador.posicaoZona(zonaIA, _v3);
       if (!this.golpeIA.zona) _v3.add(_v2.set(0.75, 0.45, 0));
@@ -484,6 +682,7 @@ export class Justa {
       this.irPara('apos');
       return;
     }
+    if (this.modo.tipo === 'duelo') return this.resolverDuelo(t);
     const op = this.modo.tipo === 'liga' ? this.modo.oponente : null;
     const statsOp = op!.stats;
     const statsJog = this.cfgJogador.stats;
@@ -623,8 +822,8 @@ export class Justa {
     // e um acerto dele no seu escudo passava despercebido).
     let textoRival: string | undefined;
     const o = this.ultimoGolpeOponente;
-    if (this.modo.tipo === 'liga' && o && !this.derrubado.jogador) {
-      const nome = this.modo.oponente.nome;
+    if (this.modo.tipo !== 'treino' && o && !this.derrubado.jogador) {
+      const nome = this.nomeRival;
       textoRival = o.acertou && o.zona ? `${nome} acertou seu ${o.zona === 'cabeca' ? 'elmo' : o.zona} · +${o.pontos}` : `${nome} errou o golpe`;
     }
     this.irPara('resultadoPassada');
@@ -728,6 +927,28 @@ export class Justa {
 
 function velocidadeMax(c: ConfigCavaleiro): number {
   return velocidadeMaxima(cfg(), c.stats, c.impulso);
+}
+
+// ---- o que chega do amigo é conferido antes de usar
+function numero(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0;
+}
+
+function limitar(v: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, v));
+}
+
+function zonaValida(z: unknown): Zona | null {
+  return ZONAS.includes(z as Zona) ? (z as Zona) : null;
+}
+
+function golpeValido(m: { zona: unknown; qualidade: unknown; bonusTarde: unknown; velocidade: unknown }): GolpeRede {
+  return {
+    zona: zonaValida(m.zona),
+    qualidade: limitar(numero(m.qualidade), 0, 1),
+    bonusTarde: limitar(numero(m.bonusTarde), 0, cfg().mira.bonusTravarTardeMax),
+    velocidade: limitar(numero(m.velocidade), 0, 40),
+  };
 }
 
 function vec(v: THREE.Vector3): { x: number; y: number; z: number } {
